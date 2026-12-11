@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Redline.Domain\Redline.Domain.csproj" />
+    <ProjectReference Include="..\Redline.Analytics\Redline.Analytics.csproj" />
+    <ProjectReference Include="..\Redline.Infrastructure\Redline.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Redline.Seeder.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/TestResults/
+.git/
+.vs/
+.vscode/
+.idea/
+web/dist/
+data/
+docs/
+*.md
+!README.md

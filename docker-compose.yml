@@ -1,0 +1,55 @@
+# Local demo stack: `docker compose up -d` → Postgres, a one-shot seeder, then the API.
+# The password below is a local development default only. Override it with a .env file (see .env.example).
+name: redline
+
+# GSS Encryption Mode=Disable: the slim .NET images have no Kerberos library, so skip that negotiation.
+x-db-connection: &db-connection "Host=postgres;Port=5432;Database=redline;Username=redline;Password=${POSTGRES_PASSWORD:-redline_dev};GSS Encryption Mode=Disable"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: redline
+      POSTGRES_USER: redline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-redline_dev}
+    ports:
+      - "${REDLINE_DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redline -d redline"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Applies migrations, generates the deterministic season and prints the sanity report.
+  # Idempotent: if the same dataset is already there it exits 0 without changes.
+  seeder:
+    build:
+      context: .
+      dockerfile: src/Redline.Seeder/Dockerfile
+    environment:
+      ConnectionStrings__Redline: *db-connection
+    command: ["--seed", "2026", "--weeks", "20"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Redline.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Redline: *db-connection
+    ports:
+      - "${REDLINE_API_PORT:-8080}:8080"
+    depends_on:
+      seeder:
+        condition: service_completed_successfully
+
+  # web: added in Phase 3 (React + Vite).
+
+volumes:
+  pgdata:

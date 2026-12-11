@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure maths: no EF, no IO, no DateTime.Now. Every public member documents its formula, units and citation. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Redline.Analytics.Tests" />
+  </ItemGroup>
+</Project>

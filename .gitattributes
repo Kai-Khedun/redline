@@ -1,0 +1,6 @@
+# Normalise line endings in the repo; shell scripts must stay LF for Linux containers.
+* text=auto
+*.sh text eol=lf
+*.cs diff=csharp
+*.png binary
+*.jpg binary

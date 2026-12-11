@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: Build and test (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore Redline.slnx
+
+      - name: Build
+        run: dotnet build Redline.slnx --no-restore -c Release
+
+      - name: Check migrations are up to date
+        run: |
+          dotnet tool install --global dotnet-ef --version "10.*"
+          dotnet ef migrations has-pending-model-changes \
+            --project src/Redline.Infrastructure --startup-project src/Redline.Infrastructure \
+            --configuration Release --no-build
+
+      # Includes the Testcontainers integration test (Docker is available on ubuntu-latest).
+      - name: Test
+        run: dotnet test Redline.slnx --no-build -c Release --logger "trx" --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+
+  compose:
+    name: docker compose smoke test
+    runs-on: ubuntu-latest
+    needs: dotnet
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build images
+        run: docker compose build
+
+      - name: Start Postgres
+        run: docker compose up -d --wait postgres
+
+      # Prints the sanity report; exits non-zero if any range or positional check fails.
+      - name: Seed (first run)
+        run: docker compose run --rm seeder
+
+      - name: Start API (re-runs the seeder, which must be a no-op)
+        run: docker compose up -d api
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker compose logs api
+          exit 1
+
+      - name: Seeded row counts
+        run: |
+          docker compose exec -T postgres psql -U redline -d redline -c \
+            'SELECT (SELECT count(*) FROM "Athletes") AS athletes, (SELECT count(*) FROM "Sessions") AS sessions, (SELECT count(*) FROM "WellnessEntries") AS wellness, (SELECT "AsOfDate" FROM "SeedRuns") AS as_of;'
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

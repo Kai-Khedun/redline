@@ -205,7 +205,7 @@ Interpret alongside resting HR (↓HRV + ↑HR = accumulated fatigue pattern). *
 
 ### 5.6 Neuromuscular (CMJ)
 - Report **jump height + RSImod** (= jump height / time to take-off). Don't show both RSImod and FT:CT (r ≈ 0.94, redundant).
-- Baseline = mean of the best 2–3 sessions. Change is "real" when |Δ| > SWC and clearly exceeds typical error (TE).
+- Each test = mean of the best 2 of 3 trials (Claudino 2017). **Readiness baseline = mean of the athlete's previous 6 tests** (min 2, today excluded); RTP reference = mean of the last 3–4 pre-injury tests. Never "best 2–3 sessions of the season": that reference sits ~1.5 SD high and would flag most of the squad (corrected after the Phase 1 review). Change is "real" when |Δ| > SWC and clearly exceeds typical error (TE).
 ```text
 TE  = SD(test2 − test1) / √2
 SWC = 0.2 × between-athlete SD (squad level) or 0.3 × within-athlete variation (individual)
