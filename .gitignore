@@ -1,0 +1,59 @@
+# ---------- .NET ----------
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+*.trx
+artifacts/
+publish/
+*.nupkg
+*.snupkg
+.idea/
+*.DotSettings.user
+appsettings.*.local.json
+
+# ---------- Node / Vite ----------
+node_modules/
+web/dist/
+web/dev-dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+playwright-report/
+test-results/
+
+# ---------- Docker / env ----------
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+*.pid
+
+# ---------- Data ----------
+# Imported open tracking data can be large: keep it out of git (see data/tracking/README.md once added).
+data/tracking/**
+!data/tracking/README.md
+
+# ---------- OS / editor ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
