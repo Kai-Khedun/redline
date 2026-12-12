@@ -1,12 +1,18 @@
 using Redline.Analytics;
+using Redline.Analytics.Hrv;
+using Redline.Analytics.Load;
+using Redline.Analytics.Neuromuscular;
+using Redline.Analytics.Readiness;
+using Redline.Analytics.Wellness;
 using Redline.Domain;
+using Redline.Infrastructure;
 using Redline.Seeder.Generation;
 using Redline.Seeder.Model;
 using Xunit.Abstractions;
 
 namespace Redline.Seeder.Tests;
 
-/// <summary>The four demo storylines (brief §3) must be visible in the generated data.</summary>
+/// <summary>The four demo storylines (brief §3) must be visible in the generated data, measured by the real engine.</summary>
 public class StorylineTests(ITestOutputHelper output)
 {
     private static SeedDataset Data => Generated.Default;
@@ -35,13 +41,15 @@ public class StorylineTests(ITestOutputHelper output)
     [Fact]
     public void Sipho_acute_load_is_well_above_chronic_by_both_methods()
     {
-        var loads = StorylineMath.DailyLoads(Data, Get(Roster.Sipho));
-        double ewma = StorylineMath.AcwrEwma(loads);
-        double uncoupled = StorylineMath.AcwrUncoupled(loads);
-        output.WriteLine($"Sipho ACWR: EWMA {ewma:0.00}, uncoupled rolling {uncoupled:0.00}");
+        var load = Data.Analyse(Get(Roster.Sipho)).Load;
+        output.WriteLine($"Sipho ACWR: EWMA {load.AcwrEwma.Ratio:0.00}, uncoupled rolling {load.AcwrUncoupled.Ratio:0.00}, week change {load.WeekChange.ChangePct:0}%");
 
-        Assert.InRange(ewma, 1.5, 2.2);
-        Assert.True(uncoupled >= 1.5, $"uncoupled {uncoupled:0.00}");
+        Assert.InRange(load.AcwrEwma.Ratio!.Value, 1.5, 2.2);
+        Assert.Equal(AcwrBand.RapidIncrease, load.AcwrEwma.Band);
+        Assert.True(load.AcwrUncoupled.Ratio >= 1.5);
+        Assert.False(load.IsLowCompliance);
+        Assert.Contains(load.Flags, f => f.Kind == LoadFlagKind.RapidIncrease);
+        Assert.Contains(load.Flags, f => f.Kind == LoadFlagKind.WeekChange);
     }
 
     [Fact]
@@ -50,53 +58,52 @@ public class StorylineTests(ITestOutputHelper output)
         // Regression (Phase 1 review): soreness used to read 5/5 the morning after 94 unaccustomed minutes.
         var sipho = Get(Roster.Sipho);
         DateOnly firstStart = AsOf.AddDays(-4);
-        var wellness = Data.WellnessEntries.Where(w => w.Athlete == sipho).ToDictionary(w => w.Date);
-        var before = wellness.Values.Where(w => w.Date < firstStart && w.Date >= firstStart.AddDays(-28)).ToList();
 
-        double sorenessZ = StorylineMath.Z(wellness[firstStart.AddDays(1)].Soreness, [.. before.Select(w => (double)w.Soreness)], AnalyticsDefaults.WellnessSdFloor);
-        double fatigueZ = StorylineMath.Z(wellness[firstStart.AddDays(1)].Fatigue, [.. before.Select(w => (double)w.Fatigue)], AnalyticsDefaults.WellnessSdFloor);
+        var mdPlus1 = Data.Analyse(sipho, firstStart.AddDays(1)).Wellness;
+        double sorenessZ = mdPlus1.Items.Single(i => i.Item == WellnessItem.Soreness).Z;
+        double fatigueZ = mdPlus1.Items.Single(i => i.Item == WellnessItem.Fatigue).Z;
         output.WriteLine($"Sipho MD+1: soreness z {sorenessZ:0.0}, fatigue z {fatigueZ:0.0}");
         Assert.True(sorenessZ <= -1.5, $"soreness z {sorenessZ:0.0}");
         Assert.True(fatigueZ <= -1.0, $"fatigue z {fatigueZ:0.0}");
 
-        // CMJ 48 h after the match is below his readiness baseline (mean of previous 6 tests) by more than ~TE (2.5%).
-        var cmj = Data.CmjTests.Where(c => c.Athlete == sipho).OrderBy(c => c.Date).ToList();
-        var at48h = cmj.Single(c => c.Date == firstStart.AddDays(2));
-        double baseline = cmj.Where(c => c.Date < at48h.Date).TakeLast(AnalyticsDefaults.CmjBaselineWindowTests).Average(c => c.JumpHeightCm);
-        output.WriteLine($"Sipho CMJ 48 h: {at48h.JumpHeightCm} cm vs baseline {baseline:0.0} ({at48h.JumpHeightCm / baseline - 1:P1})");
-        Assert.True(at48h.JumpHeightCm / baseline < 0.975);
+        // CMJ 48 h after the match is below his readiness baseline (mean of previous 6 tests) by more than the TE.
+        var cmj = Data.Analyse(sipho, firstStart.AddDays(2)).Cmj;
+        output.WriteLine($"Sipho CMJ 48 h: {cmj.LatestCm} cm vs baseline {cmj.BaselineCm:0.0} ({cmj.ChangePct:0.0}%), TE {cmj.TypicalErrorCm:0.00} cm");
+        Assert.Equal(firstStart.AddDays(2), cmj.LatestDate);
+        Assert.True(cmj.ChangePct < -2.5);
+        Assert.False(cmj.IsWithinNoise);
     }
 
     [Fact]
-    public void Sipho_reads_caution_not_red_on_the_as_of_morning()
+    public void Sipho_is_flagged_today_wellness_caution_plus_a_cmj_dip_plus_a_load_badge()
     {
-        // Intended demo state: Caution (wellness beyond −1 SD) + a load badge. Not red: red is "beyond 2 SD".
-        var sipho = Get(Roster.Sipho);
-        var entries = Data.WellnessEntries.Where(w => w.Athlete == sipho).ToList();
-        var today = entries.Single(w => w.Date == AsOf);
-        var baseline = entries.Where(w => w.Date < AsOf && w.Date >= AsOf.AddDays(-AnalyticsDefaults.WellnessBaselineDays)).ToList();
-        Func<WellnessEntry, int>[] items = [w => w.Fatigue, w => w.Sleep, w => w.Soreness, w => w.Stress, w => w.Mood];
-        double wellnessZ = items.Average(item =>
-            StorylineMath.Z(item(today), [.. baseline.Select(w => (double)item(w))], AnalyticsDefaults.WellnessSdFloor));
-        output.WriteLine($"Sipho as-of wellness z {wellnessZ:0.00}");
-        Assert.InRange(wellnessZ, -AnalyticsDefaults.RedDeviationSd, -AnalyticsDefaults.AmberDeviationSd);
+        // Demo state (brief §1.3 and §15.2, "click a red-flagged player"): wellness below usual (amber, not red) and a
+        // CMJ dip 48 h after his first start (amber) = caution on 2 domains → Flag. Load adds a badge, not the status.
+        var readiness = Data.Analyse(Get(Roster.Sipho)).Readiness;
+        var wellness = readiness.Domains.Single(d => d.Domain == ReadinessDomain.Wellness);
+        var cmj = readiness.Domains.Single(d => d.Domain == ReadinessDomain.Cmj);
+        output.WriteLine($"Sipho: {readiness.Status}, index {readiness.Index?.Index}, {string.Join("; ", readiness.Reasons)}");
+
+        // Both ambers keep ≥ 0.5 SD of margin past the amber line, so an unrelated RNG change can't silently turn the
+        // demo's red-flagged player into a caution (review rule 18). Neither crosses into red (2 SD).
+        Assert.Equal(DomainLevel.Amber, wellness.Level);
+        Assert.InRange(wellness.Deviation!.Value, -AnalyticsDefaults.RedDeviationSd, -AnalyticsDefaults.AmberDeviationSd - 0.5);
+        Assert.Equal(DomainLevel.Amber, cmj.Level);
+        Assert.InRange(cmj.Deviation!.Value, -AnalyticsDefaults.RedDeviationSd, -AnalyticsDefaults.AmberDeviationSd - 0.5);
+        Assert.Equal(ReadinessStatus.Flag, readiness.Status);
+        Assert.Contains(readiness.LoadFlags, f => f.Kind == LoadFlagKind.RapidIncrease);
+        Assert.Equal(readiness.Index!.Index, readiness.Index.Start - readiness.Index.Steps.Sum(s => s.Penalty));
     }
 
     [Fact]
     public void Sipho_monotony_is_up_on_his_bench_weeks()
     {
-        var loads = StorylineMath.DailyLoads(Data, Get(Roster.Sipho));
-        static double Monotony(IEnumerable<int> week)
-        {
-            var values = week.Select(v => (double)v).ToList();
-            double mean = values.Average();
-            double sd = Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1));
-            return mean / sd;
-        }
-        double now = Monotony(loads.TakeLast(7));
-        double bench = Enumerable.Range(1, 4).Average(w => Monotony(loads.SkipLast(7 * w).TakeLast(7)));
+        var sipho = Get(Roster.Sipho);
+        double now = Data.Analyse(sipho).Load.Monotony.Monotony!.Value;
+        double bench = Enumerable.Range(1, 4).Average(w => Data.Analyse(sipho, AsOf.AddDays(-7 * w)).Load.Monotony.Monotony!.Value);
         output.WriteLine($"Sipho monotony: last 7 d {now:0.00} vs bench weeks {bench:0.00}");
         Assert.True(now > bench);
+        Assert.True(now < AnalyticsDefaults.MonotonyHeuristicThreshold); // "up", not "high": copy must match the number
     }
 
     // ------------------------------------------------------------ 2. Liam: hamstring RTP
@@ -130,13 +137,14 @@ public class StorylineTests(ITestOutputHelper output)
         double mss = Data.BaselineTests.Single(b => b.Athlete == liam && b.TestType == BaselineTestType.MaxSpeed).Value!.Value;
         double peak14 = Data.GpsSummaries.Where(g => g.Athlete == liam && g.Session.Date > AsOf.AddDays(-14)).Max(g => g.MaxSpeedMs);
         // RTP reference = mean of the last 4 pre-injury tests (never "best 2–3 of the season": biased high).
-        double cmjBaseline = Data.CmjTests.Where(c => c.Athlete == liam && c.Date < injury.DateOfInjury)
-            .OrderBy(c => c.Date).TakeLast(AnalyticsDefaults.CmjRtpReferenceTests).Average(c => c.JumpHeightCm);
-        double latestCmj = Data.CmjTests.Where(c => c.Athlete == liam).OrderBy(c => c.Date).Last().JumpHeightCm;
+        var input = AnalyticsInputMapper.ForAthlete(liam, Data.Participations.Where(p => p.Athlete == liam), [], [],
+            Data.CmjTests.Where(c => c.Athlete == liam), Data.BaselineTests.Where(b => b.Athlete == liam),
+            Data.ConsentRecords.Where(c => c.Athlete == liam), AsOf, consentCheckedOn: AsOf);
+        double cmjPct = CmjChange.PercentOfPreInjury(input.Cmj, injury.DateOfInjury, AsOf, AnalyticsConfig.Default)!.Value;
 
-        output.WriteLine($"Liam: peak {peak14 / mss:P0} of MSS, CMJ {latestCmj / cmjBaseline:P0} of baseline");
+        output.WriteLine($"Liam: peak {peak14 / mss:P0} of MSS, CMJ {cmjPct:0}% of pre-injury");
         Assert.True(peak14 / mss >= 0.90);
-        Assert.InRange(latestCmj / cmjBaseline, 0.85, 0.949);
+        Assert.InRange(cmjPct, 85, 94.9);
     }
 
     [Fact]
@@ -144,10 +152,8 @@ public class StorylineTests(ITestOutputHelper output)
     {
         var liam = Get(Roster.Liam);
         var injury = Data.Injuries.Single(i => i.Athlete == liam);
-        var loads = Data.DailyLoads(liam);
-        var beforeInjury = loads.Where(kv => kv.Key < injury.DateOfInjury).Select(kv => kv.Value).ToList();
-        double chronicNow = StorylineMath.Ewma([.. loads.Values], 28);
-        double chronicPreInjury = StorylineMath.Ewma(beforeInjury, 28);
+        double chronicNow = Data.Analyse(liam).Load.AcwrEwma.ChronicAu!.Value;
+        double chronicPreInjury = Data.Analyse(liam, injury.DateOfInjury.AddDays(-1)).Load.AcwrEwma.ChronicAu!.Value;
         output.WriteLine($"Liam chronic EWMA now {chronicNow:0} vs pre-injury {chronicPreInjury:0} ({chronicNow / chronicPreInjury:P0})");
         Assert.InRange(chronicNow / chronicPreInjury, 0.60, 0.80);
     }
@@ -157,28 +163,27 @@ public class StorylineTests(ITestOutputHelper output)
     [Fact]
     public void Thabo_training_load_is_in_the_typical_range()
     {
-        var loads = StorylineMath.DailyLoads(Data, Get(Roster.Thabo));
-        double ewma = StorylineMath.AcwrEwma(loads);
-        output.WriteLine($"Thabo ACWR EWMA {ewma:0.00}");
-        Assert.InRange(ewma, AnalyticsDefaults.AcwrTypicalRangeLow, AnalyticsDefaults.AcwrTypicalRangeHigh);
+        var load = Data.Analyse(Get(Roster.Thabo)).Load;
+        output.WriteLine($"Thabo ACWR EWMA {load.AcwrEwma.Ratio:0.00}");
+        Assert.Equal(AcwrBand.Typical, load.AcwrEwma.Band);
+        Assert.DoesNotContain(load.Flags, f => f.Kind == LoadFlagKind.RapidIncrease);
     }
 
     [Fact]
     public void Thabo_sleep_and_stress_are_well_below_his_normal_for_three_days()
     {
         var thabo = Get(Roster.Thabo);
-        var entries = Data.WellnessEntries.Where(w => w.Athlete == thabo).ToDictionary(w => w.Date);
         var sleepZs = new List<double>();
         var stressZs = new List<double>();
 
         for (int daysAgo = 0; daysAgo < 3; daysAgo++)
         {
             DateOnly day = AsOf.AddDays(-daysAgo);
-            var baseline = entries.Values.Where(w => w.Date < day && w.Date >= day.AddDays(-AnalyticsDefaults.WellnessBaselineDays)).ToList();
-            Assert.True(baseline.Count >= AnalyticsDefaults.WellnessMinBaselineEntries);
+            var wellness = Data.Analyse(thabo, day).Wellness;
+            Assert.Equal(MetricAvailability.Available, wellness.Availability);
 
-            double sleepZ = StorylineMath.Z(entries[day].Sleep, [.. baseline.Select(w => (double)w.Sleep)], AnalyticsDefaults.WellnessSdFloor);
-            double stressZ = StorylineMath.Z(entries[day].Stress, [.. baseline.Select(w => (double)w.Stress)], AnalyticsDefaults.WellnessSdFloor);
+            double sleepZ = wellness.Items.Single(i => i.Item == WellnessItem.Sleep).Z;
+            double stressZ = wellness.Items.Single(i => i.Item == WellnessItem.Stress).Z;
             output.WriteLine($"Thabo {day}: sleep z {sleepZ:0.0}, stress z {stressZ:0.0}");
             Assert.True(sleepZ <= -1.0, $"sleep z {sleepZ:0.0} on {day}");
             Assert.True(stressZ <= -1.0, $"stress z {stressZ:0.0} on {day}");
@@ -192,23 +197,23 @@ public class StorylineTests(ITestOutputHelper output)
     [Fact]
     public void Thabo_hrv_7_day_mean_is_below_his_normal_band()
     {
-        var thabo = Get(Roster.Thabo);
-        var hrv = Data.HrvReadings.Where(h => h.Athlete == thabo).ToList();
-        var last7 = hrv.Where(h => h.Date > AsOf.AddDays(-7)).Select(h => h.LnRmssd).ToList();
-        var last60 = hrv.Where(h => h.Date > AsOf.AddDays(-60)).Select(h => h.LnRmssd).ToList();
-        Assert.True(last7.Count >= AnalyticsDefaults.HrvMinValuesInRollingWindow);
+        var hrv = Data.Analyse(Get(Roster.Thabo)).Hrv;
+        output.WriteLine($"Thabo roll7 {hrv.Rolling7:0.000} vs band [{hrv.BandLower:0.000}, {hrv.BandUpper:0.000}] (SWC {hrv.SwcPct:0.0}%, {hrv.DeviationSwc:0.0} SWC)");
+        Assert.Equal(MetricAvailability.Available, hrv.Availability);
+        Assert.Equal(HrvBandPosition.Below, hrv.Position);
+        Assert.True(hrv.RestingHr7 > hrv.RestingHr60); // ↓HRV with ↑resting HR, reported as measured
+    }
 
-        // AIS method: band = base60 × (1 ± SWC%/100), SWC% = 0.5 × CV60.
-        double base60 = last60.Average();
-        double sd60 = Math.Sqrt(last60.Sum(v => (v - base60) * (v - base60)) / (last60.Count - 1));
-        double swcPct = AnalyticsDefaults.HrvSwcFractionOfCv * (sd60 / base60 * 100);
-        double lower = base60 * (1 - swcPct / 100);
-        output.WriteLine($"Thabo roll7 {last7.Average():0.000} vs band lower {lower:0.000} (base60 {base60:0.000}, SWC {swcPct:0.0}%)");
-        Assert.True(last7.Average() < lower);
-
-        var restingHrLast3 = hrv.Where(h => h.Date > AsOf.AddDays(-3)).Average(h => h.RestingHr!.Value);
-        var restingHrBefore = hrv.Where(h => h.Date <= AsOf.AddDays(-7)).Average(h => h.RestingHr!.Value);
-        Assert.True(restingHrLast3 > restingHrBefore);
+    [Fact]
+    public void Thabo_is_flagged_on_wellness_and_hrv_with_no_load_badge()
+    {
+        // "GPS alone would have missed this": no load flag, but wellness and HRV are both below his own normal.
+        var readiness = Data.Analyse(Get(Roster.Thabo)).Readiness;
+        output.WriteLine($"Thabo: {readiness.Status}, index {readiness.Index?.Index}, {string.Join("; ", readiness.Reasons)}");
+        Assert.Equal(ReadinessStatus.Flag, readiness.Status);
+        Assert.Empty(readiness.LoadFlags);
+        Assert.True(readiness.Domains.Single(d => d.Domain == ReadinessDomain.Wellness).Level >= DomainLevel.Amber);
+        Assert.True(readiness.Domains.Single(d => d.Domain == ReadinessDomain.Hrv).Level >= DomainLevel.Amber);
     }
 
     // ------------------------------------------------------------ 4. Kayden: under-18 onboarding, building baseline
@@ -257,6 +262,22 @@ public class StorylineTests(ITestOutputHelper output)
         Assert.DoesNotContain(Data.Participations, p => p.Athlete == kayden && p.Session.Type == SessionType.Match);
     }
 
+    [Fact]
+    public void Kayden_reads_insufficient_data_with_designed_building_baseline_states()
+    {
+        var day = Data.Analyse(Get(Roster.Kayden));
+        Assert.Equal(ReadinessStatus.InsufficientData, day.Readiness.Status);
+        Assert.Null(day.Readiness.Index);
+
+        Assert.Equal(MetricAvailability.BuildingBaseline, day.Load.AcwrEwma.Availability);
+        Assert.Equal(15, day.Load.AcwrEwma.History.Remaining); // "Acute vs chronic load unlocks in 15 days"
+        Assert.Equal(MetricAvailability.BuildingBaseline, day.Wellness.Availability);
+        Assert.Equal(10, day.Wellness.Baseline.Have);
+        Assert.Equal(MetricAvailability.BuildingBaseline, day.Cmj.Availability);
+        Assert.Equal(1, day.Cmj.Baseline.Have); // the onboarding test; the CMJ baseline needs 2
+        Assert.True(day.Hrv.IsProvisional);
+    }
+
     // ------------------------------------------------------------ Supporting cast
 
     [Fact]
@@ -267,6 +288,28 @@ public class StorylineTests(ITestOutputHelper output)
         Assert.DoesNotContain(Data.HrvReadings, h => h.Athlete == dylan);
         Assert.DoesNotContain(Data.BaselineTests, b => b.Athlete == dylan && b.TestType is BaselineTestType.RestingHr or BaselineTestType.MorningHrv);
         Assert.Contains(Data.GpsSummaries, g => g.Athlete == dylan); // GPS consent was given
+
+        // The engine shows "not consented", which is a different state from "not enough data", worded neutrally.
+        var day = Data.Analyse(dylan);
+        Assert.Equal(MetricAvailability.NotConsented, day.Wellness.Availability);
+        Assert.Equal(MetricAvailability.NotConsented, day.Hrv.Availability);
+        Assert.Equal(ReadinessStatus.InsufficientData, day.Readiness.Status);
+        Assert.Contains("Wellness: not available", day.Readiness.Domains.Select(d => d.Reason));
+        Assert.Equal(MetricAvailability.Available, day.Load.AcwrEwma.Availability);
+    }
+
+    [Fact]
+    public void The_rest_of_the_squad_is_mostly_ready_with_the_odd_caution()
+    {
+        // Brief §3: "Everyone else gets realistic, mostly green data with natural noise and the odd amber."
+        var others = Data.Athletes.Where(a => a != Get(Roster.Sipho) && a != Get(Roster.Thabo)
+            && a != Get(Roster.Kayden) && a != Get(Roster.Dylan)).ToList();
+        var statuses = others.Select(a => Data.Analyse(a).Readiness).ToList();
+        output.WriteLine(string.Join(", ", statuses.GroupBy(r => r.Status).Select(g => $"{g.Key} {g.Count()}")));
+
+        Assert.True(statuses.Count(r => r.Status == ReadinessStatus.Ready) >= 0.7 * others.Count);
+        Assert.DoesNotContain(statuses, r => r.Status == ReadinessStatus.Flag);
+        Assert.DoesNotContain(statuses, r => r.LoadFlags.Any(f => f.Kind == LoadFlagKind.RapidIncrease)); // only Sipho spikes
     }
 
     [Fact]

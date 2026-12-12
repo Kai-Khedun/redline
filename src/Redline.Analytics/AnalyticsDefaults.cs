@@ -69,6 +69,18 @@ public static class AnalyticsDefaults
     /// <summary>Monotony badge threshold, 2.0. A practitioner heuristic: it is NOT in Foster 1998/2001 (notes §1.2).</summary>
     public const double MonotonyHeuristicThreshold = 2.0;
 
+    /// <summary>
+    /// Load ratios are greyed out ("low compliance") when fewer than 80% of sessions in the chronic window have an RPE
+    /// (brief §5.2 "grey it out when compliance is low"). The 80% cut-off is our own choice [ASSUMPTION].
+    /// </summary>
+    public const double MinRpeCompliancePct = 80.0;
+
+    /// <summary>
+    /// A missing RPE is imputed (same-session squad median, else the athlete's own median RPE over the previous 28 days)
+    /// and multiplied by the athlete's duration; never treated as 0 (Benson et al. 2021; Phase 2 review).
+    /// </summary>
+    public const int ImputationWindowDays = 28;
+
     // ---------------------------------------------------------------- Wellness (notes §3)
 
     /// <summary>Wellness baseline window: the previous 28 days, excluding today (notes §3.3).</summary>
@@ -111,6 +123,15 @@ public static class AnalyticsDefaults
     /// <summary>Return-to-play CMJ reference = mean of the last 4 tests before the injury.</summary>
     public const int CmjRtpReferenceTests = 4;
 
+    /// <summary>A CMJ test counts towards today's readiness for 7 days (weekly testing), then the domain reads "no recent test".</summary>
+    public const int CmjMaxAgeDays = 7;
+
+    /// <summary>
+    /// SD floor for CMJ deviations: 2.5% of the baseline, so two near-identical baseline tests can't make a tiny change look huge.
+    /// Inside the between-day CV range of 2–9% reported by McMahon, Lake &amp; Comfort 2018 [ASSUMPTION: value chosen by us].
+    /// </summary>
+    public const double CmjSdFloorPct = 2.5;
+
     /// <summary>Individual SWC = 0.3 × within-athlete variation (Hopkins 2004).</summary>
     public const double SwcIndividualFactor = 0.3;
 
@@ -145,43 +166,47 @@ public static class AnalyticsDefaults
     /// </summary>
     public static IReadOnlyList<ThresholdDefault> All { get; } =
     [
-        new("Gps.HsrThresholdMs", HsrThresholdMs, "High-speed running threshold (m/s); 19.8 km/h"),
-        new("Gps.HsrMinDwellS", HsrMinDwellS, "Minimum HSR dwell (s)"),
-        new("Gps.SprintThresholdMs", SprintThresholdMs, "Sprint threshold (m/s); 25.2 km/h"),
-        new("Gps.SprintMinDwellS", SprintMinDwellS, "Minimum sprint dwell (s)"),
-        new("Gps.IndividualSprintShareOfMss", IndividualSprintShareOfMss, "Individualised sprint threshold as share of MSS"),
-        new("Gps.AccelThresholdMs2", AccelThresholdMs2, "High-intensity acceleration threshold (m/s²)"),
-        new("Gps.DecelThresholdMs2", DecelThresholdMs2, "High-intensity deceleration threshold (m/s²)"),
-        new("Gps.AccelMinDurationS", AccelMinDurationS, "Minimum accel/decel duration (s)"),
-        new("Gps.MaxPlausibleSpeedMs", MaxPlausibleSpeedMs, "Speeds above this are tracking errors (m/s)"),
-        new("Load.AcuteWindowDays", AcuteWindowDays, "Acute EWMA window N (days)"),
-        new("Load.ChronicWindowDays", ChronicWindowDays, "Chronic EWMA window N (days)"),
-        new("Load.MinChronicHistoryDays", MinChronicHistoryDays, "History needed before chronic load / ACWR are shown (days)"),
-        new("Load.AcwrTypicalRangeLow", AcwrTypicalRangeLow, "Neutral typical-range band, lower edge (EWMA view only)"),
-        new("Load.AcwrTypicalRangeHigh", AcwrTypicalRangeHigh, "Neutral typical-range band, upper edge (EWMA view only)"),
-        new("Load.AcwrReviewThreshold", AcwrReviewThreshold, "Rapid increase — review (EWMA method)"),
-        new("Load.WeekChangeReviewPct", WeekChangeReviewPct, "Week-on-week change badge (%)"),
-        new("Load.MonotonyHeuristicThreshold", MonotonyHeuristicThreshold, "Monotony badge (practitioner heuristic)"),
-        new("Wellness.BaselineDays", WellnessBaselineDays, "Wellness baseline window (days, excluding today)"),
-        new("Wellness.MinBaselineEntries", WellnessMinBaselineEntries, "Entries needed before z-scores are shown"),
-        new("Wellness.SdFloor", WellnessSdFloor, "SD floor for wellness z-scores"),
-        new("Hrv.RollingDays", HrvRollingDays, "lnRMSSD rolling window (days)"),
-        new("Hrv.MinValuesInRollingWindow", HrvMinValuesInRollingWindow, "Minimum values in the rolling window"),
-        new("Hrv.BaselineDays", HrvBaselineDays, "HRV baseline window (days)"),
-        new("Hrv.MinBaselineValues", HrvMinBaselineValues, "Values needed before the band is shown"),
-        new("Hrv.SwcFractionOfCv", HrvSwcFractionOfCv, "SWC as a fraction of CV60"),
-        new("Cmj.MinBaselineSessions", CmjMinBaselineSessions, "CMJ sessions needed for a baseline"),
-        new("Cmj.BaselineWindowTests", CmjBaselineWindowTests, "Previous CMJ tests averaged for the readiness baseline"),
-        new("Cmj.RtpReferenceTests", CmjRtpReferenceTests, "Pre-injury CMJ tests averaged for the RTP reference"),
-        new("Stats.SwcIndividualFactor", SwcIndividualFactor, "Individual SWC factor × within-athlete variation"),
-        new("Stats.SwcSquadFactor", SwcSquadFactor, "Squad SWC factor × between-athlete SD"),
-        new("Readiness.AmberDeviationSd", AmberDeviationSd, "Amber beyond this many SD (bad direction)"),
-        new("Readiness.RedDeviationSd", RedDeviationSd, "Red beyond this many SD (bad direction)"),
-        new("Readiness.MaxDeviationSd", ReadinessMaxDeviationSd, "Deviation cap per Readiness Index component"),
-        new("Readiness.WeightWellness", ReadinessWeightWellness, "Readiness Index weight: wellness"),
-        new("Readiness.WeightHrv", ReadinessWeightHrv, "Readiness Index weight: HRV"),
-        new("Readiness.WeightCmj", ReadinessWeightCmj, "Readiness Index weight: CMJ"),
-        new("Readiness.WeightLoad", ReadinessWeightLoad, "Readiness Index weight: load context"),
+        new(ConfigKeys.GpsHsrThresholdMs, HsrThresholdMs, "High-speed running threshold (m/s); 19.8 km/h"),
+        new(ConfigKeys.GpsHsrMinDwellS, HsrMinDwellS, "Minimum HSR dwell (s)"),
+        new(ConfigKeys.GpsSprintThresholdMs, SprintThresholdMs, "Sprint threshold (m/s); 25.2 km/h"),
+        new(ConfigKeys.GpsSprintMinDwellS, SprintMinDwellS, "Minimum sprint dwell (s)"),
+        new(ConfigKeys.GpsIndividualSprintShareOfMss, IndividualSprintShareOfMss, "Individualised sprint threshold as share of MSS"),
+        new(ConfigKeys.GpsAccelThresholdMs2, AccelThresholdMs2, "High-intensity acceleration threshold (m/s²)"),
+        new(ConfigKeys.GpsDecelThresholdMs2, DecelThresholdMs2, "High-intensity deceleration threshold (m/s²)"),
+        new(ConfigKeys.GpsAccelMinDurationS, AccelMinDurationS, "Minimum accel/decel duration (s)"),
+        new(ConfigKeys.GpsMaxPlausibleSpeedMs, MaxPlausibleSpeedMs, "Speeds above this are tracking errors (m/s)"),
+        new(ConfigKeys.LoadAcuteWindowDays, AcuteWindowDays, "Acute EWMA window N (days)"),
+        new(ConfigKeys.LoadChronicWindowDays, ChronicWindowDays, "Chronic EWMA window N (days)"),
+        new(ConfigKeys.LoadMinChronicHistoryDays, MinChronicHistoryDays, "History needed before chronic load / ACWR are shown (days)"),
+        new(ConfigKeys.LoadAcwrTypicalRangeLow, AcwrTypicalRangeLow, "Neutral typical-range band, lower edge (EWMA view only)"),
+        new(ConfigKeys.LoadAcwrTypicalRangeHigh, AcwrTypicalRangeHigh, "Neutral typical-range band, upper edge (EWMA view only)"),
+        new(ConfigKeys.LoadAcwrReviewThreshold, AcwrReviewThreshold, "Rapid increase — review (EWMA method)"),
+        new(ConfigKeys.LoadWeekChangeReviewPct, WeekChangeReviewPct, "Week-on-week change badge (%)"),
+        new(ConfigKeys.LoadMonotonyHeuristicThreshold, MonotonyHeuristicThreshold, "Monotony badge (practitioner heuristic)"),
+        new(ConfigKeys.WellnessBaselineDays, WellnessBaselineDays, "Wellness baseline window (days, excluding today)"),
+        new(ConfigKeys.WellnessMinBaselineEntries, WellnessMinBaselineEntries, "Entries needed before z-scores are shown"),
+        new(ConfigKeys.WellnessSdFloor, WellnessSdFloor, "SD floor for wellness z-scores"),
+        new(ConfigKeys.HrvRollingDays, HrvRollingDays, "lnRMSSD rolling window (days)"),
+        new(ConfigKeys.HrvMinValuesInRollingWindow, HrvMinValuesInRollingWindow, "Minimum values in the rolling window"),
+        new(ConfigKeys.HrvBaselineDays, HrvBaselineDays, "HRV baseline window (days)"),
+        new(ConfigKeys.HrvMinBaselineValues, HrvMinBaselineValues, "Values needed before the band is shown"),
+        new(ConfigKeys.HrvSwcFractionOfCv, HrvSwcFractionOfCv, "SWC as a fraction of CV60"),
+        new(ConfigKeys.CmjMinBaselineSessions, CmjMinBaselineSessions, "CMJ sessions needed for a baseline"),
+        new(ConfigKeys.CmjBaselineWindowTests, CmjBaselineWindowTests, "Previous CMJ tests averaged for the readiness baseline"),
+        new(ConfigKeys.CmjRtpReferenceTests, CmjRtpReferenceTests, "Pre-injury CMJ tests averaged for the RTP reference"),
+        new(ConfigKeys.StatsSwcIndividualFactor, SwcIndividualFactor, "Individual SWC factor × within-athlete variation"),
+        new(ConfigKeys.StatsSwcSquadFactor, SwcSquadFactor, "Squad SWC factor × between-athlete SD"),
+        new(ConfigKeys.ReadinessAmberDeviationSd, AmberDeviationSd, "Amber beyond this many SD (bad direction)"),
+        new(ConfigKeys.ReadinessRedDeviationSd, RedDeviationSd, "Red beyond this many SD (bad direction)"),
+        new(ConfigKeys.ReadinessMaxDeviationSd, ReadinessMaxDeviationSd, "Deviation cap per Readiness Index component"),
+        new(ConfigKeys.ReadinessWeightWellness, ReadinessWeightWellness, "Readiness Index weight: wellness"),
+        new(ConfigKeys.ReadinessWeightHrv, ReadinessWeightHrv, "Readiness Index weight: HRV"),
+        new(ConfigKeys.ReadinessWeightCmj, ReadinessWeightCmj, "Readiness Index weight: CMJ"),
+        new(ConfigKeys.ReadinessWeightLoad, ReadinessWeightLoad, "Readiness Index weight: load context"),
+        new(ConfigKeys.LoadMinRpeCompliancePct, MinRpeCompliancePct, "Below this % of rated sessions, load ratios are greyed out"),
+        new(ConfigKeys.LoadImputationWindowDays, ImputationWindowDays, "Window for imputing a missing RPE (median rated session load)"),
+        new(ConfigKeys.CmjMaxAgeDays, CmjMaxAgeDays, "Days a CMJ test counts towards readiness"),
+        new(ConfigKeys.CmjSdFloorPct, CmjSdFloorPct, "SD floor for CMJ deviations (% of baseline)"),
     ];
 }
 
@@ -190,3 +215,90 @@ public static class AnalyticsDefaults
 /// <param name="Value">Default value in the unit named by the key.</param>
 /// <param name="Description">What the value controls, for the settings screen.</param>
 public sealed record ThresholdDefault(string Key, double Value, string Description);
+
+/// <summary>Stable configuration keys (ThresholdConfig.Key). Use these constants, never string literals.</summary>
+public static class ConfigKeys
+{
+    /// <summary>Key for <see cref="AnalyticsDefaults.HsrThresholdMs"/>.</summary>
+    public const string GpsHsrThresholdMs = "Gps.HsrThresholdMs";
+    /// <summary>Key for <see cref="AnalyticsDefaults.HsrMinDwellS"/>.</summary>
+    public const string GpsHsrMinDwellS = "Gps.HsrMinDwellS";
+    /// <summary>Key for <see cref="AnalyticsDefaults.SprintThresholdMs"/>.</summary>
+    public const string GpsSprintThresholdMs = "Gps.SprintThresholdMs";
+    /// <summary>Key for <see cref="AnalyticsDefaults.SprintMinDwellS"/>.</summary>
+    public const string GpsSprintMinDwellS = "Gps.SprintMinDwellS";
+    /// <summary>Key for <see cref="AnalyticsDefaults.IndividualSprintShareOfMss"/>.</summary>
+    public const string GpsIndividualSprintShareOfMss = "Gps.IndividualSprintShareOfMss";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AccelThresholdMs2"/>.</summary>
+    public const string GpsAccelThresholdMs2 = "Gps.AccelThresholdMs2";
+    /// <summary>Key for <see cref="AnalyticsDefaults.DecelThresholdMs2"/>.</summary>
+    public const string GpsDecelThresholdMs2 = "Gps.DecelThresholdMs2";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AccelMinDurationS"/>.</summary>
+    public const string GpsAccelMinDurationS = "Gps.AccelMinDurationS";
+    /// <summary>Key for <see cref="AnalyticsDefaults.MaxPlausibleSpeedMs"/>.</summary>
+    public const string GpsMaxPlausibleSpeedMs = "Gps.MaxPlausibleSpeedMs";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AcuteWindowDays"/>.</summary>
+    public const string LoadAcuteWindowDays = "Load.AcuteWindowDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ChronicWindowDays"/>.</summary>
+    public const string LoadChronicWindowDays = "Load.ChronicWindowDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.MinChronicHistoryDays"/>.</summary>
+    public const string LoadMinChronicHistoryDays = "Load.MinChronicHistoryDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AcwrTypicalRangeLow"/>.</summary>
+    public const string LoadAcwrTypicalRangeLow = "Load.AcwrTypicalRangeLow";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AcwrTypicalRangeHigh"/>.</summary>
+    public const string LoadAcwrTypicalRangeHigh = "Load.AcwrTypicalRangeHigh";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AcwrReviewThreshold"/>.</summary>
+    public const string LoadAcwrReviewThreshold = "Load.AcwrReviewThreshold";
+    /// <summary>Key for <see cref="AnalyticsDefaults.WeekChangeReviewPct"/>.</summary>
+    public const string LoadWeekChangeReviewPct = "Load.WeekChangeReviewPct";
+    /// <summary>Key for <see cref="AnalyticsDefaults.MonotonyHeuristicThreshold"/>.</summary>
+    public const string LoadMonotonyHeuristicThreshold = "Load.MonotonyHeuristicThreshold";
+    /// <summary>Key for <see cref="AnalyticsDefaults.WellnessBaselineDays"/>.</summary>
+    public const string WellnessBaselineDays = "Wellness.BaselineDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.WellnessMinBaselineEntries"/>.</summary>
+    public const string WellnessMinBaselineEntries = "Wellness.MinBaselineEntries";
+    /// <summary>Key for <see cref="AnalyticsDefaults.WellnessSdFloor"/>.</summary>
+    public const string WellnessSdFloor = "Wellness.SdFloor";
+    /// <summary>Key for <see cref="AnalyticsDefaults.HrvRollingDays"/>.</summary>
+    public const string HrvRollingDays = "Hrv.RollingDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.HrvMinValuesInRollingWindow"/>.</summary>
+    public const string HrvMinValuesInRollingWindow = "Hrv.MinValuesInRollingWindow";
+    /// <summary>Key for <see cref="AnalyticsDefaults.HrvBaselineDays"/>.</summary>
+    public const string HrvBaselineDays = "Hrv.BaselineDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.HrvMinBaselineValues"/>.</summary>
+    public const string HrvMinBaselineValues = "Hrv.MinBaselineValues";
+    /// <summary>Key for <see cref="AnalyticsDefaults.HrvSwcFractionOfCv"/>.</summary>
+    public const string HrvSwcFractionOfCv = "Hrv.SwcFractionOfCv";
+    /// <summary>Key for <see cref="AnalyticsDefaults.CmjMinBaselineSessions"/>.</summary>
+    public const string CmjMinBaselineSessions = "Cmj.MinBaselineSessions";
+    /// <summary>Key for <see cref="AnalyticsDefaults.CmjBaselineWindowTests"/>.</summary>
+    public const string CmjBaselineWindowTests = "Cmj.BaselineWindowTests";
+    /// <summary>Key for <see cref="AnalyticsDefaults.CmjRtpReferenceTests"/>.</summary>
+    public const string CmjRtpReferenceTests = "Cmj.RtpReferenceTests";
+    /// <summary>Key for <see cref="AnalyticsDefaults.SwcIndividualFactor"/>.</summary>
+    public const string StatsSwcIndividualFactor = "Stats.SwcIndividualFactor";
+    /// <summary>Key for <see cref="AnalyticsDefaults.SwcSquadFactor"/>.</summary>
+    public const string StatsSwcSquadFactor = "Stats.SwcSquadFactor";
+    /// <summary>Key for <see cref="AnalyticsDefaults.AmberDeviationSd"/>.</summary>
+    public const string ReadinessAmberDeviationSd = "Readiness.AmberDeviationSd";
+    /// <summary>Key for <see cref="AnalyticsDefaults.RedDeviationSd"/>.</summary>
+    public const string ReadinessRedDeviationSd = "Readiness.RedDeviationSd";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ReadinessMaxDeviationSd"/>.</summary>
+    public const string ReadinessMaxDeviationSd = "Readiness.MaxDeviationSd";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ReadinessWeightWellness"/>.</summary>
+    public const string ReadinessWeightWellness = "Readiness.WeightWellness";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ReadinessWeightHrv"/>.</summary>
+    public const string ReadinessWeightHrv = "Readiness.WeightHrv";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ReadinessWeightCmj"/>.</summary>
+    public const string ReadinessWeightCmj = "Readiness.WeightCmj";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ReadinessWeightLoad"/>.</summary>
+    public const string ReadinessWeightLoad = "Readiness.WeightLoad";
+    /// <summary>Key for <see cref="AnalyticsDefaults.MinRpeCompliancePct"/>.</summary>
+    public const string LoadMinRpeCompliancePct = "Load.MinRpeCompliancePct";
+    /// <summary>Key for <see cref="AnalyticsDefaults.ImputationWindowDays"/>.</summary>
+    public const string LoadImputationWindowDays = "Load.ImputationWindowDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.CmjMaxAgeDays"/>.</summary>
+    public const string CmjMaxAgeDays = "Cmj.MaxAgeDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.CmjSdFloorPct"/>.</summary>
+    public const string CmjSdFloorPct = "Cmj.SdFloorPct";
+}

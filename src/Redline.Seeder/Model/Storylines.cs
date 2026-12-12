@@ -270,13 +270,13 @@ internal sealed class StorylinePlan
         if (key == Roster.Sipho)
         {
             // Congested week on top of five weeks without match minutes: soreness and fatigue have built up by the
-            // morning of his second start (on top of the generic post-match response). Intended demo state:
-            // Caution (wellness) + load badge, not red.
-            double[] buildUp = [0.6, 1.0]; // as-of −1, as-of
-            int index = day - (_asOf - 1);
-            if (index >= 0 && index < buildUp.Length)
+            // morning of his second start (on top of the generic post-match response). Intended demo state (Phase 2):
+            // Flag = wellness amber (z ≈ −1.6, kept ≥ 0.5 SD past the amber line so an RNG change can't silently drop it)
+            // + a CMJ dip 48 h after his first start, plus the load badge.
+            // As-of morning only: the day before is part of his 28-day baseline, and a dip there would mask today's.
+            if (day == _asOf)
             {
-                return new MorningEffect(Fatigue: -1.2, Soreness: -1.6, Sleep: -0.3, Mood: -0.5).Scale(buildUp[index]);
+                return new MorningEffect(Fatigue: -2.0, Soreness: -1.9, Sleep: -0.4, Mood: -1.0);
             }
         }
 
@@ -323,4 +323,10 @@ internal sealed class StorylinePlan
         double progress = (day - firstTest) / (double)(_asOf - firstTest);
         return 0.80 + 0.11 * progress;
     }
+
+    /// <summary>
+    /// Extra CMJ factor on top of the model: Sipho's test 48 h after his first start in six weeks is a little lower,
+    /// so his Flag (wellness + CMJ caution) has margin on both domains (review rule 18).
+    /// </summary>
+    public double CmjFactor(string key, int day) => key == Roster.Sipho && day == _asOf - 2 ? 0.987 : 1.0;
 }

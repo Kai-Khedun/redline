@@ -40,6 +40,10 @@ jobs:
       - name: Test
         run: dotnet test Redline.slnx --no-build -c Release --logger "trx" --results-directory TestResults
 
+      # Brief §12 Phase 2 DoD: ≥ 95% line coverage on Redline.Analytics (threshold set in the test csproj).
+      - name: Analytics coverage gate
+        run: dotnet test tests/Redline.Analytics.Tests --no-build -c Release -p:CollectCoverage=true
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

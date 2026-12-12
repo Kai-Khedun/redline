@@ -1,0 +1,108 @@
+using Redline.Analytics;
+using Redline.Analytics.Hrv;
+using Redline.Analytics.Load;
+using Redline.Analytics.Neuromuscular;
+using Redline.Analytics.Readiness;
+using Redline.Analytics.Wellness;
+using Redline.Domain;
+
+namespace Redline.Infrastructure;
+
+/// <summary>
+/// Turns stored domain rows into engine inputs. Pure mapping (no DbContext), so the seeder, the tests and the API all
+/// build the engine's input the same way.
+/// </summary>
+public static class AnalyticsInputMapper
+{
+    /// <summary>
+    /// The engine input for one athlete, using only data up to and including <paramref name="asOf"/>.
+    ///
+    /// Consent is checked at REQUEST time (<paramref name="consentCheckedOn"/>, the demo's "today"), never at the analysed
+    /// day: once consent is withdrawn, no past day may be recomputed from that data (POPIA s11; brief §14.4 "withdrawal
+    /// takes effect immediately"). Each category gates its own data:
+    ///   GPS &amp; performance → session RPE and jump tests;  HRV &amp; wellness → wellness answers and HRV.
+    ///
+    /// History starts at the athlete's first session (never before they joined), so days with no data at all are not
+    /// mistaken for rest days. Onboarding/pre-season CMJ baseline tests count as CMJ sessions.
+    /// </summary>
+    /// <param name="athlete">The athlete.</param>
+    /// <param name="participations">The athlete's session participations (with Session loaded).</param>
+    /// <param name="wellness">The athlete's wellness entries.</param>
+    /// <param name="hrv">The athlete's HRV readings.</param>
+    /// <param name="cmj">The athlete's CMJ monitoring tests.</param>
+    /// <param name="baselineTests">The athlete's baseline tests.</param>
+    /// <param name="consents">The athlete's consent records.</param>
+    /// <param name="asOf">The day to analyse (inclusive).</param>
+    /// <param name="consentCheckedOn">The request-time "today" (demo clock). Consent is evaluated on the later of this and <paramref name="asOf"/>.</param>
+    /// <param name="sessionMedianRpe">Optional: median RPE of the whole squad for a session, used to impute a missing RPE.</param>
+    public static AthleteAnalyticsInput ForAthlete(
+        Athlete athlete,
+        IEnumerable<SessionParticipation> participations,
+        IEnumerable<WellnessEntry> wellness,
+        IEnumerable<HrvReading> hrv,
+        IEnumerable<CmjTest> cmj,
+        IEnumerable<BaselineTest> baselineTests,
+        IEnumerable<ConsentRecord> consents,
+        DateOnly asOf,
+        DateOnly consentCheckedOn,
+        Func<Session, double?>? sessionMedianRpe = null)
+    {
+        var consentList = consents.ToList();
+        DateOnly consentDay = consentCheckedOn > asOf ? consentCheckedOn : asOf;
+        bool wellnessConsented = HasConsent(consentList, ConsentType.HrvWellness, consentDay);
+        bool performanceConsented = HasConsent(consentList, ConsentType.GpsPerformance, consentDay);
+
+        var dated = participations.Where(p => p.Session.Date <= asOf).ToList();
+        DateOnly firstSession = dated.Count > 0 ? dated.Min(p => p.Session.Date) : athlete.JoinedOn;
+        DateOnly historyStart = firstSession > athlete.JoinedOn ? firstSession : athlete.JoinedOn;
+
+        List<SessionLoadInput> sessions = performanceConsented
+            ? [.. dated.Select(p => new SessionLoadInput(p.Session.Date, p.DurationMin, p.Rpe, p.Rpe is null ? sessionMedianRpe?.Invoke(p.Session) : null))]
+            : [];
+
+        List<CmjTestInput> cmjInputs = performanceConsented
+            ? [.. cmj.Where(c => c.Date <= asOf)
+                .Select(c => new CmjTestInput(c.Date, c.JumpHeightCm, c.RsiMod))
+                .Concat(baselineTests
+                    .Where(b => b.TestType == BaselineTestType.Cmj && b.State == BaselineTestState.Completed
+                        && b.Value is not null && b.Unit == "cm" && b.TestedOn <= asOf)
+                    .Select(b => new CmjTestInput(b.TestedOn, b.Value!.Value, null)))
+                .OrderBy(c => c.Date)]
+            : [];
+
+        List<WellnessAnswer> wellnessInputs = wellnessConsented
+            ? [.. wellness.Where(w => w.Date <= asOf).Select(w => new WellnessAnswer(w.Date, w.Fatigue, w.Sleep, w.Soreness, w.Stress, w.Mood))]
+            : [];
+        List<HrvReadingInput> hrvInputs = wellnessConsented
+            ? [.. hrv.Where(h => h.Date <= asOf).Select(h => new HrvReadingInput(h.Date, h.LnRmssd, h.RestingHr))]
+            : [];
+
+        return new AthleteAnalyticsInput(historyStart, sessions, wellnessInputs, hrvInputs, cmjInputs,
+            WellnessAndHrvConsented: wellnessConsented, PerformanceConsented: performanceConsented);
+    }
+
+    /// <summary>Consent on a date = the latest decision recorded by the end of that day (append-only history).</summary>
+    /// <param name="consents">The athlete's consent records.</param>
+    /// <param name="type">Consent category.</param>
+    /// <param name="onDate">Date to check.</param>
+    public static bool HasConsent(IEnumerable<ConsentRecord> consents, ConsentType type, DateOnly onDate)
+    {
+        var endOfDay = onDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+        var latest = consents
+            .Where(c => c.ConsentType == type && c.TimestampUtc <= endOfDay)
+            .OrderBy(c => c.TimestampUtc)
+            .LastOrDefault();
+        return latest?.Granted == true;
+    }
+
+    /// <summary>Median RPE of everyone who rated each session: the same-session squad value used for imputation.</summary>
+    /// <param name="participations">All participations of the sessions (whole squad).</param>
+    public static Func<Session, double?> SessionMedianRpeLookup(IEnumerable<SessionParticipation> participations)
+    {
+        var medians = participations
+            .Where(p => p.Rpe is not null)
+            .GroupBy(p => p.Session)
+            .ToDictionary(g => g.Key, g => Stats.Median([.. g.Select(p => (double)p.Rpe!.Value)]));
+        return session => medians.TryGetValue(session, out double median) ? median : null;
+    }
+}

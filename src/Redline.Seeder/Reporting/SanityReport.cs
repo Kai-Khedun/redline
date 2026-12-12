@@ -1,5 +1,6 @@
 using System.Text;
 using Redline.Analytics;
+using Redline.Analytics.Readiness;
 using Redline.Domain;
 using Redline.Seeder.Generation;
 using Redline.Seeder.Model;
@@ -136,8 +137,11 @@ internal sealed class SanityReport
         sb.AppendLine();
 
         // ---- Storylines
-        sb.AppendLine("Storyline facts (raw sums/means; the real metrics come from Redline.Analytics in Phase 2)");
+        sb.AppendLine("Storyline facts (raw sums and means)");
         AppendStorylines(sb, data);
+        sb.AppendLine();
+
+        AppendEngineReadiness(sb, data);
         sb.AppendLine();
 
         sb.AppendLine(passed ? "RESULT: PASS" : "RESULT: FAIL");
@@ -218,6 +222,35 @@ internal sealed class SanityReport
         var mandla = data.AthletesByKey[Roster.Mandla];
         var mandlaInjury = data.Injuries.Single(i => i.Athlete == mandla);
         sb.AppendLine($"  +  Mandla Mahlangu (CM): {mandlaInjury.Type} on {mandlaInjury.DateOfInjury:yyyy-MM-dd} → why Sipho was recalled; status {mandla.Status}");
+    }
+
+    /// <summary>What the real engine (Redline.Analytics) says on the as-of date.</summary>
+    private static void AppendEngineReadiness(StringBuilder sb, SeedDataset data)
+    {
+        var results = data.Athletes.Select(a => (Athlete: a, Day: data.Analyse(a))).ToList();
+        var counts = Enum.GetValues<ReadinessStatus>()
+            .Select(s => $"{s} {results.Count(r => r.Day.Readiness.Status == s)}");
+        sb.AppendLine($"Readiness on {data.AsOfDate:yyyy-MM-dd} (Redline.Analytics engine): {string.Join(" · ", counts)}");
+        foreach (var key in new[] { Roster.Sipho, Roster.Liam, Roster.Thabo, Roster.Kayden })
+        {
+            var (athlete, day) = results.Single(r => r.Athlete == data.AthletesByKey[key]);
+            string acwr = day.Load.AcwrEwma.Ratio is double ratio
+                ? $"ACWR {ratio:0.00} (EWMA) / {day.Load.AcwrUncoupled.Ratio:0.00} (uncoupled)"
+                : $"ACWR unlocks in {day.Load.AcwrEwma.History.Remaining} days";
+            string index = day.Readiness.Index is { } i ? $"index {i.Index:0.0}" : "no index";
+            string reasons = day.Readiness.Reasons.Count == 0 ? "no flags" : string.Join("; ", day.Readiness.Reasons);
+            sb.AppendLine($"  {athlete.FullName,-16} {day.Readiness.Status,-16} {index,-11} {acwr} · {reasons}");
+        }
+
+        // Alert rate over weeks, not just on demo day (Robertson, Bartlett & Gastin 2017): too many flags = alarm fatigue.
+        string[] storyline = [Roster.Sipho, Roster.Liam, Roster.Thabo, Roster.Kayden, Roster.Dylan];
+        var others = data.Athletes.Where(a => !storyline.Any(k => data.AthletesByKey[k] == a)).ToList();
+        var statuses = Enumerable.Range(0, 56)
+            .SelectMany(d => others.Select(a => data.Analyse(a, data.AsOfDate.AddDays(-d)).Readiness.Status))
+            .ToList();
+        string rate = string.Join(" · ", Enum.GetValues<ReadinessStatus>()
+            .Select(s => $"{s} {statuses.Count(x => x == s) * 100.0 / statuses.Count:0}%"));
+        sb.AppendLine($"Alert rate, last 8 weeks, {others.Count} non-storyline players ({statuses.Count} player-days): {rate}");
     }
 
     private static double StdDev(IReadOnlyList<double> values)

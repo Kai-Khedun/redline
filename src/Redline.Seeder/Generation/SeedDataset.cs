@@ -1,4 +1,7 @@
+using Redline.Analytics;
+using Redline.Analytics.Readiness;
 using Redline.Domain;
+using Redline.Infrastructure;
 
 namespace Redline.Seeder.Generation;
 
@@ -72,6 +75,30 @@ internal sealed class SeedDataset
         SeededAtUtc = seededAtUtc,
         IsSynthetic = true,
     };
+
+    private Func<Session, double?>? _sessionMedianRpe;
+
+    /// <summary>
+    /// Runs the real analytics engine for one athlete on <paramref name="asOf"/> (default: the as-of date).
+    /// Consent is always checked on the demo's "today" (<see cref="AsOfDate"/>), as the API will do.
+    /// </summary>
+    public AthleteDaySnapshot Analyse(Athlete athlete, DateOnly? asOf = null, AnalyticsConfig? config = null)
+    {
+        DateOnly day = asOf ?? AsOfDate;
+        _sessionMedianRpe ??= AnalyticsInputMapper.SessionMedianRpeLookup(Participations);
+        var input = AnalyticsInputMapper.ForAthlete(
+            athlete,
+            Participations.Where(p => p.Athlete == athlete),
+            WellnessEntries.Where(w => w.Athlete == athlete),
+            HrvReadings.Where(h => h.Athlete == athlete),
+            CmjTests.Where(c => c.Athlete == athlete),
+            BaselineTests.Where(b => b.Athlete == athlete),
+            ConsentRecords.Where(c => c.Athlete == athlete),
+            day,
+            consentCheckedOn: AsOfDate,
+            _sessionMedianRpe);
+        return AthleteDay.Analyse(input, day, config ?? AnalyticsConfig.Default);
+    }
 
     /// <summary>
     /// Daily sRPE load per date for one athlete (rest days are 0; days before joining are absent).

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\Redline.Domain\Redline.Domain.csproj" />
+    <ProjectReference Include="..\Redline.Analytics\Redline.Analytics.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

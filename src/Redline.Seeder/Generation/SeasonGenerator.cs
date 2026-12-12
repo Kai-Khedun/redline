@@ -7,7 +7,7 @@ namespace Redline.Seeder.Generation;
 /// <summary>Generates the deterministic Durban Breakers FC season (brief §7).</summary>
 internal static class SeasonGenerator
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
 
     public static SeedDataset Generate(GeneratorSettings settings)
     {
@@ -473,7 +473,8 @@ internal sealed class SeasonBuilder
             }
             // Jump height dips with accumulated fatigue and 24–48 h after a match; ~2.5% day-to-day noise
             // (typical error of CMJ height). The stored value is the session's mean of the best 2 of 3 trials.
-            heightCm = t.CmjBaseCm * (1 - 0.05 * Math.Max(fatigue, 0)) * (1 - PostMatchCmjDrop * postMatch) * rng.Normal(1, 0.025);
+            heightCm = t.CmjBaseCm * (1 - 0.05 * Math.Max(fatigue, 0)) * (1 - PostMatchCmjDrop * postMatch)
+                * _story.CmjFactor(sim.Key, day.Index) * rng.Normal(1, 0.025);
         }
 
         double timeToTakeOffS = t.TimeToTakeOffS * (1 + 0.06 * Math.Max(fatigue, 0)) * rng.Normal(1, 0.03);
