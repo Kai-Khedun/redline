@@ -11,17 +11,17 @@ export const CONSENT_TEXT: Record<ConsentType, { title: string; what: string; if
   GpsPerformance: {
     title: "GPS & performance",
     what: "Your GPS vest data from training and matches, how hard each session felt (RPE), and your jump and sprint tests. Used to plan your training load and to build your Athlete Card.",
-    ifNo: "We don't track your training load or make your card. Staff see \"not available\", with no reason given.",
+    ifNo: "We don't track your training load or make your card. Coaches see \"not available\", with no reason given. The head of performance and the medical team can see that this consent is off, so they don't ask you for that data.",
   },
   HrvWellness: {
     title: "HRV & wellness",
     what: "Your 30-second morning check-in (fatigue, sleep, soreness, stress, mood) and your morning heart-rate variability. Compared only with your own usual, to notice when you're not quite yourself.",
-    ifNo: "No check-ins are asked for or stored. Without them Redline can't give you a readiness status: staff see \"readiness not available\", with no reason given. Your training load and jump tests are still used if you share them.",
+    ifNo: "No check-ins are asked for or stored. Without them Redline can't give you a readiness status: coaches see \"readiness not available\", with no reason given. The head of performance and the medical team can see that this consent is off. Your training load and jump tests are still used if you share them.",
   },
   HealthMedical: {
     title: "Health & medical",
     what: "Injuries, return to play, the health screen in this onboarding, and (for under-18s) your height for the growth tracker. Clinical notes are seen only by the medical team.",
-    ifNo: "Redline doesn't store health information about you. The club's medical team can still treat you.",
+    ifNo: "Redline doesn't store health information about you. The head of performance and the medical team can see that this consent is off; the club's medical team can still treat you.",
   },
   ExternalSharing: {
     title: "Sharing outside the club",
@@ -39,7 +39,7 @@ export const CONSENT_TEXT: Record<ConsentType, { title: string; what: string; if
 export const WHO_SEES: { role: string; sees: string }[] = [
   { role: "You", sees: "All of your own data, any time." },
   { role: "Coach", sees: "Your readiness status (ready, caution, flag or not available), availability, training load, the sessions you did (including that a session was individual rehab, never the injury) and your jump-test results. Words like \"wellness below usual\", never your answers, HRV numbers or anything medical." },
-  { role: "Head of Performance", sees: "Your numbers, including wellness and HRV, and your injury and return-to-play status. Not clinical notes or your health-screen answers." },
+  { role: "Head of Performance", sees: "Your numbers, including wellness and HRV, which of your consents are on, and your injury and return-to-play status. Not clinical notes or your health-screen answers." },
   { role: "Physio / medical", sees: "Everything above plus clinical notes and your health-screen answers. They have a duty of confidentiality." },
 ];
 

@@ -114,7 +114,7 @@ public static class CmjChange
     {
         var ordered = tests.Where(t => t.Date <= asOf).OrderBy(t => t.Date).ToList();
         var before = ordered.Where(t => t.Date < injuryDate).TakeLast(config.CmjRtpReferenceTests).ToList();
-        var latestAfter = ordered.LastOrDefault(t => t.Date >= injuryDate);
+        var latestAfter = ordered.LastOrDefault(t => t.Date > injuryDate); // a test on the injury day itself isn't "since" the injury
         if (before.Count == 0 || latestAfter is null)
         {
             return null;

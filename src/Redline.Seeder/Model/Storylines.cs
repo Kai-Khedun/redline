@@ -44,12 +44,17 @@ internal sealed record InjuryPlan(
         };
     }
 
-    /// <summary>0 → 1 progress through the stage that contains <paramref name="day"/>.</summary>
+    /// <summary>
+    /// 0 → 1 progress through the stage that contains <paramref name="day"/>. A stage still running ends at the planned
+    /// return (injury day + expected days), not "tomorrow": otherwise every open rehab would look nearly finished on the
+    /// demo's today (review: Mandla at 81% MSS on day 7 of a moderate calf strain).
+    /// </summary>
     public double ProgressInStage(int day, int asOfDay)
     {
         int index = Phases.ToList().FindLastIndex(p => p.FromDay <= day);
         int from = Phases[index].FromDay;
-        int to = index + 1 < Phases.Count ? Phases[index + 1].FromDay : (ReturnDay ?? asOfDay + 1);
+        int plannedEnd = Math.Max(InjuryDay + ExpectedDays, asOfDay + 1);
+        int to = index + 1 < Phases.Count ? Phases[index + 1].FromDay : (ReturnDay ?? plannedEnd);
         return Math.Clamp((day - from) / (double)Math.Max(1, to - from), 0, 1);
     }
 }

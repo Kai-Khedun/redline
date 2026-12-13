@@ -146,6 +146,27 @@ public static class AnalyticsDefaults
     /// </summary>
     public const double CmjSdFloorPct = 2.5;
 
+    // ---------------------------------------------------------------- Return to play (brief §4.7, notes §6 and §11)
+
+    /// <summary>
+    /// RTP exposure window: the best session in the last 14 days since the injury counts for the speed and HSR criteria.
+    /// Two weekly microcycles, so one lighter week doesn't erase a target already reached. [ASSUMPTION: our choice;
+    /// Taberner et al. 2019 (control → chaos) progress running exposure over sessions but give no window.]
+    /// </summary>
+    public const int RtpExposureWindowDays = 14;
+
+    /// <summary>
+    /// The athlete's own match demand = mean HSR distance of their last 5 full matches before the injury (targets are a %
+    /// of the player's own pre-injury demands; Taberner et al. 2019). [ASSUMPTION: 5 matches is our choice.]
+    /// </summary>
+    public const int RtpMatchDemandMatches = 5;
+
+    /// <summary>
+    /// A full match for the match demand: at least 75 minutes played, so a cameo doesn't lower the target.
+    /// [ASSUMPTION: practitioner convention, our choice.]
+    /// </summary>
+    public const int RtpFullMatchMinMinutes = 75;
+
     /// <summary>Individual SWC = 0.3 × within-athlete variation (Hopkins 2004).</summary>
     public const double SwcIndividualFactor = 0.3;
 
@@ -221,6 +242,9 @@ public static class AnalyticsDefaults
         new(ConfigKeys.CmjMinBaselineSessions, CmjMinBaselineSessions, "CMJ sessions needed for a baseline"),
         new(ConfigKeys.CmjBaselineWindowTests, CmjBaselineWindowTests, "Previous CMJ tests averaged for the readiness baseline"),
         new(ConfigKeys.CmjRtpReferenceTests, CmjRtpReferenceTests, "Pre-injury CMJ tests averaged for the RTP reference"),
+        new(ConfigKeys.RtpExposureWindowDays, RtpExposureWindowDays, "RTP: best session in this many days counts (speed, HSR)"),
+        new(ConfigKeys.RtpMatchDemandMatches, RtpMatchDemandMatches, "RTP: pre-injury full matches averaged for match demand"),
+        new(ConfigKeys.RtpFullMatchMinMinutes, RtpFullMatchMinMinutes, "RTP: minutes played for a match to count as full"),
         new(ConfigKeys.StatsSwcIndividualFactor, SwcIndividualFactor, "Individual SWC factor × within-athlete variation"),
         new(ConfigKeys.StatsSwcSquadFactor, SwcSquadFactor, "Squad SWC factor × between-athlete SD"),
         new(ConfigKeys.ReadinessAmberDeviationSd, AmberDeviationSd, "Amber beyond this many SD (bad direction)"),
@@ -312,6 +336,12 @@ public static class ConfigKeys
     public const string CmjBaselineWindowTests = "Cmj.BaselineWindowTests";
     /// <summary>Key for <see cref="AnalyticsDefaults.CmjRtpReferenceTests"/>.</summary>
     public const string CmjRtpReferenceTests = "Cmj.RtpReferenceTests";
+    /// <summary>Key for <see cref="AnalyticsDefaults.RtpExposureWindowDays"/>.</summary>
+    public const string RtpExposureWindowDays = "Rtp.ExposureWindowDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.RtpMatchDemandMatches"/>.</summary>
+    public const string RtpMatchDemandMatches = "Rtp.MatchDemandMatches";
+    /// <summary>Key for <see cref="AnalyticsDefaults.RtpFullMatchMinMinutes"/>.</summary>
+    public const string RtpFullMatchMinMinutes = "Rtp.FullMatchMinMinutes";
     /// <summary>Key for <see cref="AnalyticsDefaults.SwcIndividualFactor"/>.</summary>
     public const string StatsSwcIndividualFactor = "Stats.SwcIndividualFactor";
     /// <summary>Key for <see cref="AnalyticsDefaults.SwcSquadFactor"/>.</summary>

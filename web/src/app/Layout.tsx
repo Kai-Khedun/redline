@@ -8,9 +8,9 @@ const NAV = [
   { to: "/", label: "Command Centre", icon: "◎", ready: true },
   { to: "/pulse", label: "The Pulse", icon: "≋", ready: true },
   { to: "/planner", label: "Planner", icon: "▦", ready: true },
-  { to: "/rtp", label: "Return to play", icon: "↗", ready: false },
+  { to: "/rtp", label: "Return to play", icon: "↗", ready: true },
   { to: "/data-trust", label: "Data trust", icon: "✓", ready: false },
-  { to: "/setup", label: "Onboarding", icon: "+", ready: true },
+  { to: "/setup", label: "Setup", icon: "+", ready: true },
 ];
 
 /** The athlete app's own pages (the staff pages are role-gated in the API anyway). */

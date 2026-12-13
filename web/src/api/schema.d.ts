@@ -1625,6 +1625,321 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rtp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RtpBoardDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rtp/{caseId}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    caseId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RtpStageChangeDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RtpBoardDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/rtp/{caseId}/sign-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    caseId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RtpBoardDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rtp/{caseId}/criteria/{criterionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    caseId: number;
+                    criterionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RtpTargetDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RtpBoardDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roster/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RosterImportRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterImportReportDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterImportReportDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/thresholds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThresholdsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ThresholdUpdateDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThresholdsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1880,6 +2195,13 @@ export interface components {
         /** @description Daily check-in reminder time, "HH:mm". */
         CheckInSetupDto: {
             reminder: string;
+        };
+        /** @description Chronic load on one day. */
+        ChronicPointDto: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            chronicAu: number;
         };
         CmjPointDto: {
             /** Format: date */
@@ -2790,6 +3112,58 @@ export interface components {
             label: string;
             sees: string;
         };
+        /** @description A field the import understands. */
+        RosterFieldDto: {
+            key: string;
+            label: string;
+            required: boolean;
+        };
+        /** @description What the import found: the column used for each field, every row with its problems, and the totals. */
+        RosterImportReportDto: {
+            headers: string[];
+            /** @description Field → header used (null: no column). */
+            mapping: {
+                [key: string]: string;
+            };
+            fields: components["schemas"]["RosterFieldDto"][];
+            rows: components["schemas"]["RosterRowDto"][];
+            /** Format: int32 */
+            ready: number;
+            /** Format: int32 */
+            withErrors: number;
+            /** Format: int32 */
+            alreadyInSquad: number;
+            /** @description True when the athletes were added. */
+            imported: boolean;
+            /** @description Problems with the whole file (missing columns, too large, empty). */
+            fileErrors: string[];
+        };
+        /** @description A roster file to check (DryRun) or import. */
+        RosterImportRequestDto: {
+            /** @description The file's text, first row = headers. */
+            csv: string;
+            /** @description Optional field → header choices from the preview (fields: FirstName, LastName, DateOfBirth, Position, ShirtNumber, DominantFoot, HeightCm, MassKg). */
+            mapping: null | {
+                [key: string]: string;
+            };
+            /** @description True: only check and report. False: import, but only if every row is clean. */
+            dryRun: boolean;
+        };
+        /** @description One problem on a row. */
+        RosterIssueDto: {
+            field: null | string;
+            message: string;
+        };
+        /** @description One row: its values per field, its problems, and its status (Ready, Error, AlreadyInSquad, Imported). */
+        RosterRowDto: {
+            /** Format: int32 */
+            row: number;
+            values: {
+                [key: string]: string;
+            };
+            issues: components["schemas"]["RosterIssueDto"][];
+            status: string;
+        };
         /** @description Rate a session: how hard it felt on the CR-10 scale (brief §4.6). */
         RpeDto: {
             /** Format: int32 */
@@ -2797,11 +3171,89 @@ export interface components {
             /** Format: int32 */
             rpe: number;
         };
+        /** @description The return-to-play board (brief §4.7): the five stages and every open (or recently closed) case. */
+        RtpBoardDto: {
+            /** Format: date */
+            today: string;
+            stages: components["schemas"]["RtpStageDto"][];
+            cases: components["schemas"]["RtpCardDto"][];
+            /** @description The caller may move cases and edit criteria (medical staff). */
+            canMove: boolean;
+            /** @description The sign-off this caller gives: "Physio", "Performance", or null. */
+            signOffAs: null | string;
+            /** @description Shown with every criteria list: they are staff-set, and context for a human decision. */
+            criteriaNote: string;
+        };
+        /** @description One case on the board. */
+        RtpCardDto: {
+            /** Format: int32 */
+            caseId: number;
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            positionLabel: string;
+            /** @description Whether the card's medical detail can be shown: Available, or NotConsented (health &amp; medical consent off). */
+            dataAvailability: string;
+            injury: null | components["schemas"]["RtpInjuryDto"];
+            stage: string;
+            /** Format: date */
+            stageEnteredOn: string;
+            /** Format: int32 */
+            daysInStage: number;
+            /** @description Staff-set criteria with live values (empty without health consent). */
+            criteria: components["schemas"]["RtpCriterionLiveDto"][];
+            signOff: components["schemas"]["RtpSignOffDto"];
+            /** @description Chronic load (EWMA, AU/day) from 2 weeks before the injury to today: the rebuilding curve. */
+            chronicCurve: components["schemas"]["ChronicPointDto"][];
+            /**
+             * Format: double
+             * @description Chronic load on the day before the injury (the curve's reference line).
+             */
+            preInjuryChronicAu: null | number;
+            /** @description Returned to performance: kept on the board for a while, no longer movable. */
+            closed: boolean;
+        };
         RtpCriterionDto: {
             metric: string;
             operator: string;
             /** Format: double */
             target: number;
+        };
+        /** @description A staff-set criterion with its live value. */
+        RtpCriterionLiveDto: {
+            /** Format: int32 */
+            id: number;
+            metric: string;
+            /** @description E.g. "Max speed ≥ 90% of baseline MSS". */
+            label: string;
+            operator: string;
+            /** Format: double */
+            targetPct: number;
+            /**
+             * Format: double
+             * @description Live value as % of the athlete's own reference, or null (see Missing).
+             */
+            valuePct: null | number;
+            /**
+             * Format: double
+             * @description The athlete's current value in Unit.
+             */
+            current: null | number;
+            /**
+             * Format: double
+             * @description The pre-injury reference in Unit.
+             */
+            reference: null | number;
+            unit: string;
+            /** Format: date */
+            currentOn: null | string;
+            /** @description Whether the target is met, or null when there's no value yet. */
+            met: null | boolean;
+            missing: null | string;
+            /** @description How the value is worked out (for the "how is this calculated?" drawer). */
+            formula: string;
         };
         RtpDto: {
             stage: string;
@@ -2810,6 +3262,45 @@ export interface components {
             sharedSignOffComplete: boolean;
             /** @description Staff-set criteria. Live values arrive with the RTP board (Phase 5). */
             criteria: components["schemas"]["RtpCriterionDto"][];
+        };
+        /** @description The injury behind a case. Clinical notes for medical staff only. */
+        RtpInjuryDto: {
+            bodyRegion: string;
+            type: string;
+            severity: string;
+            /** Format: date */
+            dateOfInjury: string;
+            /** Format: int32 */
+            daysSinceInjury: number;
+            /** Format: date */
+            expectedReturn: null | string;
+            /** Format: date */
+            returnedOn: null | string;
+            notes: null | string;
+        };
+        /** @description The shared sign-off for "return to performance": physio and head of performance. */
+        RtpSignOffDto: {
+            physioBy: null | string;
+            /** Format: date-time */
+            physioUtc: null | string;
+            performanceBy: null | string;
+            /** Format: date-time */
+            performanceUtc: null | string;
+        };
+        /** @description Move a case to another stage (not to "return to performance": that needs both sign-offs). */
+        RtpStageChangeDto: {
+            stage: string;
+        };
+        /** @description A column of the board (Ardern et al. 2016 return-to-sport continuum; Taberner et al. 2019 control → chaos). */
+        RtpStageDto: {
+            key: string;
+            title: string;
+            description: string;
+        };
+        /** @description Change a criterion's target (% of the athlete's own reference). */
+        RtpTargetDto: {
+            /** Format: double */
+            targetPct: number;
         };
         /** @description A session the athlete took part in. */
         SessionToRateDto: {
@@ -2853,6 +3344,37 @@ export interface components {
             durationMin: number;
             /** Format: int32 */
             rpe: number;
+        };
+        /** @description One threshold. */
+        ThresholdDto: {
+            key: string;
+            description: string;
+            /** Format: double */
+            value: number;
+            /** Format: double */
+            default: number;
+            /** @description A count or a number of days: whole numbers only. */
+            isWhole: boolean;
+            /** @description False when nothing in this demo uses it yet (shown, but marked). */
+            applied: boolean;
+        };
+        /** @description A group of thresholds (speed zones, load, wellness, …). */
+        ThresholdGroupDto: {
+            key: string;
+            title: string;
+            items: components["schemas"]["ThresholdDto"][];
+        };
+        /** @description New values by key. A value equal to the default removes the squad's override. */
+        ThresholdUpdateDto: {
+            values: {
+                [key: string]: number;
+            };
+        };
+        /** @description Every threshold, grouped, with its default (brief §4.5 staff step 3). */
+        ThresholdsDto: {
+            groups: components["schemas"]["ThresholdGroupDto"][];
+            /** @description The Head of Performance configures thresholds. */
+            canEdit: boolean;
         };
         TodaysBriefDto: {
             headline: string;

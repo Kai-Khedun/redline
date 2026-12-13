@@ -333,6 +333,19 @@ public class StorylineTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Mandla_runs_in_a_controlled_way_early_in_rehab()
+    {
+        // Phase 5 review: day 7 of a moderate calf strain, in "Rehab (control)", must not look like near-maximal running.
+        // His open rehab stage runs to the planned return (day 21), so today's progress is 4/18 and peak speed
+        // = MSS × (0.55 + 0.33 × 0.22) ≈ 62 % MSS.
+        var mandla = Get(Roster.Mandla);
+        var injury = Data.Injuries.Single(i => i.Athlete == mandla);
+        double mss = Data.BaselineTests.Single(b => b.Athlete == mandla && b.TestType == BaselineTestType.MaxSpeed).Value!.Value;
+        var rehab = Data.GpsSummaries.Where(g => g.Athlete == mandla && g.Session.Date > injury.DateOfInjury).ToList();
+        Assert.All(rehab, g => Assert.True(g.MaxSpeedMs / mss < 0.70, $"{g.Session.Date}: {g.MaxSpeedMs / mss:P0} of MSS"));
+    }
+
+    [Fact]
     public void Closed_rtp_cases_have_a_shared_sign_off()
     {
         var closed = Data.RtpCases.Where(r => r.Stage == RtpStage.ReturnToPerformance).ToList();

@@ -5,6 +5,8 @@ import { ApiError, apiGet, apiPost } from "../../api/client";
 import type { HealthScreenView, InviteLink, TrackerRow } from "../../api/types";
 import { useSession } from "../../state/session";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { RosterImport } from "../setup/RosterImport";
+import { Thresholds } from "../setup/Thresholds";
 import { QUESTIONS } from "./Steps";
 import { REGIONS } from "./BodyMap";
 
@@ -98,7 +100,7 @@ function HealthScreenPanel({ row, onClose }: { row: TrackerRow; onClose: () => v
 }
 
 /** /setup: staff onboarding (brief §4.5): who has done which step, and invite links. */
-export default function SetupPage() {
+function Tracker() {
   const { role, athleteId } = useSession();
   const [screenFor, setScreenFor] = useState<TrackerRow | null>(null);
   const medical = role === "Physio";
@@ -111,10 +113,7 @@ export default function SetupPage() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="display text-4xl uppercase">Onboarding</h1>
-        <p className="text-sm text-muted">{rows.filter((r) => r.complete).length} of {rows.length} athletes fully onboarded. Create a magic link to send an athlete into their onboarding on their phone.</p>
-      </header>
+      <p className="text-sm text-muted">{rows.filter((r) => r.complete).length} of {rows.length} athletes fully onboarded. Create a magic link to send an athlete into their onboarding on their phone.</p>
       <Panel title="Onboarding tracker">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -161,6 +160,37 @@ export default function SetupPage() {
         )}
       </Panel>
       {screenFor && <HealthScreenPanel key={screenFor.athleteId} row={screenFor} onClose={() => setScreenFor(null)} />}
+    </div>
+  );
+}
+
+const TABS = [
+  { key: "tracker", label: "Onboarding tracker", roles: ["HeadOfPerformance", "Physio"] },
+  { key: "roster", label: "Roster import", roles: ["HeadOfPerformance"] },
+  { key: "thresholds", label: "Thresholds", roles: ["HeadOfPerformance", "Physio", "Coach"] },
+] as const;
+
+/** /setup: staff setup (brief §4.5): onboarding tracker and invite links, roster import, thresholds. */
+export default function SetupPage() {
+  const role = useSession((s) => s.role);
+  const tabs = TABS.filter((t) => (t.roles as readonly string[]).includes(role));
+  const [picked, setPicked] = useState<string | null>(null);
+  const tab = tabs.find((t) => t.key === picked) ?? tabs[0];
+  return (
+    <div className="space-y-4">
+      <header>
+        <h1 className="display text-4xl uppercase">Setup</h1>
+        <nav aria-label="Setup" className="mt-2 flex flex-wrap gap-2" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={t.key === tab?.key} onClick={() => setPicked(t.key)}
+              className={`rounded-full border px-3 py-1.5 text-sm ${t.key === tab?.key ? "border-volt text-text" : "border-line text-muted hover:text-text"}`}>{t.label}</button>
+          ))}
+        </nav>
+      </header>
+      {tab?.key === "tracker" && <Tracker />}
+      {tab?.key === "roster" && <RosterImport />}
+      {tab?.key === "thresholds" && <Thresholds />}
+      {!tab && <QueryError error={new ApiError(403, "Setup is a staff area.")} />}
     </div>
   );
 }

@@ -15,6 +15,7 @@ const SetupPage = lazy(() => import("../features/onboarding/SetupPage"));
 const JoinPage = lazy(() => import("../features/onboarding/JoinPage"));
 const GuardianPage = lazy(() => import("../features/onboarding/GuardianPage"));
 const MePage = lazy(() => import("../features/me/MePage"));
+const RtpPage = lazy(() => import("../features/rtp/RtpPage"));
 const PrivacyPage = lazy(() => import("../features/me/PrivacyPage"));
 
 export function App() {
@@ -32,7 +33,7 @@ export function App() {
         <Route path="pulse" element={<Suspense fallback={<Loading />}><PulseLanding /></Suspense>} />
         <Route path="pulse/:sessionId" element={<Suspense fallback={<Loading />}><PulsePage /></Suspense>} />
         <Route path="planner" element={<Suspense fallback={<Loading />}><PlannerPage /></Suspense>} />
-        <Route path="rtp" element={<ComingSoon title="Return to play" phase={5} />} />
+        <Route path="rtp" element={<Suspense fallback={<Loading />}><RtpPage /></Suspense>} />
         <Route path="data-trust" element={<ComingSoon title="Data trust" phase={5} />} />
         <Route path="setup" element={<Suspense fallback={<Loading />}><SetupPage /></Suspense>} />
         <Route path="*" element={<ComingSoon title="Not found" phase={3} />} />

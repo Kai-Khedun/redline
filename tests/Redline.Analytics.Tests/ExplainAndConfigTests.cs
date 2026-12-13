@@ -104,6 +104,7 @@ public class AnalyticsConfigTests
             [ConfigKeys.HrvRollingDays] = 8, [ConfigKeys.HrvMinValuesInRollingWindow] = 4, [ConfigKeys.HrvBaselineDays] = 61,
             [ConfigKeys.HrvMinBaselineValues] = 33, [ConfigKeys.CmjMinBaselineSessions] = 3, [ConfigKeys.CmjBaselineWindowTests] = 9,
             [ConfigKeys.CmjRtpReferenceTests] = 5, [ConfigKeys.CmjMaxAgeDays] = 10, [ConfigKeys.GrowthMinIntervalDays] = 70,
+            [ConfigKeys.RtpExposureWindowDays] = 15, [ConfigKeys.RtpMatchDemandMatches] = 6, [ConfigKeys.RtpFullMatchMinMinutes] = 76,
         };
         var overrides = AnalyticsDefaults.All
             .Select((d, i) => (d.Key, Value: ints.TryGetValue(d.Key, out double v) ? v : d.Value + (i + 1) * 1e-4))
@@ -132,6 +133,8 @@ public class AnalyticsConfigTests
             (ConfigKeys.ReadinessWeightHrv, c.ReadinessWeightHrv), (ConfigKeys.ReadinessWeightCmj, c.ReadinessWeightCmj),
             (ConfigKeys.ReadinessWeightLoad, c.ReadinessWeightLoad),
             (ConfigKeys.GrowthRapidGrowthCmPerYear, c.RapidGrowthCmPerYear), (ConfigKeys.GrowthMinIntervalDays, c.GrowthMinIntervalDays),
+            (ConfigKeys.RtpExposureWindowDays, c.RtpExposureWindowDays), (ConfigKeys.RtpMatchDemandMatches, c.RtpMatchDemandMatches),
+            (ConfigKeys.RtpFullMatchMinMinutes, c.RtpFullMatchMinMinutes),
         };
         Assert.All(expected, e => Assert.Equal(overrides[e.Key], e.Actual, 9));
     }
