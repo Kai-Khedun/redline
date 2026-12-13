@@ -100,8 +100,8 @@ export function MetersPanel({ players, meters, selectedId, onSelect, homeTeam, a
                       <button type="button" className="text-left" aria-pressed={selected} onClick={(e) => { e.stopPropagation(); onSelect(player.objectId); }}>
                         <span className="num mr-1 text-muted">{player.shirtNumber}</span>
                         {player.displayName}
-                        {!meter.onPitch && <span className="ml-1 whitespace-nowrap text-[10px] uppercase text-nodata">off</span>}
-                        {meter.estimated && <span className="ml-1 whitespace-nowrap text-[10px] uppercase text-muted" title="Off camera right now: position extrapolated">off cam</span>}
+                        {!meter.onPitch && <span className="block text-[10px] uppercase text-nodata">off the pitch</span>}
+                        {meter.estimated && <span className="block text-[10px] uppercase text-muted" title="Off camera right now: position extrapolated">off camera</span>}
                       </button>
                     </td>
                     <td className="num pl-3 text-right">

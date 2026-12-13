@@ -33,9 +33,9 @@ describe("MetersPanel", () => {
       meters={[meter(1, 500, { estimated: true, estimatedDistanceM: 155 }), meter(2, 900, { onPitch: false, speedMs: null, peakSpeedMs: null })]}
       selectedId={null} onSelect={() => {}} homeTeam="Home" awayTeam="Away" />);
     expect(screen.getByText("~500")).toBeInTheDocument();      // off camera right now
-    expect(screen.getByText("off cam")).toBeInTheDocument();
+    expect(screen.getByText("off camera")).toBeInTheDocument();
     expect(screen.getByText("31% est.")).toBeInTheDocument();  // 155 of 500 m from extrapolated positions
-    expect(screen.getByText("off")).toBeInTheDocument();       // substituted
+    expect(screen.getByText("off the pitch")).toBeInTheDocument(); // substituted
     expect(screen.getAllByText("–")).toHaveLength(2);           // no speed now, no camera-seen peak
   });
 
