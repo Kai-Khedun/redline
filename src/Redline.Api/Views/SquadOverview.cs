@@ -20,25 +20,32 @@ public static class SquadOverview
         var players = rows.Select(r => new ConstellationPlayerDto(
             r.Athlete.Id, r.Athlete.FirstName, r.Athlete.LastName, r.Athlete.ShirtNumber,
             r.Athlete.Position.ToString(), r.Athlete.PositionLabel,
-            DisplayStatus(r.Athlete, r.Day.Readiness), r.Day.Readiness.Status.ToString(), r.Athlete.Status.ToString(),
+            DisplayStatus(r.Athlete, r.Day.Readiness), RawStatus(r.Athlete, r.Day.Readiness), r.Athlete.Status.ToString(),
             // Index only for roles with health detail, and never for an unavailable player (see RoleText.Index).
             user.CanReadHealthDetail(r.Athlete.Id) && r.Athlete.Status != AvailabilityStatus.Unavailable ? r.Day.Readiness.Index?.Index : null,
             maxAcute > 0 ? Math.Round(AcuteDaily(r.Day) / maxAcute, 3) : 0,
             [.. r.Day.Readiness.LoadFlags.Select(f => f.Kind.ToString())],
             r.Athlete.IsMinorOn(today))).ToList();
 
-        return new SquadOverviewDto(today, Kpis(data, rows), players, TodaysBrief.Build(data, rows, user), Microcycle(data));
+        return new SquadOverviewDto(today, Kpis(data, rows, user), players, TodaysBrief.Build(data, rows, user), Microcycle(data));
     }
 
     /// <summary>Availability outranks readiness on the orb: an injured player is "Unavailable", never "Ready".</summary>
     public static string DisplayStatus(Athlete athlete, ReadinessResult readiness) =>
         athlete.Status == AvailabilityStatus.Unavailable ? "Unavailable" : readiness.Status.ToString();
 
+    /// <summary>
+    /// The readiness status in the JSON: "NotAssessed" for an unavailable player, so no client can read an injured player as
+    /// "Ready" (Phase 3 review). Readiness is about training today, and an unavailable player isn't training with the squad.
+    /// </summary>
+    public static string RawStatus(Athlete athlete, ReadinessResult readiness) =>
+        athlete.Status == AvailabilityStatus.Unavailable ? "NotAssessed" : readiness.Status.ToString();
+
     /// <summary>Acute load for the ring: EWMA acute when available, else the mean of the last 7 days.</summary>
     private static double AcuteDaily(AthleteDaySnapshot day) =>
         day.Load.AcwrEwma.AcuteAu ?? (day.Load.Daily.Count > 0 ? day.Load.Daily.TakeLast(7).Average(d => d.LoadAu) : 0);
 
-    private static KpiDto Kpis(SquadData data, List<(Athlete Athlete, AthleteDaySnapshot Day)> rows)
+    private static KpiDto Kpis(SquadData data, List<(Athlete Athlete, AthleteDaySnapshot Day)> rows, DemoUser user)
     {
         DateOnly today = data.Today;
         int available = rows.Count(r => r.Athlete.Status == AvailabilityStatus.Available);
@@ -48,16 +55,21 @@ public static class SquadOverview
 
         var expected = rows.Where(r => data.HasConsent(r.Athlete, ConsentType.HrvWellness)).Select(r => r.Athlete.Id).ToHashSet();
         int checkIns = data.Wellness.Count(w => w.Date == today && expected.Contains(w.AthleteId));
+        bool fullCounts = user.Role != DemoRole.Coach;
         var nextMatch = data.Planned.Where(p => p.TemplateKey == "match" && p.Date > today).OrderBy(p => p.Date).FirstOrDefault();
 
         return new KpiDto(
             available, rows.Count, Math.Round(available * 100.0 / rows.Count, 1),
-            rows.Count(r => r.Day.Readiness.Status == ReadinessStatus.Flag),
-            rows.Count(r => r.Day.Readiness.Status == ReadinessStatus.Caution),
+            // Flag and caution counts are for players who are available to train (same rule as the orb).
+            rows.Count(r => r.Athlete.Status != AvailabilityStatus.Unavailable && r.Day.Readiness.Status == ReadinessStatus.Flag),
+            rows.Count(r => r.Athlete.Status != AvailabilityStatus.Unavailable && r.Day.Readiness.Status == ReadinessStatus.Caution),
             acute is null ? null : Math.Round(acute.Value, 1),
             chronic is null ? null : Math.Round(chronic.Value, 1),
             acute is not null && chronic is > 0 ? Math.Round(acute.Value / chronic.Value, 2) : null,
-            checkIns, expected.Count, expected.Count == 0 ? 0 : Math.Round(checkIns * 100.0 / expected.Count, 1),
+            // A coach gets no check-in figure: "22 of 24 expected", or even 91.7% (only 22/24 gives that in a squad of 25),
+            // would tell them that one player has HRV & wellness consent off (Phase 3 and 5 reviews, rule 24).
+            fullCounts ? checkIns : null, fullCounts ? expected.Count : null,
+            fullCounts ? (expected.Count == 0 ? 0 : Math.Round(checkIns * 100.0 / expected.Count, 1)) : null,
             nextMatch is null ? null : nextMatch.Date.DayNumber - today.DayNumber);
     }
 

@@ -48,9 +48,11 @@ export function CommandCentre() {
         <Kpi label="Squad acute vs chronic" sub={kpis.squadAcuteAu !== null ? `${fmt(kpis.squadAcuteAu)} vs ${fmt(kpis.squadChronicAu)} AU/day · EWMA` : "needs 28 days of history"} info="acwr-ewma">
           <CountUp value={kpis.squadAcwrEwma} digits={2} />
         </Kpi>
-        <Kpi label="Check-ins today" sub={`${kpis.checkInsToday} of ${kpis.checkInsExpected} expected`}>
-          <CountUp value={kpis.checkInCompliancePct} suffix="%" />
-        </Kpi>
+        {kpis.checkInCompliancePct !== null && (
+          <Kpi label="Check-ins today" sub={`${kpis.checkInsToday} of ${kpis.checkInsExpected} expected`}>
+            <CountUp value={kpis.checkInCompliancePct} suffix="%" />
+          </Kpi>
+        )}
         <Kpi label="Days to next match" sub={nextMatchDay(meta.data?.asOf, kpis.daysToNextMatch)}>
           <CountUp value={kpis.daysToNextMatch} />
         </Kpi>

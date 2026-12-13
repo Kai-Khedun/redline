@@ -6,6 +6,7 @@ using Redline.Api.Endpoints;
 using Redline.Api.Onboarding;
 using Redline.Api.Rtp;
 using Redline.Api.Setup;
+using Redline.Api.Trust;
 using Redline.Api.Planner;
 using Redline.Api.Pulse;
 using Redline.Infrastructure;
@@ -60,6 +61,7 @@ app.MapOnboardingApi();
 app.MapMeApi();
 app.MapRtpApi();
 app.MapSetupApi();
+app.MapDataTrustApi();
 
 app.Run();
 

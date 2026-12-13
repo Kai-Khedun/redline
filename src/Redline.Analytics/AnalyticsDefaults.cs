@@ -146,6 +146,18 @@ public static class AnalyticsDefaults
     /// </summary>
     public const double CmjSdFloorPct = 2.5;
 
+    // ---------------------------------------------------------------- Data Trust (brief §4.8)
+
+    /// <summary>Data Trust looks back 28 days: "check-in compliance (last 28 days)" (brief §4.8), the same as the chronic window.</summary>
+    public const int DataTrustWindowDays = 28;
+
+    /// <summary>
+    /// A Data Trust share below 80% is marked "low". Same value as the RPE-compliance cut-off but its own key, so editing
+    /// one never silently moves the other. [ASSUMPTION: practitioner target, our choice; the wellness baseline itself only
+    /// needs 14 of 28 days.]
+    /// </summary>
+    public const double DataTrustLowSharePct = 80.0;
+
     // ---------------------------------------------------------------- Return to play (brief §4.7, notes §6 and §11)
 
     /// <summary>
@@ -242,6 +254,8 @@ public static class AnalyticsDefaults
         new(ConfigKeys.CmjMinBaselineSessions, CmjMinBaselineSessions, "CMJ sessions needed for a baseline"),
         new(ConfigKeys.CmjBaselineWindowTests, CmjBaselineWindowTests, "Previous CMJ tests averaged for the readiness baseline"),
         new(ConfigKeys.CmjRtpReferenceTests, CmjRtpReferenceTests, "Pre-injury CMJ tests averaged for the RTP reference"),
+        new(ConfigKeys.TrustWindowDays, DataTrustWindowDays, "Data Trust: days looked back for compliance and GPS quality"),
+        new(ConfigKeys.TrustLowSharePct, DataTrustLowSharePct, "Data Trust: a share below this % is marked low"),
         new(ConfigKeys.RtpExposureWindowDays, RtpExposureWindowDays, "RTP: best session in this many days counts (speed, HSR)"),
         new(ConfigKeys.RtpMatchDemandMatches, RtpMatchDemandMatches, "RTP: pre-injury full matches averaged for match demand"),
         new(ConfigKeys.RtpFullMatchMinMinutes, RtpFullMatchMinMinutes, "RTP: minutes played for a match to count as full"),
@@ -336,6 +350,10 @@ public static class ConfigKeys
     public const string CmjBaselineWindowTests = "Cmj.BaselineWindowTests";
     /// <summary>Key for <see cref="AnalyticsDefaults.CmjRtpReferenceTests"/>.</summary>
     public const string CmjRtpReferenceTests = "Cmj.RtpReferenceTests";
+    /// <summary>Key for <see cref="AnalyticsDefaults.DataTrustWindowDays"/>.</summary>
+    public const string TrustWindowDays = "Trust.WindowDays";
+    /// <summary>Key for <see cref="AnalyticsDefaults.DataTrustLowSharePct"/>.</summary>
+    public const string TrustLowSharePct = "Trust.LowSharePct";
     /// <summary>Key for <see cref="AnalyticsDefaults.RtpExposureWindowDays"/>.</summary>
     public const string RtpExposureWindowDays = "Rtp.ExposureWindowDays";
     /// <summary>Key for <see cref="AnalyticsDefaults.RtpMatchDemandMatches"/>.</summary>

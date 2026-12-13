@@ -9,7 +9,7 @@ const NAV = [
   { to: "/pulse", label: "The Pulse", icon: "≋", ready: true },
   { to: "/planner", label: "Planner", icon: "▦", ready: true },
   { to: "/rtp", label: "Return to play", icon: "↗", ready: true },
-  { to: "/data-trust", label: "Data trust", icon: "✓", ready: false },
+  { to: "/data-trust", label: "Data trust", icon: "✓", ready: true },
   { to: "/setup", label: "Setup", icon: "+", ready: true },
 ];
 

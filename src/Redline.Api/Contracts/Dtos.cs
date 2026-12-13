@@ -40,13 +40,13 @@ public sealed record KpiDto(
     double? SquadAcuteAu,
     double? SquadChronicAu,
     double? SquadAcwrEwma,
-    int CheckInsToday,
-    int CheckInsExpected,
-    double CheckInCompliancePct,
+    int? CheckInsToday,
+    int? CheckInsExpected,
+    double? CheckInCompliancePct,
     int? DaysToNextMatch);
 
 /// <param name="DisplayStatus">What the orb shows: Ready / Caution / Flag / InsufficientData, or Unavailable (availability outranks readiness).</param>
-/// <param name="ReadinessStatus">The engine's readiness status.</param>
+/// <param name="ReadinessStatus">The engine's readiness status, or NotAssessed for an unavailable player (never "Ready" for an injured player).</param>
 /// <param name="Availability">Available / Modified / Unavailable.</param>
 /// <param name="AcuteRing">Acute load relative to the squad's highest (0–1), for the orb's ring thickness.</param>
 public sealed record ConstellationPlayerDto(

@@ -8,13 +8,20 @@ Redline is a sport-science athlete-intelligence demo for a football squad: onboa
 
 ## Status
 
-Phases 1–4 of 6 are done:
+Phases 1–5 of 6 are done:
 - **1. Foundations:** EF model, deterministic seeder, Docker Compose, CI.
-- **2. Analytics engine:** every brief §5 metric, with hand-calculated tests at 99% coverage.
+- **2. Analytics engine:** every brief §5 metric, with hand-calculated tests at 98% coverage.
 - **3. API + Command Centre + Player 360:** role-gated API with an audit log, and the React app.
 - **4. The Pulse:** a real match of open tracking data replayed over SignalR onto a 3D and a 2D pitch, with live meters computed from positions.
+- **5. Onboarding, athlete app, planner and RTP:**
+  - **What-If Planner:** drag sessions onto next week and see each player's projected load (the same engine as history).
+  - **Athlete onboarding:** a mobile magic-link flow with POPIA consent, a guardian gate for under-18s, a health screen, baseline tests and the Athlete Card.
+  - **Athlete app:** an installable `/me` with the morning check-in, session RPE and a Consent Centre.
+  - **Return-to-play board:** live criteria against each player's own pre-injury values, and a shared sign-off.
+  - **Staff setup:** roster CSV import and thresholds.
+  - **Data Trust:** how much of the data arrived.
 
-Still to come: onboarding, athlete app, planner and RTP board (5); real auth and polish (6).
+Still to come: real auth, weekly report and polish (6).
 
 ## Run it
 
@@ -26,13 +33,19 @@ docker compose up -d
 
 This starts PostgreSQL, runs the seeder once (migrations, data and a printed sanity report), then the API and the web app. Open **http://localhost:8090**. The API is on http://localhost:8080 (`/health`, `/scalar`). If 8080 is taken, set `REDLINE_API_PORT` in a `.env` file (see `.env.example`).
 
+**Try these:**
+- **Onboarding.** As Head of Performance, open Setup and create an invite link for Kayden (17). Open the link at phone size: consent, the guardian's page, baseline tests and his Athlete Card.
+- **Athlete app.** Switch to Athlete to see `/me`: the morning check-in, session ratings and My privacy. Switching a consent off takes effect for staff at once.
+- **Return to play.** Liam's card shows which criteria are met. He returns to performance only after the Physio and the Head of Performance have both signed off (switch roles to sign as each).
+- **Planner.** Use the What-If Planner to try a lighter week for Sipho.
+
 **The Pulse** (`/pulse`) replays one A-League match of SkillCorner open tracking data with fictional names. Press Play, try 4× or 16×, jump to a sprint, and click a player to follow them. The live meters (distance, HSR, sprint, accels/decels, speed) are computed from the positions as the replay plays, and at the end they match the backend's post-session summary. Broadcast tracking covers 69% of the match: the cut-aways are skipped and shown on the timeline, and off-camera players are faded.
 
 Switch roles with the menu at the top right. The API enforces the role sent in the `X-Demo-Role` header; real authentication arrives in Phase 6.
-- **Head of Performance:** everything except clinical notes.
-- **Coach:** readiness status, availability and load. No readiness index, wellness or HRV values, or medical data (the API returns 403).
-- **Physio:** everything, including clinical injury notes.
-- **Athlete:** only their own data.
+- **Head of Performance:** everything except clinical notes and health-screen answers. Configures thresholds, imports the roster, invites athletes, and gives the performance sign-off.
+- **Coach:** readiness status, availability, load and jump tests. No readiness index, wellness or HRV values, medical data, RTP board or Data Trust (the API returns 403), and never the reason data is missing.
+- **Physio:** everything, including clinical injury notes and health screens. Moves RTP cases, records a doctor's clearance, and gives the physio sign-off.
+- **Athlete:** only their own data, in the athlete app (`/me`).
 
 Develop the web app against a locally running API:
 
@@ -65,7 +78,7 @@ cd web; npm test
 ```
 src/   Redline.Domain · Redline.Analytics · Redline.Infrastructure · Redline.Api · Redline.Seeder
 tests/ Redline.Analytics.Tests · Redline.Seeder.Tests · Redline.Api.Tests
-web/   React 19 + Vite + TypeScript (Command Centre, Player 360, The Pulse)
+web/   React 19 + Vite + TypeScript (Command Centre, Player 360, The Pulse, Planner, onboarding, /me, RTP, Data Trust, Setup)
 data/  tracking/ (normalised open tracking data for The Pulse; raw downloads in tracking/raw are git-ignored)
 docs/  BUILD_BRIEF.md · research/sport-science-notes.md
 ```

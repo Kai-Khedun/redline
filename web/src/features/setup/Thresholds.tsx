@@ -56,6 +56,7 @@ export function Thresholds() {
                       <p className="num text-[11px] text-muted">
                         {t.key} · default {t.default}
                         {!t.applied && <span className="ml-1 rounded bg-raised px-1 text-caution">not applied in this demo</span>}
+                        {t.scope && <span className="ml-1 text-tracking">{t.scope}</span>}
                       </p>
                     </div>
                     {canEdit ? (

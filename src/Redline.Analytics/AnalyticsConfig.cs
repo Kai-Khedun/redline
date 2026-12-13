@@ -62,6 +62,7 @@ public sealed class AnalyticsConfig
             "wellness and HRV baselines need ≥ 2 values (a sample SD needs two)");
         Require(CmjMinBaselineSessions >= 2 && CmjBaselineWindowTests >= CmjMinBaselineSessions && CmjRtpReferenceTests >= 1 && CmjMaxAgeDays >= 1,
             "CMJ baseline needs ≥ 2 tests and a window at least that long");
+        Require(DataTrustWindowDays >= 1 && DataTrustLowSharePct is > 0 and <= 100, "the Data Trust window must be ≥ 1 day and the low share 0–100%");
         Require(RtpExposureWindowDays >= 1 && RtpMatchDemandMatches >= 1 && RtpFullMatchMinMinutes >= 1,
             "RTP windows and counts must be ≥ 1");
         Require(WellnessSdFloor > 0 && CmjSdFloorPct > 0 && HrvSwcFractionOfCv > 0 && SwcIndividualFactor >= 0,
@@ -156,6 +157,10 @@ public sealed class AnalyticsConfig
     public int CmjBaselineWindowTests => GetInt(ConfigKeys.CmjBaselineWindowTests);
     /// <summary>Pre-injury CMJ tests averaged for the RTP reference.</summary>
     public int CmjRtpReferenceTests => GetInt(ConfigKeys.CmjRtpReferenceTests);
+    /// <summary>Data Trust: days looked back for compliance and GPS quality.</summary>
+    public int DataTrustWindowDays => GetInt(ConfigKeys.TrustWindowDays);
+    /// <summary>Data Trust: a share below this % is marked low.</summary>
+    public double DataTrustLowSharePct => Get(ConfigKeys.TrustLowSharePct);
     /// <summary>RTP: the best session in this many days counts for the speed and HSR criteria.</summary>
     public int RtpExposureWindowDays => GetInt(ConfigKeys.RtpExposureWindowDays);
     /// <summary>RTP: pre-injury full matches averaged for the match demand.</summary>

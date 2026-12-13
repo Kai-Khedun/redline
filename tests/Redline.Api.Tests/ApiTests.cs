@@ -117,6 +117,26 @@ public sealed class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         }
         string overview = await api.Client(Coach).GetStringAsync("/api/squad/overview");
         Assert.DoesNotContain("NotConsented", overview);
+
+        // Review: "22 of 24 expected", or 91.7 % (only 22/24 gives that in a squad of 25), would tell a coach that
+        // someone has wellness consent off. The coach gets no check-in figure.
+        var coachKpis = (await Get<SquadOverviewDto>(Coach, "/api/squad/overview")).Kpis;
+        Assert.Equal((null, null, null), (coachKpis.CheckInsToday, coachKpis.CheckInsExpected, coachKpis.CheckInCompliancePct));
+        var hopKpis = (await Get<SquadOverviewDto>(Hop, "/api/squad/overview")).Kpis;
+        Assert.NotNull(hopKpis.CheckInsExpected);
+        Assert.NotNull(hopKpis.CheckInCompliancePct);
+    }
+
+    [Fact]
+    public async Task An_unavailable_player_is_never_read_as_ready()
+    {
+        // Phase 3 review: Mandla is injured. His raw readiness status says "not assessed", and he isn't counted as flagged.
+        var overview = await Get<SquadOverviewDto>(Hop, "/api/squad/overview");
+        var mandla = overview.Players.Single(p => p.FirstName == "Mandla");
+        Assert.Equal(("Unavailable", "NotAssessed"), (mandla.DisplayStatus, mandla.ReadinessStatus));
+        var summary = await Get<AthleteSummaryDto>(Hop, $"/api/athletes/{api.Id("Mandla Mahlangu")}/summary");
+        Assert.Equal("NotAssessed", summary.ReadinessStatus);
+        Assert.Equal(overview.Players.Count(p => p.Availability != "Unavailable" && p.ReadinessStatus == "Flag"), overview.Kpis.FlaggedCount);
     }
 
     [Fact]

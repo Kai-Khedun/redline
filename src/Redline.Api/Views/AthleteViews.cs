@@ -34,7 +34,7 @@ public static class AthleteViews
             Medical: user.CanReadMedical(a.Id),
             Growth: a.IsMinorOn(data.Today) && user.CanReadHealthDetail(a.Id));
         return new AthleteSummaryDto(
-            data.Today, Card(data, a), day.Readiness.Status.ToString(), SquadOverview.DisplayStatus(a, day.Readiness),
+            data.Today, Card(data, a), SquadOverview.RawStatus(a, day.Readiness), SquadOverview.DisplayStatus(a, day.Readiness),
             RoleText.Reasons(day.Readiness, full),
             [.. day.Readiness.Domains.Select(d => RoleText.Domain(d, full))],
             [.. day.Readiness.LoadFlags.Select(LoadText.Dto)],

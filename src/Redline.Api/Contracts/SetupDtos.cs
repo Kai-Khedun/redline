@@ -32,7 +32,8 @@ public sealed record ThresholdGroupDto(string Key, string Title, IReadOnlyList<T
 /// <summary>One threshold.</summary>
 /// <param name="IsWhole">A count or a number of days: whole numbers only.</param>
 /// <param name="Applied">False when nothing in this demo uses it yet (shown, but marked).</param>
-public sealed record ThresholdDto(string Key, string Description, double Value, double Default, bool IsWhole, bool Applied);
+/// <param name="Scope">Where a change takes effect, when that isn't everywhere.</param>
+public sealed record ThresholdDto(string Key, string Description, double Value, double Default, bool IsWhole, bool Applied, string? Scope);
 
 /// <summary>New values by key. A value equal to the default removes the squad's override.</summary>
 public sealed record ThresholdUpdateDto(IReadOnlyDictionary<string, double> Values);

@@ -24,11 +24,21 @@ public static class SetupEndpoints
         ConfigKeys.GpsIndividualSprintShareOfMss,
     };
 
+    /// <summary>
+    /// Speed and acceleration zones act on The Pulse's live replay only: stored sessions keep the threshold they were
+    /// computed with (each GPS row stores its own), so changing one never rewrites history.
+    /// </summary>
+    private static readonly IReadOnlySet<string> PulseOnly = new HashSet<string>
+    {
+        ConfigKeys.GpsHsrThresholdMs, ConfigKeys.GpsHsrMinDwellS, ConfigKeys.GpsSprintThresholdMs, ConfigKeys.GpsSprintMinDwellS,
+        ConfigKeys.GpsAccelThresholdMs2, ConfigKeys.GpsDecelThresholdMs2, ConfigKeys.GpsAccelMinDurationS,
+    };
+
     private static readonly Dictionary<string, string> GroupTitles = new()
     {
         ["Gps"] = "Speed zones and GPS", ["Load"] = "Training load", ["Wellness"] = "Wellness", ["Hrv"] = "HRV",
         ["Cmj"] = "Jump tests (CMJ)", ["Stats"] = "Meaningful change", ["Readiness"] = "Readiness rules and weights",
-        ["Growth"] = "Youth growth", ["Rtp"] = "Return to play",
+        ["Growth"] = "Youth growth", ["Rtp"] = "Return to play", ["Trust"] = "Data trust",
     };
 
     /// <summary>Words in a key that mean the value is a count or a number of days.</summary>
@@ -160,7 +170,8 @@ public static class SetupEndpoints
         var groups = AnalyticsDefaults.All
             .GroupBy(d => d.Key.Split('.')[0])
             .Select(g => new ThresholdGroupDto(g.Key, GroupTitles.GetValueOrDefault(g.Key, g.Key),
-                [.. g.Select(d => new ThresholdDto(d.Key, d.Description, config.Get(d.Key), d.Value, IsWhole(d.Key), !NotAppliedYet.Contains(d.Key)))]))
+                [.. g.Select(d => new ThresholdDto(d.Key, d.Description, config.Get(d.Key), d.Value, IsWhole(d.Key), !NotAppliedYet.Contains(d.Key),
+                    PulseOnly.Contains(d.Key) ? "applies to The Pulse; stored sessions keep their own threshold" : null))]))
             .ToList();
         return new ThresholdsDto(groups, canEdit);
     }

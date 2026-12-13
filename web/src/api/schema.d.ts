@@ -39,6 +39,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataTrustDto"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/metrics": {
         parameters: {
             query?: never;
@@ -2115,6 +2159,32 @@ export interface components {
             /** @description Plain words for a non-available athlete ("full training, not yet match-fit …"); null when available. */
             availabilityNote: null | string;
         };
+        /** @description One athlete's data quality. */
+        AthleteTrustDto: {
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            positionLabel: string;
+            /**
+             * Format: double
+             * @description Mean of the shares that apply (0–100), or null.
+             */
+            score: null | number;
+            checkIns: components["schemas"]["TrustShareDto"];
+            rpe: components["schemas"]["TrustShareDto"];
+            gps: components["schemas"]["TrustShareDto"];
+            /**
+             * Format: int32
+             * @description Days of load history (since the first session).
+             */
+            historyDays: number;
+            /** @description Metrics not shown today, and why. */
+            suppressed: components["schemas"]["SuppressedMetricDto"][];
+            /** @description Team sessions in the window without a clean GPS record (most recent first). */
+            gpsIssues: components["schemas"]["GpsIssueDto"][];
+        };
         /** @description One baseline test. */
         BaselineDto: {
             type: string;
@@ -2291,7 +2361,7 @@ export interface components {
             positionLabel: string;
             /** @description What the orb shows: Ready / Caution / Flag / InsufficientData, or Unavailable (availability outranks readiness). */
             displayStatus: string;
-            /** @description The engine's readiness status. */
+            /** @description The engine's readiness status, or NotAssessed for an unavailable player (never "Ready" for an injured player). */
             readinessStatus: string;
             /** @description Available / Modified / Unavailable. */
             availability: string;
@@ -2326,6 +2396,28 @@ export interface components {
             /** Format: double */
             acwrUncoupled: null | number;
         };
+        /** @description The Data Trust panel (brief §4.8): how far each athlete's numbers can be trusted, and the squad score. */
+        DataTrustDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            windowDays: number;
+            /**
+             * Format: double
+             * @description Mean of the athletes' trust scores (0–100), or null when nothing applies.
+             */
+            squadScore: null | number;
+            /**
+             * Format: double
+             * @description A share below this is "low" (the same cut-off that greys out load ratios).
+             */
+            lowCutoffPct: number;
+            /** @description How the score is worked out, in words. */
+            scoreFormula: string;
+            athletes: components["schemas"]["AthleteTrustDto"][];
+        };
         /** @description Pair a GPS vest by its serial. */
         DevicePairDto: {
             serial: string;
@@ -2342,6 +2434,14 @@ export interface components {
             deviation: null | number;
             unit: string;
             reason: string;
+        };
+        /** @description A team session without a clean GPS record. */
+        GpsIssueDto: {
+            /** Format: date */
+            date: string;
+            title: string;
+            /** @description Fair (short gaps), Poor (major dropout) or Missing (no record). */
+            quality: string;
         };
         GpsSessionDto: {
             /** Format: date */
@@ -2503,11 +2603,11 @@ export interface components {
             /** Format: double */
             squadAcwrEwma: null | number;
             /** Format: int32 */
-            checkInsToday: number;
+            checkInsToday: null | number;
             /** Format: int32 */
-            checkInsExpected: number;
+            checkInsExpected: null | number;
             /** Format: double */
-            checkInCompliancePct: number;
+            checkInCompliancePct: null | number;
             /** Format: int32 */
             daysToNextMatch: null | number;
         };
@@ -3330,6 +3430,14 @@ export interface components {
             step: string;
             state: string;
         };
+        /** @description A metric that isn't shown today. */
+        SuppressedMetricDto: {
+            metric: string;
+            /** @description BuildingBaseline, NoRecentData, NotConsented, LowCompliance or InsufficientData. */
+            state: string;
+            /** @description E.g. "9 of 14 entries". */
+            detail: string;
+        };
         TabAccessDto: {
             load: boolean;
             wellness: boolean;
@@ -3357,6 +3465,8 @@ export interface components {
             isWhole: boolean;
             /** @description False when nothing in this demo uses it yet (shown, but marked). */
             applied: boolean;
+            /** @description Where a change takes effect, when that isn't everywhere. */
+            scope: null | string;
         };
         /** @description A group of thresholds (speed zones, load, wellness, …). */
         ThresholdGroupDto: {
@@ -3394,6 +3504,18 @@ export interface components {
             complete: boolean;
             /** @description "Needed" or "Cleared" after a heart "yes" on the health screen; for the medical team only (null otherwise). */
             medicalReview: null | string;
+        };
+        /** @description One share: done of expected. */
+        TrustShareDto: {
+            /** @description Available, NotConsented (consent off), or NothingExpected. */
+            state: string;
+            /** Format: double */
+            pct: null | number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            expected: number;
+            low: boolean;
         };
         WaterfallStepDto: {
             key: string;

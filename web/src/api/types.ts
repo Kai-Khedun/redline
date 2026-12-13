@@ -59,3 +59,6 @@ export type ChronicPoint = S["ChronicPointDto"];
 export type RosterImportReport = S["RosterImportReportDto"];
 export type Thresholds = S["ThresholdsDto"];
 export type Threshold = S["ThresholdDto"];
+export type DataTrust = S["DataTrustDto"];
+export type AthleteTrust = S["AthleteTrustDto"];
+export type TrustShare = S["TrustShareDto"];
