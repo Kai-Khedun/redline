@@ -1,0 +1,72 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Redline.Api.Contracts;
+using Redline.Infrastructure;
+using Redline.Seeder;
+using Redline.Seeder.Generation;
+using Testcontainers.PostgreSql;
+
+namespace Redline.Api.Tests;
+
+/// <summary>
+/// One seeded PostgreSQL (Testcontainers) and one in-process API for the whole test class.
+/// The database is the real default demo dataset (seed 2026, 20 weeks), so the tests check the actual storylines.
+/// </summary>
+public sealed class ApiFixture : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private WebApplicationFactory<ApiMarker>? _factory;
+
+    public IReadOnlyDictionary<string, int> AthleteIds { get; private set; } = new Dictionary<string, int>();
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        await using (var db = DependencyInjection.CreateContext(_postgres.GetConnectionString()))
+        {
+            await DatabaseSeeder.SeedAsync(db, SeasonGenerator.Generate(GeneratorSettings.Default), reset: false, TextWriter.Null);
+        }
+
+        _factory = new WebApplicationFactory<ApiMarker>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("ConnectionStrings:Redline", _postgres.GetConnectionString());
+        });
+
+        var meta = await Client(null).GetFromJsonAsync<MetaDto>("/api/meta");
+        AthleteIds = meta!.Athletes.ToDictionary(a => a.Name, a => a.Id);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_factory is not null)
+        {
+            await _factory.DisposeAsync();
+        }
+        await _postgres.DisposeAsync();
+    }
+
+    /// <summary>A client that sends the demo role headers (null = no headers at all).</summary>
+    public HttpClient Client(string? role, int? athleteId = null)
+    {
+        var client = _factory!.CreateClient();
+        if (role is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Demo-Role", role);
+        }
+        if (athleteId is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Demo-Athlete-Id", athleteId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return client;
+    }
+
+    public RedlineDbContext NewDb() => DependencyInjection.CreateContext(_postgres.GetConnectionString());
+
+    /// <summary>After writing to the database directly, drop the API's in-memory copy.</summary>
+    public void InvalidateCache() => _factory!.Services.GetRequiredService<Redline.Api.Data.SquadDataCache>().Invalidate();
+
+    public int Id(string name) => AthleteIds[name];
+}

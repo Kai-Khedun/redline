@@ -1,0 +1,40 @@
+import { useQuery } from "@tanstack/react-query";
+import { useSession } from "../state/session";
+import { ApiError, apiGet } from "./client";
+import type {
+  AthleteSummary, CmjView, GrowthView, HrvView, LoadView, MedicalView, Meta, MetricInfo, SquadOverview, WellnessView,
+} from "./types";
+
+/** Every query is keyed by role, so switching role refetches and nothing cached for one role leaks to another. */
+function useApi<T>(path: string, enabled = true) {
+  const { role, athleteId } = useSession();
+  return useQuery<T, ApiError>({
+    queryKey: [role, athleteId, path],
+    queryFn: () => apiGet<T>(path, role, athleteId),
+    enabled,
+    retry: (count, error) => error.status >= 500 && count < 2,
+    staleTime: 60_000,
+  });
+}
+
+export function useMeta() {
+  return useQuery<Meta, ApiError>({
+    queryKey: ["meta"],
+    queryFn: async () => {
+      const response = await fetch("/api/meta");
+      if (!response.ok) throw new ApiError(response.status, response.statusText);
+      return (await response.json()) as Meta;
+    },
+    staleTime: Infinity,
+  });
+}
+
+export const useMetrics = () => useApi<MetricInfo[]>("/api/metrics");
+export const useOverview = (enabled = true) => useApi<SquadOverview>("/api/squad/overview", enabled);
+export const useSummary = (id: number) => useApi<AthleteSummary>(`/api/athletes/${id}/summary`);
+export const useLoad = (id: number) => useApi<LoadView>(`/api/athletes/${id}/load`);
+export const useWellness = (id: number, enabled: boolean) => useApi<WellnessView>(`/api/athletes/${id}/wellness`, enabled);
+export const useHrv = (id: number, enabled: boolean) => useApi<HrvView>(`/api/athletes/${id}/hrv`, enabled);
+export const useCmj = (id: number) => useApi<CmjView>(`/api/athletes/${id}/cmj`);
+export const useMedical = (id: number, enabled: boolean) => useApi<MedicalView>(`/api/athletes/${id}/medical`, enabled);
+export const useGrowth = (id: number, enabled: boolean) => useApi<GrowthView>(`/api/athletes/${id}/growth`, enabled);

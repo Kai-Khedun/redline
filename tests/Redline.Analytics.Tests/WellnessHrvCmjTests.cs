@@ -29,7 +29,7 @@ public class WellnessScoresTests
     [Fact]
     public void Item_z_scores_and_wellness_z_match_the_hand_calculation()
     {
-        var result = WellnessScores.Compute(Fixture(), Day(15), Config);
+        var result = WellnessScores.Compute(Fixture(), Day(15), Config, consented: true);
 
         Assert.Equal(MetricAvailability.Available, result.Availability);
         var sleep = result.Items.Single(i => i.Item == WellnessItem.Sleep);
@@ -49,7 +49,7 @@ public class WellnessScoresTests
     [Fact]
     public void Higher_is_worse_scales_are_sign_flipped()
     {
-        var result = WellnessScores.Compute(Fixture(), Day(15), Config, direction: ScaleDirection.HigherIsWorse);
+        var result = WellnessScores.Compute(Fixture(), Day(15), Config, consented: true, direction: ScaleDirection.HigherIsWorse);
         Assert.Equal(2.8909, result.Items.Single(i => i.Item == WellnessItem.Sleep).Z, 4);
     }
 
@@ -58,21 +58,21 @@ public class WellnessScoresTests
     {
         // Only 13 baseline days → building baseline (13/14).
         var thirteen = Fixture().Where(e => e.Date != Day(1)).ToList();
-        var building = WellnessScores.Compute(thirteen, Day(15), Config);
+        var building = WellnessScores.Compute(thirteen, Day(15), Config, consented: true);
         Assert.Equal(MetricAvailability.BuildingBaseline, building.Availability);
         Assert.Equal(13, building.Baseline.Have);
         Assert.Equal(14, building.Baseline.Need);
         Assert.Null(building.WellnessZ);
 
         // On day 44 every entry (days 1–15) is more than 28 days old: none count.
-        var stale = WellnessScores.Compute(Fixture(), Day(44), Config);
+        var stale = WellnessScores.Compute(Fixture(), Day(44), Config, consented: true);
         Assert.Equal(0, stale.Baseline.Have);
     }
 
     [Fact]
     public void No_check_in_today_and_no_consent_are_separate_states()
     {
-        Assert.Equal(MetricAvailability.NoRecentData, WellnessScores.Compute(Fixture(includeToday: false), Day(15), Config).Availability);
+        Assert.Equal(MetricAvailability.NoRecentData, WellnessScores.Compute(Fixture(includeToday: false), Day(15), Config, consented: true).Availability);
         Assert.Equal(MetricAvailability.NotConsented, WellnessScores.Compute(Fixture(), Day(15), Config, consented: false).Availability);
     }
 
@@ -98,7 +98,7 @@ public class HrvTrendTests
     [Fact]
     public void Band_and_trend_match_the_hand_calculation()
     {
-        var result = HrvTrend.Compute(Fixture(), Day(28), Day(1), Config);
+        var result = HrvTrend.Compute(Fixture(), Day(28), Day(1), Config, consented: true);
 
         Assert.Equal(MetricAvailability.Available, result.Availability);
         Assert.Equal(4.0286, result.Baseline60!.Value, 4);
@@ -118,12 +118,12 @@ public class HrvTrendTests
     public void Within_and_above_the_band()
     {
         var steady = Enumerable.Range(1, 28).Select(d => new HrvReadingInput(Day(d), d % 2 == 1 ? 4.2 : 4.0, null)).ToList();
-        var within = HrvTrend.Compute(steady, Day(28), Day(1), Config);
+        var within = HrvTrend.Compute(steady, Day(28), Day(1), Config, consented: true);
         Assert.Equal(HrvBandPosition.Within, within.Position);
         Assert.Null(within.RestingHr7);
 
         var high = Enumerable.Range(1, 28).Select(d => new HrvReadingInput(Day(d), d <= 21 ? (d % 2 == 1 ? 4.2 : 4.0) : 4.6, null)).ToList();
-        Assert.Equal(HrvBandPosition.Above, HrvTrend.Compute(high, Day(28), Day(1), Config).Position);
+        Assert.Equal(HrvBandPosition.Above, HrvTrend.Compute(high, Day(28), Day(1), Config, consented: true).Position);
     }
 
     [Fact]
@@ -132,9 +132,9 @@ public class HrvTrendTests
         // 28 baseline values but only 2 in the last 7 days → no trend today.
         var sparse = Fixture().Where(r => r.Date <= Day(21) || r.Date == Day(27) || r.Date == Day(28)).ToList();
         sparse.AddRange(Enumerable.Range(1, 5).Select(i => new HrvReadingInput(Day(1).AddDays(-i), 4.1, null)));
-        Assert.Equal(MetricAvailability.NoRecentData, HrvTrend.Compute(sparse, Day(28), Day(1).AddDays(-5), Config).Availability);
+        Assert.Equal(MetricAvailability.NoRecentData, HrvTrend.Compute(sparse, Day(28), Day(1).AddDays(-5), Config, consented: true).Availability);
 
-        var building = HrvTrend.Compute(Fixture().Take(27), Day(27), Day(1), Config);
+        var building = HrvTrend.Compute(Fixture().Take(27), Day(27), Day(1), Config, consented: true);
         Assert.Equal(MetricAvailability.BuildingBaseline, building.Availability);
         Assert.Equal(27, building.BaselineValues.Have);
     }
@@ -143,7 +143,7 @@ public class HrvTrendTests
     public void Identical_values_have_no_band_and_consent_is_respected()
     {
         var flat = Enumerable.Range(1, 28).Select(d => new HrvReadingInput(Day(d), 4.0, null)).ToList();
-        var result = HrvTrend.Compute(flat, Day(28), Day(1), Config);
+        var result = HrvTrend.Compute(flat, Day(28), Day(1), Config, consented: true);
         Assert.Equal(MetricAvailability.NotApplicable, result.Availability);
         Assert.Null(result.DeviationSwc);
 
@@ -154,7 +154,7 @@ public class HrvTrendTests
     public void Baseline_is_no_longer_provisional_after_60_days()
     {
         var long70 = Enumerable.Range(1, 70).Select(d => new HrvReadingInput(Day(d), d % 2 == 1 ? 4.2 : 4.0, null)).ToList();
-        Assert.False(HrvTrend.Compute(long70, Day(70), Day(1), Config).IsProvisional);
+        Assert.False(HrvTrend.Compute(long70, Day(70), Day(1), Config, consented: true).IsProvisional);
     }
 }
 
@@ -177,7 +177,7 @@ public class CmjChangeTests
     [Fact]
     public void Change_deviation_te_and_swc_match_the_hand_calculation()
     {
-        var result = CmjChange.Compute(Fixture(37), Day(43), Config);
+        var result = CmjChange.Compute(Fixture(37), Day(43), Config, consented: true);
 
         Assert.Equal(MetricAvailability.Available, result.Availability);
         Assert.Equal(40.0, result.BaselineCm!.Value, 9);
@@ -198,7 +198,7 @@ public class CmjChangeTests
     public void Small_change_is_within_noise()
     {
         // Δ = −0.5 cm, smaller than TE 1.77 cm → faded "within noise".
-        var result = CmjChange.Compute(Fixture(39.5), Day(43), Config);
+        var result = CmjChange.Compute(Fixture(39.5), Day(43), Config, consented: true);
         Assert.True(result.IsWithinNoise);
         Assert.False(result.IsRealChange);
     }
@@ -209,22 +209,22 @@ public class CmjChangeTests
         // Eight tests: the oldest two (50 cm!) are outside the 6-test window and must not lift the baseline.
         var tests = new List<CmjTestInput> { new(Day(1), 50, null), new(Day(2), 50, null) };
         tests.AddRange(Fixture(37).Select(t => t with { Date = t.Date.AddDays(10) }));
-        Assert.Equal(40.0, CmjChange.Compute(tests, Day(53), Config).BaselineCm!.Value, 9);
+        Assert.Equal(40.0, CmjChange.Compute(tests, Day(53), Config, consented: true).BaselineCm!.Value, 9);
     }
 
     [Fact]
     public void Needs_two_previous_tests_and_a_test_in_the_last_7_days()
     {
         var one = new[] { new CmjTestInput(Day(1), 40, null), new CmjTestInput(Day(8), 39, null) };
-        var building = CmjChange.Compute(one, Day(8), Config);
+        var building = CmjChange.Compute(one, Day(8), Config, consented: true);
         Assert.Equal(MetricAvailability.BuildingBaseline, building.Availability);
         Assert.Equal(1, building.Baseline.Have);
         Assert.Equal(39, building.LatestCm);
 
-        Assert.Equal(MetricAvailability.BuildingBaseline, CmjChange.Compute([], Day(8), Config).Availability);
+        Assert.Equal(MetricAvailability.BuildingBaseline, CmjChange.Compute([], Day(8), Config, consented: true).Availability);
 
         // Latest test 8 days ago → still computed, but not counted for today.
-        Assert.Equal(MetricAvailability.NoRecentData, CmjChange.Compute(Fixture(37, latestDay: 43), Day(50), Config).Availability);
+        Assert.Equal(MetricAvailability.NoRecentData, CmjChange.Compute(Fixture(37, latestDay: 43), Day(50), Config, consented: true).Availability);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class CmjChangeTests
     {
         // Baseline 40.0 and 40.1 → SD 0.0707 &lt; floor 2.5% × 40.05 = 1.00125 → the floor is used; with one difference TE = SD used.
         var tests = new[] { new CmjTestInput(Day(1), 40.0, null), new CmjTestInput(Day(8), 40.1, null), new CmjTestInput(Day(15), 39.0, null) };
-        var result = CmjChange.Compute(tests, Day(15), Config);
+        var result = CmjChange.Compute(tests, Day(15), Config, consented: true);
         Assert.Equal(1.00125, result.SdUsedCm!.Value, 1e-9);
         Assert.Equal(result.SdUsedCm, result.TypicalErrorCm);
         Assert.Null(result.BaselineRsiMod);

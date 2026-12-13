@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Redline.Seeder.Tests" />
+    <InternalsVisibleTo Include="Redline.Api.Tests" />
   </ItemGroup>
 </Project>

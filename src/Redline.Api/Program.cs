@@ -1,9 +1,13 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Redline.Api.Data;
+using Redline.Api.Demo;
+using Redline.Api.Endpoints;
 using Redline.Infrastructure;
 using Scalar.AspNetCore;
 
-// Phase 1: a minimal host so docker compose has a running API with a database health check.
-// Endpoints, role policies (X-Demo-Role) and SignalR arrive in Phase 3/4 (brief §12).
+// Redline API. Roles come from the X-Demo-Role header and are enforced on the server (brief §2);
+// real authentication arrives in Phase 6.
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,8 +15,19 @@ string connectionString = builder.Configuration.GetConnectionString(DependencyIn
     ?? throw new InvalidOperationException($"Missing connection string 'ConnectionStrings:{DependencyInjection.ConnectionStringName}'.");
 
 builder.Services.AddRedlineInfrastructure(connectionString);
+builder.Services.AddSingleton<SquadDataCache>();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
+{
+    doc.Info.Title = "Redline API";
+    doc.Info.Description = $"Demo roles: send the {DemoUser.RoleHeader} header (HeadOfPerformance, Coach, Physio, Athlete + {DemoUser.AthleteHeader}).";
+    return Task.CompletedTask;
+}));
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict; // numbers are numbers (also in the generated TS types)
+});
 builder.Services.AddHealthChecks().AddDbContextCheck<RedlineDbContext>("database");
 
 var app = builder.Build();
@@ -28,8 +43,9 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => true });
 app.MapGet("/", () => Results.Ok(new { name = "Redline API", docs = "/scalar" })).ExcludeFromDescription();
+app.MapRedlineApi();
 
 app.Run();
 
-/// <summary>Exposed for WebApplicationFactory integration tests (Phase 3).</summary>
+/// <summary>Exposed for WebApplicationFactory integration tests.</summary>
 public partial class Program;

@@ -101,8 +101,14 @@ public static class MetricCatalog
         "Taberner et al. 2019 (control → chaos); Ardern et al. 2016 (return-to-sport continuum)",
         "Meeting a criterion doesn't clear a player: moving to full performance is a shared decision by the physio and the head of performance.");
 
+    /// <summary>Youth growth velocity.</summary>
+    public static readonly MetricInfo GrowthVelocity = new("growth-velocity", "Growth velocity",
+        "(latest height − an earlier height at least 60 days before) ÷ years between them, in cm/yr. A note is added above 7.2 cm/yr.",
+        "Monasterio et al. 2024, Biol Sport 41(1) (PMC10765440)",
+        "Fast growth is a reason to talk about load around the growth spurt. It is not a diagnosis or a prediction.");
+
     /// <summary>All entries.</summary>
     public static IReadOnlyList<MetricInfo> All { get; } =
         [SrpeLoad, AcwrEwma, AcwrUncoupled, WeekChange, Monotony, WellnessZ, HrvTrend, CmjChange, ReadinessStatus, ReadinessIndex,
-         HsrDistance, SprintDistance, AccelDecel, MaxSpeedPctMss, RtpCmjPct];
+         HsrDistance, SprintDistance, AccelDecel, MaxSpeedPctMss, RtpCmjPct, GrowthVelocity];
 }

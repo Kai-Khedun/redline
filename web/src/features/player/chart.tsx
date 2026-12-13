@@ -1,0 +1,52 @@
+import { scaleLinear, scalePoint } from "d3-scale";
+import type { ReactNode } from "react";
+import { formatShortDate } from "../../ui/format";
+
+export const W = 760;
+export const PAD = { top: 12, right: 64, bottom: 24, left: 40 };
+
+/** A responsive SVG with a fixed coordinate system (viewBox), thin gridlines and a date axis. */
+export function Frame({ height, label, children }: { height: number; label: string; children: ReactNode }) {
+  return (
+    <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className="h-auto w-full overflow-visible text-muted">
+      {children}
+    </svg>
+  );
+}
+
+export function dateScale(dates: string[]) {
+  return scalePoint<string>().domain(dates).range([PAD.left, W - PAD.right]).padding(0.5);
+}
+
+export function valueScale(min: number, max: number, height: number) {
+  return scaleLinear().domain([min, max]).nice().range([height - PAD.bottom, PAD.top]);
+}
+
+export function YGrid({ y, ticks = 4, format = (v: number) => String(v) }: { y: ReturnType<typeof scaleLinear<number, number>>; ticks?: number; format?: (v: number) => string }) {
+  return (
+    <g>
+      {y.ticks(ticks).map((t) => (
+        <g key={t}>
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} />
+          <text x={PAD.left - 6} y={y(t)} dy="0.32em" textAnchor="end" fontSize={10} fill="currentColor" className="num">{format(t)}</text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+export function DateAxis({ x, height, every = 7 }: { x: ReturnType<typeof scalePoint<string>>; height: number; every?: number }) {
+  const domain = x.domain();
+  return (
+    <g>
+      {domain.filter((_, i) => (domain.length - 1 - i) % every === 0).map((d) => (
+        <text key={d} x={x(d)} y={height - 6} textAnchor="middle" fontSize={10} fill="currentColor">{formatShortDate(d)}</text>
+      ))}
+    </g>
+  );
+}
+
+/** A label at the end of a line instead of a legend (brief §9). */
+export function EndLabel({ x, y, color, children }: { x: number; y: number; color: string; children: ReactNode }) {
+  return <text x={x + 6} y={y} dy="0.32em" fontSize={11} fill={color}>{children}</text>;
+}

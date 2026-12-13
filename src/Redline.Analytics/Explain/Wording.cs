@@ -28,7 +28,11 @@ public static class Wording
         return magnitude > 2 ? $"well {direction} usual" : $"{direction} usual";
     }
 
-    /// <summary>"Possible small decrease in CMJ", "clear decrease in CMJ", or "change within noise".</summary>
+    /// <summary>
+    /// "CMJ change within noise" (|Δ| ≤ TE), "possible small decrease in CMJ" (≤ 1 SD), "decrease in CMJ" (1–2 SD) or
+    /// "clear decrease in CMJ" (&gt; 2 SD). Beyond 1 within-athlete SD is already moderate-to-large on Hopkins' scale
+    /// (Hopkins et al. 2009, MSSE 41:3–12: 0.3 / 0.9 / 1.6 / 2.5 SD), so "small" is only used below 1 SD.
+    /// </summary>
     /// <param name="cmj">A CMJ result with a baseline.</param>
     public static string Cmj(CmjResult cmj)
     {
@@ -37,7 +41,8 @@ public static class Wording
             return "CMJ change within noise";
         }
         string direction = deviation < 0 ? "decrease" : "increase";
-        return Math.Abs(deviation) > 2 ? $"clear {direction} in CMJ" : $"possible small {direction} in CMJ";
+        double magnitude = Math.Abs(deviation);
+        return magnitude > 2 ? $"clear {direction} in CMJ" : magnitude > 1 ? $"{direction} in CMJ" : $"possible small {direction} in CMJ";
     }
 
     /// <summary>"Load rose 38% week-on-week" / "load fell 12% week-on-week".</summary>

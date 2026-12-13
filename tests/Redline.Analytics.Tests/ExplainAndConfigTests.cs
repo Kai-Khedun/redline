@@ -61,8 +61,9 @@ public class WordingTests
 
         CmjResult Cmj(double? deviation, bool noise) => new(MetricAvailability.Available, new(6, 2, "tests"), Day(1), 38, 40, 1, 1, -2, -5,
             deviation, 1, 0.3, noise, !noise, null, null);
-        Assert.Equal("possible small decrease in CMJ", Wording.Cmj(Cmj(-1.4, false)));
-        Assert.Equal("possible small increase in CMJ", Wording.Cmj(Cmj(1.4, false)));
+        Assert.Equal("possible small decrease in CMJ", Wording.Cmj(Cmj(-0.8, false)));
+        Assert.Equal("decrease in CMJ", Wording.Cmj(Cmj(-1.4, false)));
+        Assert.Equal("increase in CMJ", Wording.Cmj(Cmj(1.4, false)));
         Assert.Equal("clear decrease in CMJ", Wording.Cmj(Cmj(-2.4, false)));
         Assert.Equal("CMJ change within noise", Wording.Cmj(Cmj(-1.4, true)));
         Assert.Equal("CMJ change within noise", Wording.Cmj(Cmj(null, false)));
@@ -102,7 +103,7 @@ public class AnalyticsConfigTests
             [ConfigKeys.LoadImputationWindowDays] = 29, [ConfigKeys.WellnessBaselineDays] = 31, [ConfigKeys.WellnessMinBaselineEntries] = 13,
             [ConfigKeys.HrvRollingDays] = 8, [ConfigKeys.HrvMinValuesInRollingWindow] = 4, [ConfigKeys.HrvBaselineDays] = 61,
             [ConfigKeys.HrvMinBaselineValues] = 33, [ConfigKeys.CmjMinBaselineSessions] = 3, [ConfigKeys.CmjBaselineWindowTests] = 9,
-            [ConfigKeys.CmjRtpReferenceTests] = 5, [ConfigKeys.CmjMaxAgeDays] = 10,
+            [ConfigKeys.CmjRtpReferenceTests] = 5, [ConfigKeys.CmjMaxAgeDays] = 10, [ConfigKeys.GrowthMinIntervalDays] = 70,
         };
         var overrides = AnalyticsDefaults.All
             .Select((d, i) => (d.Key, Value: ints.TryGetValue(d.Key, out double v) ? v : d.Value + (i + 1) * 1e-4))
@@ -130,6 +131,7 @@ public class AnalyticsConfigTests
             (ConfigKeys.ReadinessMaxDeviationSd, c.ReadinessMaxDeviationSd), (ConfigKeys.ReadinessWeightWellness, c.ReadinessWeightWellness),
             (ConfigKeys.ReadinessWeightHrv, c.ReadinessWeightHrv), (ConfigKeys.ReadinessWeightCmj, c.ReadinessWeightCmj),
             (ConfigKeys.ReadinessWeightLoad, c.ReadinessWeightLoad),
+            (ConfigKeys.GrowthRapidGrowthCmPerYear, c.RapidGrowthCmPerYear), (ConfigKeys.GrowthMinIntervalDays, c.GrowthMinIntervalDays),
         };
         Assert.All(expected, e => Assert.Equal(overrides[e.Key], e.Actual, 9));
     }

@@ -51,10 +51,31 @@ jobs:
           name: test-results
           path: TestResults
 
+  web:
+    name: Web (lint, type-check, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   compose:
     name: docker compose smoke test
     runs-on: ubuntu-latest
-    needs: dotnet
+    needs: [dotnet, web]
     steps:
       - uses: actions/checkout@v4
 
@@ -79,6 +100,16 @@ jobs:
           done
           docker compose logs api
           exit 1
+
+      - name: Web serves the app and proxies the API
+        run: |
+          docker compose up -d web
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8090/ | grep -q '<div id="root">'; then break; fi
+            sleep 2
+          done
+          curl -fsS -H "X-Demo-Role: Coach" http://localhost:8090/api/squad/overview | grep -q '"players"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Demo-Role: Coach' http://localhost:8090/api/athletes/1/wellness)" = "403"
 
       - name: Seeded row counts
         run: |

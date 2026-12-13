@@ -1,0 +1,30 @@
+import "@fontsource/big-shoulders-display/600";
+import "@fontsource/big-shoulders-display/800";
+import "@fontsource/geist-sans/400";
+import "@fontsource/geist-sans/500";
+import "@fontsource/geist-mono/400";
+import "./styles.css";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
+import { App } from "./app/App";
+import { InfoDrawerProvider } from "./ui/InfoDrawer";
+
+const queryClient = new QueryClient();
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      {/* Respect prefers-reduced-motion everywhere (brief §9). */}
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <InfoDrawerProvider>
+            <App />
+          </InfoDrawerProvider>
+        </BrowserRouter>
+      </MotionConfig>
+    </QueryClientProvider>
+  </StrictMode>,
+);

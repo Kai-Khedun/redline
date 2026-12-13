@@ -83,7 +83,7 @@ public static class WellnessScores
         IEnumerable<WellnessAnswer> entries,
         DateOnly asOf,
         AnalyticsConfig config,
-        bool consented = true,
+        bool consented,
         ScaleDirection direction = ScaleDirection.HigherIsBetter)
     {
         var all = entries.ToList();

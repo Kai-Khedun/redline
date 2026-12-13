@@ -138,6 +138,17 @@ public static class AnalyticsDefaults
     /// <summary>Squad SWC = 0.2 × between-athlete SD (Cohen d = 0.2; Hopkins 2004).</summary>
     public const double SwcSquadFactor = 0.2;
 
+    // ---------------------------------------------------------------- Youth growth (notes §8.4)
+
+    /// <summary>
+    /// Growth faster than 7.2 cm/yr was linked to more growth-related injuries around peak height velocity
+    /// (Monasterio et al. 2024, Biol Sport 41(1), PMC10765440). Shown as a note for staff, never a prediction.
+    /// </summary>
+    public const double RapidGrowthCmPerYear = 7.2;
+
+    /// <summary>Growth velocity needs two measurements at least 60 days apart (re-measure every 3–4 months).</summary>
+    public const int GrowthMinIntervalDays = 60;
+
     // ---------------------------------------------------------------- Readiness status + index (brief §5.8, notes §7)
 
     /// <summary>Amber when a domain is beyond 1 SD in the bad direction (early-detection band; Rebelo et al. 2026).</summary>
@@ -198,6 +209,8 @@ public static class AnalyticsDefaults
         new(ConfigKeys.StatsSwcSquadFactor, SwcSquadFactor, "Squad SWC factor × between-athlete SD"),
         new(ConfigKeys.ReadinessAmberDeviationSd, AmberDeviationSd, "Amber beyond this many SD (bad direction)"),
         new(ConfigKeys.ReadinessRedDeviationSd, RedDeviationSd, "Red beyond this many SD (bad direction)"),
+        new(ConfigKeys.GrowthRapidGrowthCmPerYear, RapidGrowthCmPerYear, "Growth velocity that adds a 'rapid growth' note (cm/yr)"),
+        new(ConfigKeys.GrowthMinIntervalDays, GrowthMinIntervalDays, "Minimum days between two height measurements"),
         new(ConfigKeys.ReadinessMaxDeviationSd, ReadinessMaxDeviationSd, "Deviation cap per Readiness Index component"),
         new(ConfigKeys.ReadinessWeightWellness, ReadinessWeightWellness, "Readiness Index weight: wellness"),
         new(ConfigKeys.ReadinessWeightHrv, ReadinessWeightHrv, "Readiness Index weight: HRV"),
@@ -219,6 +232,10 @@ public sealed record ThresholdDefault(string Key, double Value, string Descripti
 /// <summary>Stable configuration keys (ThresholdConfig.Key). Use these constants, never string literals.</summary>
 public static class ConfigKeys
 {
+    /// <summary>Key for <see cref="AnalyticsDefaults.RapidGrowthCmPerYear"/>.</summary>
+    public const string GrowthRapidGrowthCmPerYear = "Growth.RapidGrowthCmPerYear";
+    /// <summary>Key for <see cref="AnalyticsDefaults.GrowthMinIntervalDays"/>.</summary>
+    public const string GrowthMinIntervalDays = "Growth.MinIntervalDays";
     /// <summary>Key for <see cref="AnalyticsDefaults.HsrThresholdMs"/>.</summary>
     public const string GpsHsrThresholdMs = "Gps.HsrThresholdMs";
     /// <summary>Key for <see cref="AnalyticsDefaults.HsrMinDwellS"/>.</summary>

@@ -202,7 +202,7 @@ public class AthleteDayTests
             .ToList();
         var hrv = Enumerable.Range(1, 35).Select(d => new HrvReadingInput(Day(d), d % 2 == 0 ? 4.2 : 4.0, 50)).ToList();
         var cmj = Enumerable.Range(0, 5).Select(w => new CmjTestInput(Day(5 + 7 * w), 40 + w % 2, null)).ToList();
-        var input = new AthleteAnalyticsInput(Day(1), sessions, wellness, hrv, cmj, WellnessAndHrvConsented: true);
+        var input = new AthleteAnalyticsInput(Day(1), sessions, wellness, hrv, cmj, WellnessAndHrvConsented: true, PerformanceConsented: true);
 
         var day = AthleteDay.Analyse(input, Day(35), Config);
 

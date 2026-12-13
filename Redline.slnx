@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Redline.Analytics.Tests/Redline.Analytics.Tests.csproj" />
+    <Project Path="tests/Redline.Api.Tests/Redline.Api.Tests.csproj" />
     <Project Path="tests/Redline.Seeder.Tests/Redline.Seeder.Tests.csproj" />
   </Folder>
 </Solution>

@@ -72,6 +72,7 @@ public sealed class AnalyticsConfig
             "speed thresholds must satisfy 0 < HSR < sprint < max plausible speed");
         Require(DecelThresholdMs2 < 0 && AccelThresholdMs2 > 0, "decel threshold must be negative and accel threshold positive");
         Require(HsrMinDwellS > 0 && SprintMinDwellS > 0 && AccelMinDurationS > 0, "minimum effort durations must be positive");
+        Require(RapidGrowthCmPerYear > 0 && GrowthMinIntervalDays >= 1, "growth thresholds must be positive");
 
         if (problems.Count > 0)
         {
@@ -153,6 +154,11 @@ public sealed class AnalyticsConfig
     public double CmjSdFloorPct => Get(ConfigKeys.CmjSdFloorPct);
     /// <summary>Individual SWC factor.</summary>
     public double SwcIndividualFactor => Get(ConfigKeys.StatsSwcIndividualFactor);
+
+    /// <summary>Growth velocity that adds a "rapid growth" note (cm/yr).</summary>
+    public double RapidGrowthCmPerYear => Get(ConfigKeys.GrowthRapidGrowthCmPerYear);
+    /// <summary>Minimum days between two height measurements for a velocity.</summary>
+    public int GrowthMinIntervalDays => GetInt(ConfigKeys.GrowthMinIntervalDays);
 
     /// <summary>Amber beyond this many SD (or SWC for HRV) in the bad direction.</summary>
     public double AmberDeviationSd => Get(ConfigKeys.ReadinessAmberDeviationSd);

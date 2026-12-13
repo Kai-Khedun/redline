@@ -1,0 +1,111 @@
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMeta } from "../api/hooks";
+import { useSession, type Role } from "../state/session";
+import { formatDate } from "../ui/format";
+
+const NAV = [
+  { to: "/", label: "Command Centre", icon: "◎", ready: true },
+  { to: "/pulse", label: "The Pulse", icon: "≋", ready: false },
+  { to: "/planner", label: "Planner", icon: "▦", ready: false },
+  { to: "/rtp", label: "Return to play", icon: "↗", ready: false },
+  { to: "/data-trust", label: "Data trust", icon: "✓", ready: false },
+  { to: "/setup", label: "Onboarding", icon: "+", ready: false },
+];
+
+function RoleSwitcher() {
+  const meta = useMeta();
+  const { role, athleteId, setRole } = useSession();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const change = (next: Role, id: number | null) => {
+    setRole(next, id);
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "meta" });
+    navigate(next === "Athlete" && id ? `/players/${id}` : "/");
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <label className="sr-only" htmlFor="role">Demo role</label>
+      <select
+        id="role"
+        value={role}
+        onChange={(e) => {
+          const next = e.target.value as Role;
+          change(next, next === "Athlete" ? athleteId ?? meta.data?.athletes[0]?.id ?? null : null);
+        }}
+        className="rounded-md border border-line bg-raised px-2 py-1.5 text-sm"
+      >
+        {meta.data?.roles.map((r) => (
+          <option key={r.key} value={r.key} title={r.sees}>{r.label}</option>
+        ))}
+      </select>
+      {role === "Athlete" && (
+        <>
+          <label className="sr-only" htmlFor="athlete">Signed in as</label>
+          <select id="athlete" value={athleteId ?? ""} onChange={(e) => change("Athlete", Number(e.target.value))} className="rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
+            {meta.data?.athletes.map((a) => (
+              <option key={a.id} value={a.id}>#{a.shirtNumber} {a.name}</option>
+            ))}
+          </select>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Layout() {
+  const meta = useMeta();
+  const role = useSession((s) => s.role);
+  return (
+    <div className="flex min-h-screen">
+      <nav aria-label="Main" className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface/60 px-3 py-5 md:flex">
+        <NavLink to="/" className="display mb-8 px-3 text-3xl font-bold uppercase tracking-wider text-volt">Redline</NavLink>
+        <ul className="space-y-1">
+          {NAV.filter((n) => role !== "Athlete" || n.to === "/").map((n) => (
+            <li key={n.to}>
+              <NavLink
+                to={n.to}
+                end
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? "bg-raised text-text" : "text-muted hover:text-text"}`
+                }
+              >
+                <span aria-hidden="true" className="w-4 text-center">{n.icon}</span>
+                <span>{n.label}</span>
+                {!n.ready && <span className="ml-auto text-[10px] uppercase tracking-wider text-nodata">soon</span>}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
+          <div className="min-w-0">
+            <p className="truncate text-sm text-text">{meta.data ? `${meta.data.clubName} · ${meta.data.squadName}` : "Redline"}</p>
+            <p className="num text-xs text-muted">{meta.data ? `${formatDate(meta.data.asOf)} · end of day` : " "}</p>
+          </div>
+          {meta.data?.isSynthetic && (
+            <span className="rounded border border-line px-2 py-0.5 text-[11px] uppercase tracking-wider text-muted" title={meta.data.credits[0]}>
+              Demo data
+            </span>
+          )}
+          <div className="ml-auto">
+            <RoleSwitcher />
+          </div>
+        </header>
+
+        <main className="flex-1 px-5 py-6">
+          <Outlet />
+        </main>
+
+        <footer className="border-t border-line px-5 py-4 text-xs leading-relaxed text-muted">
+          {meta.data?.credits.map((c) => <p key={c}>{c}</p>)}
+          {meta.data && <p>{meta.data.hostingNotice}</p>}
+        </footer>
+      </div>
+    </div>
+  );
+}

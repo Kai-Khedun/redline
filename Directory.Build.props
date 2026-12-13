@@ -12,6 +12,6 @@
 
   <!-- Redline.Analytics must document every public member (formula + citation), so CS1591 stays on there. -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Redline.Analytics'">
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 </Project>

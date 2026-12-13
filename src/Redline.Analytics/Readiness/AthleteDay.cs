@@ -20,7 +20,7 @@ public sealed record AthleteAnalyticsInput(
     IReadOnlyList<HrvReadingInput> Hrv,
     IReadOnlyList<CmjTestInput> Cmj,
     bool WellnessAndHrvConsented,
-    bool PerformanceConsented = true);
+    bool PerformanceConsented);
 
 /// <summary>One athlete's analysed day.</summary>
 /// <param name="AsOf">The day analysed (inclusive, end of day).</param>

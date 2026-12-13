@@ -305,7 +305,7 @@ public class LoadAnalysisTests
         // Same clean spike as above: ratio 1.53 (> 1.5), week change (4,200 − 1,400) / 1,400 = +200% (> 15%),
         // monotony n/a (seven identical days), so it can't raise a flag.
         var sessions = Sessions([.. Enumerable.Repeat(200, 28), .. Enumerable.Repeat(600, 7)]);
-        var summary = LoadAnalysis.Analyse(sessions, Day(1), Day(35), Config);
+        var summary = LoadAnalysis.Analyse(sessions, Day(1), Day(35), Config, consented: true);
 
         Assert.Equal(100, summary.RpeCompliancePct);
         Assert.False(summary.IsLowCompliance);
@@ -319,7 +319,7 @@ public class LoadAnalysisTests
     {
         // Last 7 days 500, 520, 480, 500, 510, 490, 500: mean 500, sample SD 12.91 → monotony 38.7 (> 2.0).
         int[] loads = [.. Enumerable.Repeat(500, 28), 500, 520, 480, 500, 510, 490, 500];
-        var summary = LoadAnalysis.Analyse(Sessions(loads), Day(1), Day(loads.Length), Config);
+        var summary = LoadAnalysis.Analyse(Sessions(loads), Day(1), Day(loads.Length), Config, consented: true);
         var flag = Assert.Single(summary.Flags);
         Assert.Equal(LoadFlagKind.Monotony, flag.Kind);
         Assert.True(flag.Value > 2.0);
@@ -336,7 +336,7 @@ public class LoadAnalysisTests
         {
             sessions.Add(new SessionLoadInput(Day(day), 120, null));
         }
-        var summary = LoadAnalysis.Analyse(sessions, Day(1), Day(35), Config);
+        var summary = LoadAnalysis.Analyse(sessions, Day(1), Day(35), Config, consented: true);
 
         Assert.Equal(22 * 100.0 / 28, summary.RpeCompliancePct, 6);
         Assert.True(summary.IsLowCompliance);
@@ -359,7 +359,7 @@ public class LoadAnalysisTests
     [Fact]
     public void No_sessions_counts_as_full_compliance()
     {
-        var summary = LoadAnalysis.Analyse([], Day(1), Day(30), Config);
+        var summary = LoadAnalysis.Analyse([], Day(1), Day(30), Config, consented: true);
         Assert.Equal(100, summary.RpeCompliancePct);
         Assert.Equal(MetricAvailability.NotApplicable, summary.AcwrEwma.Availability);
     }

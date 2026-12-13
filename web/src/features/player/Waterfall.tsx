@@ -1,0 +1,56 @@
+import type { ReadinessIndex } from "../../api/types";
+import { InfoChip } from "../../ui/InfoDrawer";
+import { fmt } from "../../ui/format";
+
+/** Running totals for the waterfall: 100 → each penalty → index. Exported for tests (the bars must sum exactly). */
+export function waterfallRows(index: ReadinessIndex) {
+  let level = index.start;
+  const rows = index.steps.map((step) => {
+    const from = level;
+    level = Math.round((level - step.penalty) * 10) / 10;
+    return { step, from, to: level };
+  });
+  return { rows, end: level };
+}
+
+/**
+ * The explainable Readiness Index (brief §1 "The Why", §5.8): 100 → each penalty → final index, with the evidence and the
+ * formula behind every bar. It is a summary of today's signals, not a prediction.
+ */
+export function Waterfall({ index }: { index: ReadinessIndex }) {
+  const { rows, end } = waterfallRows(index);
+  const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
+  return (
+    <div>
+      <ol className="space-y-2" aria-label="Readiness index breakdown">
+        <li className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 text-sm">
+          <span className="text-muted">Start</span>
+          <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded bg-line" style={{ width: "100%" }} /></div>
+          <span className="num text-right">{fmt(index.start)}</span>
+        </li>
+        {rows.map(({ step, from, to }) => (
+          <li key={step.key} className="grid grid-cols-[7rem_1fr_3.5rem] items-start gap-3 text-sm">
+            <span className="flex items-center gap-1.5 pt-0.5 text-text">{step.label}<InfoChip metricKey={step.metricKey} /></span>
+            <div>
+              <div className="relative h-3 rounded bg-bg">
+                {step.penalty > 0 ? (
+                  <div className="absolute inset-y-0 rounded bg-flag/80" style={{ left: pct(to), width: pct(from - to) }} />
+                ) : (
+                  <div className="absolute inset-y-0 w-0.5 bg-line" style={{ left: pct(from) }} />
+                )}
+              </div>
+              <p className="mt-1 text-xs text-muted">{step.evidence}{step.unit && step.penalty > 0 ? ` · ${step.weight} × ${fmt(step.deviationUsed, step.unit === "flags" ? 0 : 2)} ${step.unit}` : ""}</p>
+            </div>
+            <span className={`num pt-0.5 text-right ${step.penalty > 0 ? "text-flag" : "text-muted"}`}>{step.penalty > 0 ? `−${fmt(step.penalty, 1)}` : "0"}</span>
+          </li>
+        ))}
+        <li className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 border-t border-line pt-2 text-sm">
+          <span className="text-text">Index</span>
+          <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded bg-volt" style={{ width: pct(end) }} /></div>
+          <span className="num text-right text-volt">{fmt(index.index, 1)}</span>
+        </li>
+      </ol>
+      <p className="mt-3 text-xs text-muted">{index.label}. Bars add up exactly to the index.</p>
+    </div>
+  );
+}

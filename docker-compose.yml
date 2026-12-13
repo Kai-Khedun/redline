@@ -1,4 +1,4 @@
-# Local demo stack: `docker compose up -d` → Postgres, a one-shot seeder, then the API.
+# Local demo stack: `docker compose up -d` → Postgres, a one-shot seeder, the API, then the web app.
 # The password below is a local development default only. Override it with a .env file (see .env.example).
 name: redline
 
@@ -49,7 +49,14 @@ services:
       seeder:
         condition: service_completed_successfully
 
-  # web: added in Phase 3 (React + Vite).
+  # The React app (static build behind nginx, which proxies /api to the API). Open http://localhost:${REDLINE_WEB_PORT:-8090}
+  web:
+    build:
+      context: web
+    ports:
+      - "${REDLINE_WEB_PORT:-8090}:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:

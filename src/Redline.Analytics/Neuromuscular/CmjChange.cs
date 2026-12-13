@@ -18,7 +18,7 @@ public sealed record CmjTestInput(DateOnly Date, double JumpHeightCm, double? Rs
 /// <param name="ChangePct">Change as % of baseline.</param>
 /// <param name="DeviationSd">Change / SdUsed (negative = lower than usual).</param>
 /// <param name="TypicalErrorCm">TE = SD(differences between consecutive baseline tests) / √2 (floored like the SD).</param>
-/// <param name="SwcCm">SWC = 0.3 × within-athlete SD (Hopkins 2004).</param>
+/// <param name="SwcCm">SWC = 0.3 × within-athlete SD, using the floored SD (Hopkins 2004).</param>
 /// <param name="IsWithinNoise">|change| ≤ TE: render faded, "within noise".</param>
 /// <param name="IsRealChange">|change| &gt; SWC and &gt; TE.</param>
 /// <param name="LatestRsiMod">Latest RSImod.</param>
@@ -51,14 +51,14 @@ public static class CmjChange
     ///   SD_used  = max(SD(previous tests), 2.5% × baseline)
     ///   deviation (SD units) = (latest − baseline) / SD_used
     ///   TE  = SD(consecutive differences of the previous tests) / √2   (Hopkins; needs ≥ 3 tests, else TE = SD_used)
-    ///   SWC = 0.3 × within-athlete SD                                   (Hopkins 2004, individual SWC)
+    ///   SWC = 0.3 × SD_used                                             (Hopkins 2004, individual SWC; floored like the SD)
     ///   "within noise" when |Δ| ≤ TE; "real" when |Δ| &gt; SWC and |Δ| &gt; TE.
     /// </summary>
     /// <param name="tests">All the athlete's CMJ tests.</param>
     /// <param name="asOf">Today.</param>
     /// <param name="config">Baseline window, minimum tests, freshness and SD floor.</param>
     /// <param name="consented">False when GPS &amp; performance consent (which covers jump tests) is not active today.</param>
-    public static CmjResult Compute(IEnumerable<CmjTestInput> tests, DateOnly asOf, AnalyticsConfig config, bool consented = true)
+    public static CmjResult Compute(IEnumerable<CmjTestInput> tests, DateOnly asOf, AnalyticsConfig config, bool consented)
     {
         var ordered = tests.Where(t => t.Date <= asOf).OrderBy(t => t.Date).ToList();
         var latest = ordered.LastOrDefault();
@@ -89,7 +89,7 @@ public static class CmjChange
 
         var differences = heights.Zip(heights.Skip(1), (a, b) => b - a).ToList();
         double typicalError = differences.Count >= 2 ? Math.Max(Stats.SampleSd(differences) / Math.Sqrt(2), floor) : sdUsed;
-        double swc = config.SwcIndividualFactor * withinSd;
+        double swc = config.SwcIndividualFactor * sdUsed;
         bool withinNoise = Math.Abs(change) <= typicalError;
         bool real = Math.Abs(change) > swc && Math.Abs(change) > typicalError;
 

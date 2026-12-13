@@ -49,7 +49,7 @@ public static class LoadAnalysis
     /// <param name="config">Thresholds.</param>
     /// <param name="consented">False when GPS &amp; performance consent (which covers session RPE) is not active today:
     /// every load metric then reads NotConsented and no flag is raised.</param>
-    public static LoadSummary Analyse(IEnumerable<SessionLoadInput> sessions, DateOnly historyStart, DateOnly asOf, AnalyticsConfig config, bool consented = true)
+    public static LoadSummary Analyse(IEnumerable<SessionLoadInput> sessions, DateOnly historyStart, DateOnly asOf, AnalyticsConfig config, bool consented)
     {
         if (!consented)
         {

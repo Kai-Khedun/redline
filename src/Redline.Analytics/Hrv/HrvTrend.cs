@@ -67,7 +67,7 @@ public static class HrvTrend
     /// <param name="historyStart">First day of the athlete's history (for "provisional").</param>
     /// <param name="config">Windows and SWC fraction.</param>
     /// <param name="consented">False when the athlete has not consented to HRV &amp; wellness data.</param>
-    public static HrvResult Compute(IEnumerable<HrvReadingInput> readings, DateOnly asOf, DateOnly historyStart, AnalyticsConfig config, bool consented = true)
+    public static HrvResult Compute(IEnumerable<HrvReadingInput> readings, DateOnly asOf, DateOnly historyStart, AnalyticsConfig config, bool consented)
     {
         var all = readings.Where(r => r.Date <= asOf).ToList();
         var last7 = all.Where(r => r.Date > asOf.AddDays(-config.HrvRollingDays)).ToList();

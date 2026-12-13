@@ -1,0 +1,228 @@
+namespace Redline.Api.Contracts;
+
+// Response shapes. Enum-like values are strings so the generated TypeScript stays readable.
+// Every number that may be undefined is nullable, with an availability string saying why ("BuildingBaseline", …).
+
+public sealed record MetaDto(
+    string ClubName,
+    string SquadName,
+    string Season,
+    DateOnly AsOf,
+    DateOnly FirstDate,
+    bool IsSynthetic,
+    string GeneratorVersion,
+    IReadOnlyList<RoleDto> Roles,
+    IReadOnlyList<AthleteOptionDto> Athletes,
+    IReadOnlyList<string> Credits,
+    string HostingNotice);
+
+public sealed record RoleDto(string Key, string Label, string Sees);
+
+public sealed record AthleteOptionDto(int Id, string Name, int ShirtNumber);
+
+public sealed record MetricInfoDto(string Key, string Name, string Formula, string Citation, string WhatItDoesNotMean);
+
+// ---------------------------------------------------------------- Squad overview
+
+public sealed record SquadOverviewDto(
+    DateOnly AsOf,
+    KpiDto Kpis,
+    IReadOnlyList<ConstellationPlayerDto> Players,
+    TodaysBriefDto Brief,
+    IReadOnlyList<MicrocycleDayDto> Microcycle);
+
+public sealed record KpiDto(
+    int AvailableCount,
+    int SquadSize,
+    double AvailabilityPct,
+    int FlaggedCount,
+    int CautionCount,
+    double? SquadAcuteAu,
+    double? SquadChronicAu,
+    double? SquadAcwrEwma,
+    int CheckInsToday,
+    int CheckInsExpected,
+    double CheckInCompliancePct,
+    int? DaysToNextMatch);
+
+/// <param name="DisplayStatus">What the orb shows: Ready / Caution / Flag / InsufficientData, or Unavailable (availability outranks readiness).</param>
+/// <param name="ReadinessStatus">The engine's readiness status.</param>
+/// <param name="Availability">Available / Modified / Unavailable.</param>
+/// <param name="AcuteRing">Acute load relative to the squad's highest (0–1), for the orb's ring thickness.</param>
+public sealed record ConstellationPlayerDto(
+    int Id,
+    string FirstName,
+    string LastName,
+    int ShirtNumber,
+    string PositionGroup,
+    string PositionLabel,
+    string DisplayStatus,
+    string ReadinessStatus,
+    string Availability,
+    decimal? ReadinessIndex,
+    double AcuteRing,
+    IReadOnlyList<string> LoadFlags,
+    bool IsMinor);
+
+public sealed record TodaysBriefDto(string Headline, IReadOnlyList<BriefItemDto> Items);
+
+/// <param name="Section">"needs-a-look", "keep-an-eye-on" or "availability".</param>
+public sealed record BriefItemDto(int AthleteId, string Name, string Section, string Severity, string Text);
+
+/// <param name="Kind">"actual" (squad mean sRPE of the session) or "planned" (template expectation).</param>
+public sealed record MicrocycleDayDto(DateOnly Date, string Code, string Label, string Kind, double? LoadAu, bool IsToday);
+
+// ---------------------------------------------------------------- Player 360
+
+public sealed record AthleteCardDto(
+    int Id,
+    string FirstName,
+    string LastName,
+    int ShirtNumber,
+    string PositionGroup,
+    string PositionLabel,
+    int Age,
+    bool IsMinor,
+    string Availability,
+    DateOnly JoinedOn,
+    int DaysOfHistory);
+
+/// <param name="Tabs">Which tabs the caller may open (the API also enforces this per endpoint).</param>
+/// <param name="Index">Readiness Index waterfall: only for roles with health detail, and never while unavailable.</param>
+/// <param name="AvailabilityNote">Plain words for a non-available athlete ("full training, not yet match-fit …"); null when available.</param>
+public sealed record AthleteSummaryDto(
+    DateOnly AsOf,
+    AthleteCardDto Athlete,
+    string ReadinessStatus,
+    string DisplayStatus,
+    IReadOnlyList<string> Reasons,
+    IReadOnlyList<DomainSignalDto> Domains,
+    IReadOnlyList<LoadFlagDto> LoadFlags,
+    ReadinessIndexDto? Index,
+    TabAccessDto Tabs,
+    string? AvailabilityNote);
+
+public sealed record TabAccessDto(bool Load, bool Wellness, bool Neuromuscular, bool Medical, bool Growth);
+
+/// <param name="Level">Green / Amber / Red / Unavailable / Context.</param>
+/// <param name="Deviation">Signed deviation (negative = worse); null for roles that only see the composite status.</param>
+public sealed record DomainSignalDto(string Domain, string Availability, string Level, double? Deviation, string Unit, string Reason);
+
+public sealed record LoadFlagDto(string Kind, double Value, double Threshold, string Text);
+
+public sealed record ReadinessIndexDto(decimal Start, IReadOnlyList<WaterfallStepDto> Steps, decimal Index, string Label);
+
+public sealed record WaterfallStepDto(string Key, string Label, double Weight, double DeviationUsed, string Unit, decimal Penalty, string Evidence, string MetricKey);
+
+// ---------------------------------------------------------------- Load tab
+
+public sealed record LoadViewDto(
+    DateOnly From,
+    DateOnly To,
+    string Availability,
+    IReadOnlyList<DailyLoadDto> Days,
+    AcwrDto Ewma,
+    AcwrDto Uncoupled,
+    WeekChangeDto WeekChange,
+    IReadOnlyList<WeekDto> Weeks,
+    double RpeCompliancePct,
+    bool IsLowCompliance,
+    IReadOnlyList<LoadFlagDto> Flags,
+    IReadOnlyList<GpsSessionDto> GpsSessions,
+    double? MaxSprintSpeedMs);
+
+public sealed record DailyLoadDto(DateOnly Date, double LoadAu, int ImputedSessions, double? AcuteEwmaAu, double? ChronicEwmaAu, double? AcwrEwma, double? AcwrUncoupled);
+
+/// <param name="Band">EWMA only: BelowTypical / Typical / AboveTypical / RapidIncrease. Null for the uncoupled view (no band).</param>
+/// <param name="TypicalLow">EWMA only: lower edge of the neutral typical range (config). Null for the uncoupled view.</param>
+/// <param name="TypicalHigh">EWMA only: upper edge of the typical range (config).</param>
+/// <param name="ReviewThreshold">EWMA only: "rapid increase — review" marker (config).</param>
+public sealed record AcwrDto(
+    string Method,
+    string Availability,
+    double? AcuteAu,
+    double? ChronicAu,
+    double? Ratio,
+    string? Band,
+    int HistoryDays,
+    int DaysNeeded,
+    int UnlocksInDays,
+    double? TypicalLow,
+    double? TypicalHigh,
+    double? ReviewThreshold,
+    int AcuteWindowDays,
+    int ChronicWindowDays,
+    double MonotonyCutOff);
+
+public sealed record WeekChangeDto(string Availability, double ThisWeekAu, double? PreviousWeekAu, double? ChangePct);
+
+public sealed record WeekDto(DateOnly WeekEnding, double LoadAu, string MonotonyAvailability, double? Monotony, double? StrainAu);
+
+public sealed record GpsSessionDto(
+    DateOnly Date,
+    string Title,
+    int DurationMin,
+    double TotalDistanceM,
+    double HsrDistanceM,
+    double SprintDistanceM,
+    int Accels,
+    int Decels,
+    double MaxSpeedMs,
+    double MaxSpeedKmh,
+    double? PctOfMss,
+    double SampleRateHz,
+    string DataQuality);
+
+// ---------------------------------------------------------------- Wellness / HRV tabs
+
+public sealed record WellnessViewDto(DateOnly From, DateOnly To, string Availability, int BaselineEntries, int EntriesNeeded, IReadOnlyList<WellnessDayDto> Days);
+
+/// <param name="Items">Per item: raw answer and z-score (null when not computable that day).</param>
+public sealed record WellnessDayDto(DateOnly Date, string Availability, double? WellnessZ, IReadOnlyList<WellnessItemDto> Items);
+
+public sealed record WellnessItemDto(string Item, int? Raw, double? Z);
+
+public sealed record HrvViewDto(DateOnly From, DateOnly To, string Availability, bool IsProvisional, IReadOnlyList<HrvDayDto> Days, double? RestingHr7, double? RestingHr60);
+
+public sealed record HrvDayDto(DateOnly Date, double? LnRmssd, int? RestingHr, double? Rolling7, double? BandLower, double? BandUpper, string? Position);
+
+// ---------------------------------------------------------------- Neuromuscular tab
+
+public sealed record CmjViewDto(string Availability, int BaselineTests, int TestsNeeded, IReadOnlyList<CmjPointDto> Tests);
+
+public sealed record CmjPointDto(
+    DateOnly Date,
+    double HeightCm,
+    double? RsiMod,
+    double? BaselineCm,
+    double? SwcCm,
+    double? TypicalErrorCm,
+    double? ChangePct,
+    double? DeviationSd,
+    bool IsWithinNoise,
+    string Wording);
+
+// ---------------------------------------------------------------- Medical / growth tabs
+
+public sealed record MedicalViewDto(string Availability, IReadOnlyList<InjuryDto> Injuries);
+
+public sealed record InjuryDto(
+    int Id,
+    DateOnly DateOfInjury,
+    string BodyRegion,
+    string Type,
+    string Severity,
+    string Mechanism,
+    DateOnly? ExpectedReturn,
+    DateOnly? ReturnedOn,
+    string? Notes,
+    RtpDto? Rtp);
+
+/// <param name="Criteria">Staff-set criteria. Live values arrive with the RTP board (Phase 5).</param>
+public sealed record RtpDto(string Stage, DateOnly StageEnteredOn, bool SharedSignOffComplete, IReadOnlyList<RtpCriterionDto> Criteria);
+
+public sealed record RtpCriterionDto(string Metric, string Operator, double Target);
+
+public sealed record GrowthViewDto(string Availability, IReadOnlyList<GrowthMeasurementDto> Measurements, double? VelocityCmPerYear, bool IsRapid, double RapidThresholdCmPerYear, string Note);
+
+public sealed record GrowthMeasurementDto(DateOnly Date, double HeightCm, string? Source);

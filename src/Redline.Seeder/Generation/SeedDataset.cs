@@ -85,7 +85,7 @@ internal sealed class SeedDataset
     public AthleteDaySnapshot Analyse(Athlete athlete, DateOnly? asOf = null, AnalyticsConfig? config = null)
     {
         DateOnly day = asOf ?? AsOfDate;
-        _sessionMedianRpe ??= AnalyticsInputMapper.SessionMedianRpeLookup(Participations);
+        _sessionMedianRpe ??= AnalyticsInputMapper.SessionMedianRpeLookup(Participations, ConsentRecords, AsOfDate);
         var input = AnalyticsInputMapper.ForAthlete(
             athlete,
             Participations.Where(p => p.Athlete == athlete),

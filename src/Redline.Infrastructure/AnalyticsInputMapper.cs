@@ -95,14 +95,30 @@ public static class AnalyticsInputMapper
         return latest?.Granted == true;
     }
 
-    /// <summary>Median RPE of everyone who rated each session: the same-session squad value used for imputation.</summary>
-    /// <param name="participations">All participations of the sessions (whole squad).</param>
-    public static Func<Session, double?> SessionMedianRpeLookup(IEnumerable<SessionParticipation> participations)
+    /// <summary>
+    /// Median RPE of the squad mates who rated each session: the same-session value used for imputation.
+    /// Only athletes whose GPS &amp; performance consent is active on <paramref name="consentCheckedOn"/> contribute (a withdrawn
+    /// athlete's ratings must not keep feeding anyone's numbers). Keyed by SessionId; by reference only when Ids are not
+    /// assigned yet (in-memory seed data), so untracked queries still match.
+    /// </summary>
+    /// <param name="participations">All participations of the sessions (whole squad), with Session loaded.</param>
+    /// <param name="consents">All consent records of the squad.</param>
+    /// <param name="consentCheckedOn">Request-time "today".</param>
+    public static Func<Session, double?> SessionMedianRpeLookup(
+        IEnumerable<SessionParticipation> participations,
+        IEnumerable<ConsentRecord> consents,
+        DateOnly consentCheckedOn)
     {
+        var consentsByAthlete = consents.GroupBy(c => c.AthleteId != 0 ? (object)c.AthleteId : c.Athlete).ToDictionary(g => g.Key, g => g.ToList());
+        bool Consented(SessionParticipation p) =>
+            consentsByAthlete.TryGetValue(p.AthleteId != 0 ? p.AthleteId : p.Athlete, out var list)
+            && HasConsent(list, ConsentType.GpsPerformance, consentCheckedOn);
+
+        static object Key(Session s) => s.Id != 0 ? s.Id : s;
         var medians = participations
-            .Where(p => p.Rpe is not null)
-            .GroupBy(p => p.Session)
+            .Where(p => p.Rpe is not null && Consented(p))
+            .GroupBy(p => Key(p.Session))
             .ToDictionary(g => g.Key, g => Stats.Median([.. g.Select(p => (double)p.Rpe!.Value)]));
-        return session => medians.TryGetValue(session, out double median) ? median : null;
+        return session => medians.TryGetValue(Key(session), out double median) ? median : null;
     }
 }

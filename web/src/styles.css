@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* "Night Stadium" design tokens (brief §9). Light is information: colour is used sparingly and only on data. */
+@theme {
+  --color-bg: #07090b;
+  --color-surface: #0e1216;
+  --color-raised: #151a20;
+  --color-line: #232a33;
+  --color-text: #e8edf2;
+  --color-muted: #8a96a3;
+  --color-volt: #d4ff3a;
+  --color-tracking: #3dd9ff;
+  --color-ready: #3ddc97;
+  --color-caution: #ffb020;
+  --color-flag: #ff4d4f;
+  --color-nodata: #5b6673;
+
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-sans: "Geist Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+  }
+  body {
+    min-height: 100vh;
+    /* Subtle noise texture (brief §9). */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-volt);
+    outline-offset: 2px;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* Flagged orbs pulse slowly; nothing else moves without a reason. */
+@keyframes orb-pulse {
+  0%, 100% { opacity: 0.55; r: 30; }
+  50% { opacity: 0.15; r: 40; }
+}
+.orb-pulse { animation: orb-pulse 2.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-pulse { animation: none; opacity: 0.35; }
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
