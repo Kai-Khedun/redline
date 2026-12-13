@@ -51,9 +51,9 @@ function HealthScreenPanel({ row, onClose }: { row: TrackerRow; onClose: () => v
   const { role, athleteId } = useSession();
   const client = useQueryClient();
   const key = [role, athleteId, "health-screen", row.athleteId];
-  const screen = useQuery<HealthScreenView, ApiError>({ queryKey: key, queryFn: () => apiGet(`/api/onboarding/health-screen/${row.athleteId}`, role, athleteId), retry: false });
+  const screen = useQuery<HealthScreenView, ApiError>({ queryKey: key, queryFn: () => apiGet(`/api/onboarding/health-screen/${row.athleteId}`), retry: false });
   const clear = useMutation<HealthScreenView, ApiError>({
-    mutationFn: () => apiPost(`/api/onboarding/health-screen/${row.athleteId}/clear`, {}, role, athleteId),
+    mutationFn: () => apiPost(`/api/onboarding/health-screen/${row.athleteId}/clear`, {}),
     onSuccess: (view) => {
       client.setQueryData(key, view);
       void client.invalidateQueries({ queryKey: [role, athleteId, "tracker"] });
@@ -104,8 +104,8 @@ function Tracker() {
   const { role, athleteId } = useSession();
   const [screenFor, setScreenFor] = useState<TrackerRow | null>(null);
   const medical = role === "Physio";
-  const tracker = useQuery<TrackerRow[], ApiError>({ queryKey: [role, athleteId, "tracker"], queryFn: () => apiGet("/api/onboarding/tracker", role, athleteId), retry: false });
-  const invite = useMutation<InviteLink, ApiError, number>({ mutationFn: (id) => apiPost("/api/onboarding/invite", { athleteId: id }, role, athleteId) });
+  const tracker = useQuery<TrackerRow[], ApiError>({ queryKey: [role, athleteId, "tracker"], queryFn: () => apiGet("/api/onboarding/tracker"), retry: false });
+  const invite = useMutation<InviteLink, ApiError, number>({ mutationFn: (id) => apiPost("/api/onboarding/invite", { athleteId: id }) });
   if (tracker.isPending) return <Loading label="Loading the onboarding tracker" />;
   if (tracker.isError) return <QueryError error={tracker.error} />;
   const rows = tracker.data;

@@ -150,12 +150,19 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Athletes_cannot_open_the_hub()
     {
-        await using var hub = api.PulseHub("Athlete");
+        await using var hub = api.PulseHub("Athlete", api.Id("Sipho Ndlovu"));
         await Assert.ThrowsAnyAsync<Exception>(async () =>
         {
             await hub.StartAsync();
             await hub.InvokeAsync<PulseJoinedDto>("JoinSession", (await Replay()).SessionId);
         });
+    }
+
+    [Fact]
+    public async Task The_hub_refuses_a_connection_without_a_token()
+    {
+        await using var hub = api.PulseHub(null);
+        await Assert.ThrowsAnyAsync<Exception>(() => hub.StartAsync());
     }
 
     [Fact]

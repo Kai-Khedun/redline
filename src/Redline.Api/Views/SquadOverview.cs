@@ -3,7 +3,7 @@ using Redline.Analytics.Load;
 using Redline.Analytics.Readiness;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 
 namespace Redline.Api.Views;
@@ -11,7 +11,7 @@ namespace Redline.Api.Views;
 /// <summary>The Squad Command Centre (brief §4.1): constellation, KPI strip, Today's Brief and the microcycle strip.</summary>
 public static class SquadOverview
 {
-    public static SquadOverviewDto Build(SquadData data, DemoUser user)
+    public static SquadOverviewDto Build(SquadData data, CurrentUser user)
     {
         DateOnly today = data.Today;
         var rows = data.Athletes.Select(a => (Athlete: a, Day: data.Analyse(a, today))).ToList();
@@ -45,7 +45,7 @@ public static class SquadOverview
     private static double AcuteDaily(AthleteDaySnapshot day) =>
         day.Load.AcwrEwma.AcuteAu ?? (day.Load.Daily.Count > 0 ? day.Load.Daily.TakeLast(7).Average(d => d.LoadAu) : 0);
 
-    private static KpiDto Kpis(SquadData data, List<(Athlete Athlete, AthleteDaySnapshot Day)> rows, DemoUser user)
+    private static KpiDto Kpis(SquadData data, List<(Athlete Athlete, AthleteDaySnapshot Day)> rows, CurrentUser user)
     {
         DateOnly today = data.Today;
         int available = rows.Count(r => r.Athlete.Status == AvailabilityStatus.Available);
@@ -55,7 +55,7 @@ public static class SquadOverview
 
         var expected = rows.Where(r => data.HasConsent(r.Athlete, ConsentType.HrvWellness)).Select(r => r.Athlete.Id).ToHashSet();
         int checkIns = data.Wellness.Count(w => w.Date == today && expected.Contains(w.AthleteId));
-        bool fullCounts = user.Role != DemoRole.Coach;
+        bool fullCounts = user.Role != UserRole.Coach;
         var nextMatch = data.Planned.Where(p => p.TemplateKey == "match" && p.Date > today).OrderBy(p => p.Date).FirstOrDefault();
 
         return new KpiDto(
@@ -142,7 +142,7 @@ public static class SquadOverview
 /// </summary>
 public static class TodaysBrief
 {
-    public static TodaysBriefDto Build(SquadData data, List<(Athlete Athlete, AthleteDaySnapshot Day)> rows, DemoUser user)
+    public static TodaysBriefDto Build(SquadData data, List<(Athlete Athlete, AthleteDaySnapshot Day)> rows, CurrentUser user)
     {
         var items = new List<BriefItemDto>();
 
@@ -184,7 +184,7 @@ public static class TodaysBrief
     /// What availability means today, worded from the RTP stage for medical roles (return to sport = full training, not
     /// yet match-fit) and from availability alone for everyone else (no clinical detail such as "rehab").
     /// </summary>
-    public static string AvailabilityText(SquadData data, Athlete athlete, DemoUser user)
+    public static string AvailabilityText(SquadData data, Athlete athlete, CurrentUser user)
     {
         var rtp = data.Injuries.Where(i => i.AthleteId == athlete.Id && i.ReturnedOn is null).Select(i => i.RtpCase).FirstOrDefault(r => r is not null);
         if (rtp is null || !user.CanReadMedical(athlete.Id))

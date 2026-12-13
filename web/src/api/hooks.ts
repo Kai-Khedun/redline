@@ -11,7 +11,7 @@ function useApi<T>(path: string, enabled = true) {
   const { role, athleteId } = useSession();
   return useQuery<T, ApiError>({
     queryKey: [role, athleteId, path],
-    queryFn: () => apiGet<T>(path, role, athleteId),
+    queryFn: () => apiGet<T>(path),
     enabled,
     retry: (count, error) => error.status >= 500 && count < 2,
     staleTime: 60_000,
@@ -53,7 +53,7 @@ export function usePlannerProjection(request: PlannerRequest | null) {
   const { role, athleteId } = useSession();
   return useQuery<PlannerResponse, ApiError>({
     queryKey: [role, athleteId, "planner-project", JSON.stringify(request)],
-    queryFn: () => apiPost<PlannerResponse>("/api/planner/project", request, role, athleteId),
+    queryFn: () => apiPost<PlannerResponse>("/api/planner/project", request),
     enabled: request !== null,
     placeholderData: keepPreviousData,
     retry: false,

@@ -7,7 +7,7 @@ using Redline.Analytics.Neuromuscular;
 using Redline.Analytics.Wellness;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 
 namespace Redline.Api.Views;
@@ -23,7 +23,7 @@ public static class AthleteViews
             data.Today.DayNumber - input.HistoryStart.DayNumber + 1);
     }
 
-    public static AthleteSummaryDto Summary(SquadData data, Athlete a, DemoUser user)
+    public static AthleteSummaryDto Summary(SquadData data, Athlete a, CurrentUser user)
     {
         var day = data.Analyse(a, data.Today);
         bool full = user.CanReadHealthDetail(a.Id);
@@ -181,7 +181,7 @@ public static class AthleteViews
 
     // ------------------------------------------------------------ Medical and growth (role-gated, audit-logged by the endpoint)
 
-    public static MedicalViewDto Medical(SquadData data, Athlete a, DemoUser user)
+    public static MedicalViewDto Medical(SquadData data, Athlete a, CurrentUser user)
     {
         // Health & medical consent covers injuries and growth: after a withdrawal nothing is shown (POPIA s11).
         if (!data.HasConsent(a, ConsentType.HealthMedical))

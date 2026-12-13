@@ -15,18 +15,18 @@ function useBoard() {
   const { role, athleteId } = useSession();
   const client = useQueryClient();
   const key = [role, athleteId, "/api/rtp"];
-  const board = useQuery<RtpBoard, ApiError>({ queryKey: key, queryFn: () => apiGet("/api/rtp", role, athleteId), retry: false });
+  const board = useQuery<RtpBoard, ApiError>({ queryKey: key, queryFn: () => apiGet("/api/rtp"), retry: false });
   // A move changes availability everywhere (Command Centre, planner): refresh everything for this role.
   const onSuccess = (fresh: RtpBoard) => {
     void client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "meta" && q.queryKey[2] !== "/api/rtp" });
     client.setQueryData(key, fresh);
   };
   const move = useMutation<RtpBoard, ApiError, { caseId: number; stage: string }>({
-    mutationFn: ({ caseId, stage }) => apiPatch(`/api/rtp/${caseId}/stage`, { stage }, role, athleteId), onSuccess,
+    mutationFn: ({ caseId, stage }) => apiPatch(`/api/rtp/${caseId}/stage`, { stage }), onSuccess,
   });
-  const signOff = useMutation<RtpBoard, ApiError, number>({ mutationFn: (caseId) => apiPost(`/api/rtp/${caseId}/sign-off`, {}, role, athleteId), onSuccess });
+  const signOff = useMutation<RtpBoard, ApiError, number>({ mutationFn: (caseId) => apiPost(`/api/rtp/${caseId}/sign-off`, {}), onSuccess });
   const setTarget = useMutation<RtpBoard, ApiError, { caseId: number; criterionId: number; targetPct: number }>({
-    mutationFn: ({ caseId, criterionId, targetPct }) => apiPut(`/api/rtp/${caseId}/criteria/${criterionId}`, { targetPct }, role, athleteId), onSuccess,
+    mutationFn: ({ caseId, criterionId, targetPct }) => apiPut(`/api/rtp/${caseId}/criteria/${criterionId}`, { targetPct }), onSuccess,
   });
   return { board, move, signOff, setTarget };
 }

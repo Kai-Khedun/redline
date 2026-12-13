@@ -3,6 +3,7 @@ import type { components } from "./schema";
 // Friendly names for the generated API contract (src/api/schema.d.ts is generated: npm run gen:api).
 type S = components["schemas"];
 export type Meta = S["MetaDto"];
+export type AuthOptions = S["AuthOptionsDto"];
 export type MetricInfo = S["MetricInfoDto"];
 export type SquadOverview = S["SquadOverviewDto"];
 export type ConstellationPlayer = S["ConstellationPlayerDto"];

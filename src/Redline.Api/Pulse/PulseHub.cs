@@ -1,14 +1,14 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.SignalR;
 using Redline.Api.Contracts;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 
 namespace Redline.Api.Pulse;
 
 /// <summary>
 /// The Pulse replay hub (brief §8: <c>/hubs/pulse</c>, JoinSession / Play / Pause / Seek / Speed; the server pushes
-/// frame batches). Each connection has its own playback. Staff roles only: the role comes from the query string
-/// (<c>?role=Coach</c>) because browsers can't put custom headers on a WebSocket.
+/// frame batches). Each connection has its own playback. Staff roles only: the role comes from the signed JWT, which the
+/// client sends as <c>?access_token=…</c> because browsers can't put headers on a WebSocket.
 /// </summary>
 public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hub
 {
@@ -19,8 +19,8 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
 
     public override async Task OnConnectedAsync()
     {
-        var http = Context.GetHttpContext();
-        if (http is null || !DemoUser.TryParseQuery(http.Request, out var user, out _) || !user!.CanReadSquad)
+        var user = Context.User is null ? null : CurrentUser.FromPrincipal(Context.User);
+        if (user is null || !user.CanReadSquad)
         {
             Context.Abort(); // athletes only see their own data; The Pulse is a squad view
             return;

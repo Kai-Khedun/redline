@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Redline.Api.Contracts;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Infrastructure.Tracking;
 
 namespace Redline.Api.Pulse;
@@ -16,14 +16,14 @@ public static class PulseEndpoints
 
     public static void MapPulseApi(this IEndpointRouteBuilder app)
     {
-        var pulse = app.MapGroup("/api/pulse").WithTags("Pulse").AddEndpointFilter<DemoUserFilter>()
+        var pulse = app.MapGroup("/api/pulse").WithTags("Pulse").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status400BadRequest);
         pulse.MapGet("/", List);
         pulse.MapGet("/{sessionId:int}", GetManifest);
         pulse.MapGet("/{sessionId:int}/summary", GetSummary);
         pulse.MapGet("/{sessionId:int}/heatmap/{objectId:int}", GetHeatmap);
         pulse.ProducesProblem(StatusCodes.Status404NotFound);
-        app.MapHub<PulseHub>(PulseHub.Path);
+        app.MapHub<PulseHub>(PulseHub.Path).RequireAuthorization(); // no valid token: the handshake gets a 401
     }
 
     private static async Task<Results<Ok<List<PulseReplayDto>>, ProblemHttpResult>> List(HttpContext http, ReplayLibrary library, CancellationToken ct)
@@ -164,7 +164,7 @@ public static class PulseEndpoints
 
     /// <summary>The Pulse is a squad view: staff only.</summary>
     private static ProblemHttpResult? Denied(HttpContext http) =>
-        DemoUserFilter.Current(http).CanReadSquad
+        CurrentUserFilter.Current(http).CanReadSquad
             ? null
             : TypedResults.Problem("Athletes can only see their own data.", statusCode: StatusCodes.Status403Forbidden, title: "Not available for your role");
 

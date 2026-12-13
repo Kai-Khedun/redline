@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Redline.Analytics.Rtp;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 using Redline.Infrastructure;
 
@@ -41,7 +41,7 @@ public static class RtpEndpoints
 
     public static void MapRtpApi(this IEndpointRouteBuilder app)
     {
-        var rtp = app.MapGroup("/api/rtp").WithTags("Return to play").AddEndpointFilter<DemoUserFilter>().ProducesProblem(StatusCodes.Status400BadRequest);
+        var rtp = app.MapGroup("/api/rtp").WithTags("Return to play").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status400BadRequest);
         rtp.MapGet("/", GetBoard);
         rtp.MapPatch("/{caseId:int}/stage", ChangeStage);
         rtp.MapPost("/{caseId:int}/sign-off", SignOff);
@@ -50,8 +50,8 @@ public static class RtpEndpoints
 
     private static async Task<Results<Ok<RtpBoardDto>, ProblemHttpResult>> GetBoard(HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role is not (DemoRole.Physio or DemoRole.HeadOfPerformance))
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role is not (UserRole.Physio or UserRole.HeadOfPerformance))
         {
             return Forbidden();
         }
@@ -69,8 +69,8 @@ public static class RtpEndpoints
     private static async Task<Results<Ok<RtpBoardDto>, ProblemHttpResult>> ChangeStage(int caseId, RtpStageChangeDto request, HttpContext http, RedlineDbContext db,
         SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role != DemoRole.Physio)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role != UserRole.Physio)
         {
             return Problem(StatusCodes.Status403Forbidden, "Medical staff only", "Only the medical team moves cases on the return-to-play board.");
         }
@@ -113,8 +113,8 @@ public static class RtpEndpoints
     /// </summary>
     private static async Task<Results<Ok<RtpBoardDto>, ProblemHttpResult>> SignOff(int caseId, HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role is not (DemoRole.Physio or DemoRole.HeadOfPerformance))
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role is not (UserRole.Physio or UserRole.HeadOfPerformance))
         {
             return Forbidden();
         }
@@ -128,7 +128,7 @@ public static class RtpEndpoints
             return Problem(StatusCodes.Status409Conflict, "Not ready for sign-off", "Sign-off is for a player in return to sport (full training).");
         }
         var now = DateTime.UtcNow;
-        if (user.Role == DemoRole.Physio)
+        if (user.Role == UserRole.Physio)
         {
             (rtpCase.PhysioSignOffBy, rtpCase.PhysioSignOffUtc) = (user.Actor, now);
         }
@@ -153,8 +153,8 @@ public static class RtpEndpoints
     private static async Task<Results<Ok<RtpBoardDto>, ProblemHttpResult>> SetTarget(int caseId, int criterionId, RtpTargetDto request, HttpContext http,
         RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role != DemoRole.Physio)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role != UserRole.Physio)
         {
             return Problem(StatusCodes.Status403Forbidden, "Medical staff only", "Only the medical team sets return-to-play criteria.");
         }
@@ -176,18 +176,20 @@ public static class RtpEndpoints
 
     // ------------------------------------------------------------------ the board
 
-    private static RtpBoardDto Board(SquadData data, DemoUser user)
+    private static RtpBoardDto Board(SquadData data, CurrentUser user)
     {
         var from = data.Today.AddDays(-ClosedCasesShownDays);
         var cases = data.RtpCases
             .Where(c => c.Injury.ReturnedOn is null || c.Injury.ReturnedOn >= from)
             .OrderBy(c => c.Injury.ReturnedOn is not null).ThenBy(c => c.Injury.DateOfInjury)
             .Select(c => Card(data, c, user)).ToList();
-        string? signOffAs = user.Role switch { DemoRole.Physio => "Physio", DemoRole.HeadOfPerformance => "Performance", _ => null };
-        return new RtpBoardDto(data.Today, Stages, cases, user.Role == DemoRole.Physio, signOffAs, CriteriaNote);
+        string? signOffAs = user.Role switch { UserRole.Physio => "Physio", UserRole.HeadOfPerformance => "Performance", _ => null };
+        return new RtpBoardDto(data.Today, Stages, cases, user.Role == UserRole.Physio, signOffAs, CriteriaNote);
     }
 
-    private static RtpCardDto Card(SquadData data, RtpCase rtpCase, DemoUser user)
+    /// <summary>One case with its criteria worked out live (also used by the weekly report, with an earlier day).</summary>
+    /// <param name="asOfLimit">Work the values out as of this day instead of today (never after the day the player returned).</param>
+    internal static RtpCardDto Card(SquadData data, RtpCase rtpCase, CurrentUser user, DateOnly? asOfLimit = null)
     {
         var injury = rtpCase.Injury;
         var athlete = data.Find(injury.AthleteId)!;
@@ -208,6 +210,10 @@ public static class RtpEndpoints
         bool performance = data.HasConsent(athlete, ConsentType.GpsPerformance);
         // Closed cases are judged on the day they returned, so the values shown are the ones the decision was made on.
         var asOf = injury.ReturnedOn ?? today;
+        if (asOfLimit is { } limit && limit < asOf)
+        {
+            asOf = limit;
+        }
         var config = data.Config;
         var participation = data.Participations.Where(p => p.AthleteId == athlete.Id).ToDictionary(p => p.SessionId, p => p.DurationMin);
         var sessions = data.Gps.Where(g => g.AthleteId == athlete.Id)
@@ -266,7 +272,7 @@ public static class RtpEndpoints
 
     private static double? Round(double? value, int digits) => value is { } v ? Math.Round(v, digits) : null;
 
-    private static void Audit(RedlineDbContext db, DemoUser user, string action, string entity, int? athleteId) =>
+    private static void Audit(RedlineDbContext db, CurrentUser user, string action, string entity, int? athleteId) =>
         db.AuditLogs.Add(new AuditLog
         {
             Actor = user.Actor, Role = user.Role.ToString(), Action = action, Entity = entity,

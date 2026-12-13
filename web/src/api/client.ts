@@ -1,4 +1,4 @@
-import type { Role } from "../state/session";
+import { useSession } from "../state/session";
 
 export class ApiError extends Error {
   constructor(
@@ -9,34 +9,35 @@ export class ApiError extends Error {
   }
 }
 
-/** The demo headers the API uses to decide what the caller may see (enforced server-side). */
-export function demoHeaders(role: Role, athleteId: number | null): Record<string, string> {
-  const headers: Record<string, string> = { "X-Demo-Role": role };
-  if (role === "Athlete" && athleteId) {
-    headers["X-Demo-Athlete-Id"] = String(athleteId);
-  }
-  return headers;
+/** The signed-in user's token as an Authorization header (none when signed out). */
+export function authHeaders(): Record<string, string> {
+  const token = useSession.getState().token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function apiGet<T>(path: string, role: Role, athleteId: number | null): Promise<T> {
-  return send<T>(path, { headers: demoHeaders(role, athleteId) });
+export async function apiGet<T>(path: string): Promise<T> {
+  return send<T>(path, { headers: authHeaders() });
 }
 
-export async function apiPost<T>(path: string, body: unknown, role: Role, athleteId: number | null): Promise<T> {
-  return send<T>(path, { method: "POST", headers: { ...demoHeaders(role, athleteId), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return send<T>(path, { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
-export async function apiPatch<T>(path: string, body: unknown, role: Role, athleteId: number | null): Promise<T> {
-  return send<T>(path, { method: "PATCH", headers: { ...demoHeaders(role, athleteId), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return send<T>(path, { method: "PATCH", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
-export async function apiPut<T>(path: string, body: unknown, role: Role, athleteId: number | null): Promise<T> {
-  return send<T>(path, { method: "PUT", headers: { ...demoHeaders(role, athleteId), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return send<T>(path, { method: "PUT", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
+    // A 401 means the token expired or was refused: sign out, and the app shows the sign-in page.
+    if (response.status === 401 && useSession.getState().token) {
+      useSession.getState().signOut();
+    }
     let detail = response.statusText;
     try {
       const body = (await response.json()) as { detail?: string; title?: string };

@@ -1,7 +1,7 @@
 using Redline.Analytics;
 using Redline.Analytics.Readiness;
 using Redline.Api.Contracts;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 
 namespace Redline.Api.Views;
 

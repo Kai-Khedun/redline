@@ -286,3 +286,19 @@ internal sealed class ReportedInjuryConfig : IEntityTypeConfiguration<ReportedIn
         e.ToTable("ReportedInjuries", t => t.HasCheckConstraint("CK_ReportedInjury_Year", "\"Year\" BETWEEN 1990 AND 2100"));
     }
 }
+
+internal sealed class AppUserConfig : IEntityTypeConfiguration<Identity.AppUser>
+{
+    public void Configure(EntityTypeBuilder<Identity.AppUser> e)
+    {
+        e.Property(u => u.DisplayName).HasMaxLength(64);
+        // One login per athlete; deleting an athlete with a login is refused rather than leaving an orphan account.
+        e.HasOne(u => u.Athlete).WithMany().HasForeignKey(u => u.AthleteId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(u => u.AthleteId).IsUnique().HasFilter("\"AthleteId\" IS NOT NULL");
+    }
+}
+
+internal sealed class AppRoleConfig : IEntityTypeConfiguration<Microsoft.AspNetCore.Identity.IdentityRole<int>>
+{
+    public void Configure(EntityTypeBuilder<Microsoft.AspNetCore.Identity.IdentityRole<int>> e) => e.HasData(Identity.AppRoles.Seed);
+}

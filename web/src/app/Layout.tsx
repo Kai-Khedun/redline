@@ -1,7 +1,7 @@
-import { NavLink, Outlet, useNavigate } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { NavLink, Outlet } from "react-router";
 import { useMeta } from "../api/hooks";
-import { useSession, type Role } from "../state/session";
+import { useAuthOptions, useDemoLogin, useSignOut } from "../features/auth/api";
+import { useSession } from "../state/session";
 import { formatDate } from "../ui/format";
 
 const NAV = [
@@ -19,44 +19,46 @@ const ATHLETE_NAV = [
   { to: "/me/privacy", label: "My privacy", icon: "◐", ready: true },
 ];
 
-function RoleSwitcher() {
-  const meta = useMeta();
-  const { role, athleteId, setRole } = useSession();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  const change = (next: Role, id: number | null) => {
-    setRole(next, id);
-    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "meta" });
-    navigate(next === "Athlete" && id ? "/me" : "/");
-  };
+/**
+ * Who is signed in, and Sign out. On a demo stack the presenter can also switch role in one click (a new demo sign-in:
+ * the API sees a different token, so health data really disappears for the Coach).
+ */
+function UserMenu() {
+  const { role, athleteId, displayName, isDemo } = useSession();
+  const options = useAuthOptions();
+  const demo = useDemoLogin();
+  const signOut = useSignOut();
+  const switchTo = (next: string, id: number | null) => demo.mutate({ role: next, athleteId: next === "Athlete" ? id : null });
 
   return (
-    <div className="flex items-center gap-2">
-      <label className="sr-only" htmlFor="role">Demo role</label>
-      <select
-        id="role"
-        value={role}
-        onChange={(e) => {
-          const next = e.target.value as Role;
-          change(next, next === "Athlete" ? athleteId ?? meta.data?.athletes[0]?.id ?? null : null);
-        }}
-        className="rounded-md border border-line bg-raised px-2 py-1.5 text-sm"
-      >
-        {meta.data?.roles.map((r) => (
-          <option key={r.key} value={r.key} title={r.sees}>{r.label}</option>
-        ))}
-      </select>
-      {role === "Athlete" && (
+    <div className="flex flex-wrap items-center gap-2">
+      {options.data?.demoSignIn ? (
         <>
-          <label className="sr-only" htmlFor="athlete">Signed in as</label>
-          <select id="athlete" value={athleteId ?? ""} onChange={(e) => change("Athlete", Number(e.target.value))} className="rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
-            {meta.data?.athletes.map((a) => (
-              <option key={a.id} value={a.id}>#{a.shirtNumber} {a.name}</option>
+          <label className="sr-only" htmlFor="role">Demo role</label>
+          <select id="role" value={role} disabled={demo.isPending}
+            onChange={(e) => switchTo(e.target.value, athleteId ?? options.data.athletes[0]?.id ?? null)}
+            className="rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
+            {options.data.roles.map((r) => (
+              <option key={r.key} value={r.key} title={r.sees}>{r.label}</option>
             ))}
           </select>
+          {role === "Athlete" && (
+            <>
+              <label className="sr-only" htmlFor="athlete">Signed in as</label>
+              <select id="athlete" value={athleteId ?? ""} disabled={demo.isPending} onChange={(e) => switchTo("Athlete", Number(e.target.value))}
+                className="rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
+                {options.data.athletes.map((a) => (
+                  <option key={a.id} value={a.id}>#{a.shirtNumber} {a.name}</option>
+                ))}
+              </select>
+            </>
+          )}
         </>
+      ) : (
+        <span className="text-sm">{displayName}</span>
       )}
+      {isDemo && <span className="rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted">demo sign-in</span>}
+      <button type="button" onClick={signOut} className="rounded-md border border-line px-2 py-1.5 text-sm text-muted hover:text-text">Sign out</button>
     </div>
   );
 }
@@ -99,7 +101,7 @@ export function Layout() {
             </span>
           )}
           <div className="ml-auto">
-            <RoleSwitcher />
+            <UserMenu />
           </div>
         </header>
 

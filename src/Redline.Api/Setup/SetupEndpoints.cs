@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Redline.Analytics;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 using Redline.Infrastructure;
 
@@ -46,7 +46,7 @@ public static class SetupEndpoints
 
     public static void MapSetupApi(this IEndpointRouteBuilder app)
     {
-        var setup = app.MapGroup("/api").WithTags("Staff setup").AddEndpointFilter<DemoUserFilter>().ProducesProblem(StatusCodes.Status400BadRequest);
+        var setup = app.MapGroup("/api").WithTags("Staff setup").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status400BadRequest);
         setup.MapPost("/roster/import", ImportRoster);
         setup.MapGet("/thresholds", GetThresholds);
         setup.MapPut("/thresholds", SetThresholds);
@@ -55,8 +55,8 @@ public static class SetupEndpoints
     private static async Task<Results<Ok<RosterImportReportDto>, BadRequest<RosterImportReportDto>, ProblemHttpResult>> ImportRoster(RosterImportRequestDto request,
         HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role != DemoRole.HeadOfPerformance)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role != UserRole.HeadOfPerformance)
         {
             return Problem(StatusCodes.Status403Forbidden, "Not available for your role", "Only the Head of Performance imports the roster.");
         }
@@ -97,20 +97,20 @@ public static class SetupEndpoints
 
     private static async Task<Results<Ok<ThresholdsDto>, ProblemHttpResult>> GetThresholds(HttpContext http, SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role == DemoRole.Athlete)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role == UserRole.Athlete)
         {
             return Problem(StatusCodes.Status403Forbidden, "Not available for your role", "Thresholds are a staff setting.");
         }
-        return TypedResults.Ok(Thresholds((await cache.GetAsync(ct)).Config, user.Role == DemoRole.HeadOfPerformance));
+        return TypedResults.Ok(Thresholds((await cache.GetAsync(ct)).Config, user.Role == UserRole.HeadOfPerformance));
     }
 
     /// <summary>Saves new values after checking the whole set with the engine's own rules (windows, orders, ranges).</summary>
     private static async Task<Results<Ok<ThresholdsDto>, ProblemHttpResult>> SetThresholds(ThresholdUpdateDto request, HttpContext http, RedlineDbContext db,
         SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role != DemoRole.HeadOfPerformance)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role != UserRole.HeadOfPerformance)
         {
             return Problem(StatusCodes.Status403Forbidden, "Not available for your role", "Only the Head of Performance configures thresholds.");
         }

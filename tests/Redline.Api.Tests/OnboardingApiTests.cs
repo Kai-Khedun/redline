@@ -25,7 +25,7 @@ public sealed class OnboardingApiTests(ApiFixture api) : IClassFixture<ApiFixtur
         return link.Link["/join/".Length..];
     }
 
-    private HttpClient Anonymous() => api.Client(null);
+    private HttpClient Anonymous() => api.Anonymous();
 
     private async Task<OnboardingDto> State(string token) => (await Anonymous().GetFromJsonAsync<OnboardingDto>($"/api/onboarding/{token}"))!;
 
@@ -159,9 +159,31 @@ public sealed class OnboardingApiTests(ApiFixture api) : IClassFixture<ApiFixtur
         Assert.Contains("still growing", card.ReferenceNote);
         Assert.False(card.Minted);
 
+        // Before the card is minted there is no login to set up yet.
+        var early = await Anonymous().PostAsJsonAsync($"/api/onboarding/{token}/account", new CreateAccountRequestDto("kayden@example.org", "a long enough passphrase"));
+        Assert.Equal(HttpStatusCode.Conflict, early.StatusCode);
+
         var minted = (await (await Anonymous().PostAsync($"/api/onboarding/{token}/card", null)).Content.ReadFromJsonAsync<MintCardDto>())!;
         Assert.True(minted.Minted);
         Assert.Null((await State(token)).NextStep);
+
+        // Last step: his own login. Short passwords are refused; one account per athlete.
+        var shortPassword = await Anonymous().PostAsJsonAsync($"/api/onboarding/{token}/account", new CreateAccountRequestDto("kayden@example.org", "short"));
+        Assert.Equal(HttpStatusCode.BadRequest, shortPassword.StatusCode);
+        var created = await Anonymous().PostAsJsonAsync($"/api/onboarding/{token}/account", new CreateAccountRequestDto("kayden@example.org", "a long enough passphrase"));
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var session = (await created.Content.ReadFromJsonAsync<AuthSessionDto>())!;
+        Assert.Equal(("Athlete", (int?)api.Id("Kayden Moodley"), false), (session.Role, session.AthleteId, session.IsDemo));
+        var again = await Anonymous().PostAsJsonAsync($"/api/onboarding/{token}/account", new CreateAccountRequestDto("kayden2@example.org", "a long enough passphrase"));
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
+        // He can now sign in with it, and the token opens his own app (and nobody else's data).
+        var login = await Anonymous().PostAsJsonAsync("/api/auth/login", new LoginRequestDto("KAYDEN@example.org", "a long enough passphrase"));
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var signedIn = Anonymous();
+        signedIn.DefaultRequestHeaders.Authorization = new("Bearer", (await login.Content.ReadFromJsonAsync<AuthSessionDto>())!.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, (await signedIn.GetAsync("/api/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await signedIn.GetAsync($"/api/athletes/{api.Id("Sipho Ndlovu")}/summary")).StatusCode);
 
         await using var db = api.NewDb();
         Assert.True(await db.GrowthMeasurements.AnyAsync(g => g.AthleteId == api.Id("Kayden Moodley") && g.StandingHeightCm == 179.3 && g.Source == "Onboarding"));

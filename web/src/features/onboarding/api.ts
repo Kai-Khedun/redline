@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { GuardianView, MintCard, Onboarding } from "../../api/types";
 
-// The athlete's and guardian's links carry their own token: no demo role headers are sent.
+// The athlete's and guardian's links carry their own token: no sign-in is needed (or sent).
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);

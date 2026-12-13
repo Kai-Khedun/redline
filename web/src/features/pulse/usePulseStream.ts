@@ -59,7 +59,7 @@ export class PulseController {
 
 /** Connects to /hubs/pulse, joins the replay and exposes the controls (brief §8: JoinSession, Play, Pause, Seek, Speed). */
 export function usePulseStream(sessionId: number, controller: PulseController) {
-  const { role, athleteId } = useSession();
+  const token = useSession((s) => s.token);
   const connection = useRef<HubConnection | null>(null);
   const [status, setStatus] = useState<"connecting" | "ready" | "error">("connecting");
   const [hud, setHud] = useState<PulseHud>({ index: 0, clockS: 0, period: 1, playing: false, speed: 1, ended: false });
@@ -67,11 +67,9 @@ export function usePulseStream(sessionId: number, controller: PulseController) {
   const [cutaway, setCutaway] = useState<PulseCutaway | null>(null);
 
   useEffect(() => {
-    // Browsers can't send custom headers on a WebSocket, so the hub reads the demo role from the query string.
-    const query = new URLSearchParams({ role });
-    if (role === "Athlete" && athleteId) query.set("athleteId", String(athleteId));
+    // The SignalR client sends the sign-in token itself (as ?access_token=… on the WebSocket, where headers can't go).
     const hub = new HubConnectionBuilder()
-      .withUrl(`/hubs/pulse?${query.toString()}`)
+      .withUrl("/hubs/pulse", { accessTokenFactory: () => token ?? "" })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)
       .build();
@@ -103,7 +101,7 @@ export function usePulseStream(sessionId: number, controller: PulseController) {
       connection.current = null;
       void hub.stop();
     };
-  }, [sessionId, controller, role, athleteId]);
+  }, [sessionId, controller, token]);
 
   const send = useCallback((method: string, ...args: unknown[]) => {
     void connection.current?.invoke(method, ...args).catch(() => setStatus("error"));

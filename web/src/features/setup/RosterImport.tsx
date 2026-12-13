@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError, apiPost } from "../../api/client";
 import type { RosterImportReport } from "../../api/types";
-import { useSession } from "../../state/session";
 import { Panel } from "../../ui/Panel";
 
 /** A small example file, so the import can be tried without one (fictional athletes). */
@@ -23,15 +22,14 @@ const STATUS: Record<string, { text: string; className: string }> = {
 
 /** Roster import (brief §4.5 staff step 2): drop a CSV, check the column mapping and every row, then import. */
 export function RosterImport() {
-  const { role, athleteId } = useSession();
   const client = useQueryClient();
   const [csv, setCsv] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [mapping, setMapping] = useState<Record<string, string> | null>(null);
   const [dragging, setDragging] = useState(false);
-  const check = useMutation<RosterImportReport, ApiError, Request>({ mutationFn: (body) => apiPost("/api/roster/import", body, role, athleteId) });
+  const check = useMutation<RosterImportReport, ApiError, Request>({ mutationFn: (body) => apiPost("/api/roster/import", body) });
   const commit = useMutation<RosterImportReport, ApiError, Request>({
-    mutationFn: (body) => apiPost("/api/roster/import", body, role, athleteId),
+    mutationFn: (body) => apiPost("/api/roster/import", body),
     onSuccess: () => void client.invalidateQueries(), // new athletes appear everywhere (meta, tracker, squad)
   });
 

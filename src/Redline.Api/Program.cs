@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Identity;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Api.Endpoints;
 using Redline.Api.Onboarding;
 using Redline.Api.Rtp;
@@ -10,10 +12,11 @@ using Redline.Api.Trust;
 using Redline.Api.Planner;
 using Redline.Api.Pulse;
 using Redline.Infrastructure;
+using Redline.Infrastructure.Identity;
 using Scalar.AspNetCore;
 
-// Redline API. Roles come from the X-Demo-Role header and are enforced on the server (brief §2);
-// real authentication arrives in Phase 6.
+// Redline API. Callers sign in (ASP.NET Core Identity accounts, or a one-click demo role on a local demo stack) and send
+// the signed JWT they get back; every permission is then decided on the server from the token's role (brief §2).
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +24,50 @@ string connectionString = builder.Configuration.GetConnectionString(DependencyIn
     ?? throw new InvalidOperationException($"Missing connection string 'ConnectionStrings:{DependencyInjection.ConnectionStringName}'.");
 
 builder.Services.AddRedlineInfrastructure(connectionString);
+
+// ---- Sign-in: Identity accounts (password hashing, lockout) and JWT bearer tokens
+var authSettings = builder.Configuration.GetSection(AuthSettings.Section).Get<AuthSettings>() ?? new AuthSettings();
+var signingKey = TokenService.LoadKey(authSettings, builder.Environment.IsDevelopment());
+builder.Services.AddSingleton(authSettings);
+builder.Services.AddSingleton(new TokenService(signingKey, authSettings, TimeProvider.System));
+builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Section));
+builder.Services.AddIdentityCore<AppUser>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        o.Password.RequiredLength = AuthSettings.MinPasswordLength;
+        o.Password.RequireDigit = false;
+        o.Password.RequireLowercase = false;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Password.RequiredUniqueChars = 1;
+        o.Lockout.MaxFailedAccessAttempts = AuthSettings.MaxFailedAttempts;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(AuthSettings.LockoutMinutes);
+        o.Lockout.AllowedForNewUsers = true;
+    })
+    .AddRoles<IdentityRole<int>>()
+    .AddEntityFrameworkStores<RedlineDbContext>()
+    .AddSignInManager();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+{
+    o.MapInboundClaims = false; // keep "role", "sub", "athlete_id" as they are in the token
+    o.TokenValidationParameters = TokenService.ValidationParameters(signingKey, authSettings);
+    o.Events = new JwtBearerEvents
+    {
+        // Browsers can't send headers on a WebSocket, so the SignalR client puts the token in the query string.
+        OnMessageReceived = context =>
+        {
+            string? token = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments(PulseHub.Path))
+            {
+                context.Token = token;
+            }
+            return Task.CompletedTask;
+        },
+    };
+});
+builder.Services.AddAuthorization();
+builder.Services.AddHostedService<DemoStaffAccounts>();
+
 builder.Services.AddSingleton<SquadDataCache>();
 builder.Services.AddSingleton<ReplayLibrary>();
 builder.Services.AddSingleton<PulseSessions>();
@@ -31,7 +78,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
 {
     doc.Info.Title = "Redline API";
-    doc.Info.Description = $"Demo roles: send the {DemoUser.RoleHeader} header (HeadOfPerformance, Coach, Physio, Athlete + {DemoUser.AthleteHeader}).";
+    doc.Info.Description = "Sign in with POST /api/auth/login (or /api/auth/demo on a demo stack), then send \"Authorization: Bearer <accessToken>\".";
     return Task.CompletedTask;
 }));
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -45,6 +92,8 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -54,6 +103,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => true });
 app.MapGet("/", () => Results.Ok(new { name = "Redline API", docs = "/scalar" })).ExcludeFromDescription();
+app.MapAuthApi();
 app.MapRedlineApi();
 app.MapPulseApi();
 app.MapPlannerApi();

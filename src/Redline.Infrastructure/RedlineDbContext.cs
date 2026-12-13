@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Redline.Domain;
+using Redline.Infrastructure.Identity;
 
 namespace Redline.Infrastructure;
 
-public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : DbContext(options)
+/// <summary>The app's database, including the ASP.NET Core Identity tables (AspNetUsers, AspNetRoles, …) for sign-in.</summary>
+public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : IdentityDbContext<AppUser, IdentityRole<int>, int>(options)
 {
     public DbSet<Club> Clubs => Set<Club>();
     public DbSet<Squad> Squads => Set<Squad>();
@@ -63,6 +67,7 @@ public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : DbCo
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        base.OnModelCreating(model); // the Identity tables
         model.ApplyConfigurationsFromAssembly(typeof(RedlineDbContext).Assembly);
     }
 

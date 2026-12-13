@@ -3,6 +3,7 @@ namespace Redline.Api.Contracts;
 // Response shapes. Enum-like values are strings so the generated TypeScript stays readable.
 // Every number that may be undefined is nullable, with an availability string saying why ("BuildingBaseline", …).
 
+/// <summary>Public facts about the demo (club, dates, credits, hosting notice). No athlete data: the squad list needs sign-in.</summary>
 public sealed record MetaDto(
     string ClubName,
     string SquadName,
@@ -11,8 +12,6 @@ public sealed record MetaDto(
     DateOnly FirstDate,
     bool IsSynthetic,
     string GeneratorVersion,
-    IReadOnlyList<RoleDto> Roles,
-    IReadOnlyList<AthleteOptionDto> Athletes,
     IReadOnlyList<string> Credits,
     string HostingNotice);
 

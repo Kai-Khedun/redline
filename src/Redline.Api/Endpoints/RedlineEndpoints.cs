@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Redline.Analytics.Explain;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Api.Views;
 using Redline.Domain;
 using Redline.Infrastructure;
@@ -16,10 +16,10 @@ public static class RedlineEndpoints
 
     public static void MapRedlineApi(this IEndpointRouteBuilder app)
     {
-        // Public: what the role switcher and the "Demo data" badge need. No athlete data beyond names.
+        // Public: the header, the "Demo data" badge and the footer credits (also on the sign-in page). No athlete data.
         app.MapGet("/api/meta", GetMeta).WithTags("Meta");
 
-        var api = app.MapGroup("/api").AddEndpointFilter<DemoUserFilter>().ProducesProblem(StatusCodes.Status400BadRequest);
+        var api = app.MapGroup("/api").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status400BadRequest);
         api.MapGet("/metrics", () => TypedResults.Ok(MetricCatalog.All.Select(m => new MetricInfoDto(m.Key, m.Name, m.Formula, m.Citation, m.WhatItDoesNotMean)).ToList()))
             .WithTags("Meta");
         api.MapGet("/squad/overview", GetOverview).WithTags("Squad");
@@ -37,17 +37,9 @@ public static class RedlineEndpoints
     private static async Task<Ok<MetaDto>> GetMeta(SquadDataCache cache, CancellationToken ct)
     {
         var data = await cache.GetAsync(ct);
-        RoleDto[] roles =
-        [
-            new(nameof(DemoRole.HeadOfPerformance), "Head of Performance", "Everything except clinical notes"),
-            new(nameof(DemoRole.Coach), "Coach", "Readiness status, availability, load and planner. No readiness index, medical notes or raw wellness."),
-            new(nameof(DemoRole.Physio), "Physio / Medical", "Everything, including clinical injury notes"),
-            new(nameof(DemoRole.Athlete), "Athlete", "Only their own data"),
-        ];
         return TypedResults.Ok(new MetaDto(
             data.Club.Name, data.Squad.Name, data.Squad.Season, data.Today, data.SeedRun.FirstDate, data.SeedRun.IsSynthetic,
-            data.SeedRun.GeneratorVersion, roles,
-            [.. data.Athletes.Select(a => new AthleteOptionDto(a.Id, a.FullName, a.ShirtNumber))],
+            data.SeedRun.GeneratorVersion,
             ["All athletes are fictional and all season data is synthetic (Durban Breakers FC is not a real club).",
              "The Pulse replays open tracking data with fictional player names: SkillCorner open data (MIT licence). Metrica Sports sample data (acknowledgement requested) can be imported the same way."],
             "Demo deployment: data is stored where this demo is hosted. A production deployment outside South Africa needs a POPIA s72 cross-border transfer basis."));
@@ -55,14 +47,14 @@ public static class RedlineEndpoints
 
     private static async Task<Results<Ok<SquadOverviewDto>, ProblemHttpResult>> GetOverview(HttpContext http, SquadDataCache cache, RedlineDbContext db, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
+        var user = CurrentUserFilter.Current(http);
         if (!user.CanReadSquad)
         {
             return Forbidden("Athletes can only see their own data.");
         }
         var overview = SquadOverview.Build(await cache.GetAsync(ct), user);
         // The squad view shows health-derived detail (wellness z, HRV SWC, RTP stage) to full-detail roles: log the read.
-        if (user.Role is DemoRole.HeadOfPerformance or DemoRole.Physio)
+        if (user.Role is UserRole.HeadOfPerformance or UserRole.Physio)
         {
             Audit(db, user, "Read", "SquadReadiness", null);
             await db.SaveChangesAsync(ct);
@@ -127,9 +119,9 @@ public static class RedlineEndpoints
     /// <summary>Loads the athlete, enforces the role rule, builds the view and writes any audit rows.</summary>
     private static async Task<Results<Ok<T>, ProblemHttpResult>> WithAthlete<T>(
         int id, HttpContext http, SquadDataCache cache, CancellationToken ct, Access access,
-        Func<SquadData, Athlete, DemoUser, T> build, RedlineDbContext? db = null)
+        Func<SquadData, Athlete, CurrentUser, T> build, RedlineDbContext? db = null)
     {
-        var user = DemoUserFilter.Current(http);
+        var user = CurrentUserFilter.Current(http);
         var data = await cache.GetAsync(ct);
         var athlete = data.Find(id);
         if (athlete is null)
@@ -160,7 +152,7 @@ public static class RedlineEndpoints
         TypedResults.Problem(detail, statusCode: StatusCodes.Status403Forbidden, title: "Not available for your role");
 
     /// <summary>Every read of health or medical data is logged (POPIA s19 safeguards; brief §14.4).</summary>
-    private static void Audit(RedlineDbContext db, DemoUser user, string action, string entity, int? athleteId) =>
+    private static void Audit(RedlineDbContext db, CurrentUser user, string action, string entity, int? athleteId) =>
         db.AuditLogs.Add(new AuditLog
         {
             Actor = user.Actor,

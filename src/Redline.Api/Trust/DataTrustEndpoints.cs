@@ -4,7 +4,7 @@ using Redline.Analytics.Readiness;
 using Redline.Analytics.Trust;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 using Redline.Infrastructure;
 
@@ -25,12 +25,12 @@ public static class DataTrustEndpoints
         + "team sessions with a clean GPS record ÷ team sessions). Squad: the mean of the athletes' scores. Redline's own composite, not a published standard.";
 
     public static void MapDataTrustApi(this IEndpointRouteBuilder app) =>
-        app.MapGet("/api/data-trust", GetDataTrust).WithTags("Data trust").AddEndpointFilter<DemoUserFilter>().ProducesProblem(StatusCodes.Status403Forbidden);
+        app.MapGet("/api/data-trust", GetDataTrust).WithTags("Data trust").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden);
 
     private static async Task<Results<Ok<DataTrustDto>, ProblemHttpResult>> GetDataTrust(HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        var user = DemoUserFilter.Current(http);
-        if (user.Role is not (DemoRole.HeadOfPerformance or DemoRole.Physio))
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role is not (UserRole.HeadOfPerformance or UserRole.Physio))
         {
             return TypedResults.Problem("Data Trust is for the Head of Performance and the medical team.", statusCode: StatusCodes.Status403Forbidden, title: "Not available for your role");
         }

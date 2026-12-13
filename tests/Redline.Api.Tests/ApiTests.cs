@@ -29,16 +29,6 @@ public sealed class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
 
     // ------------------------------------------------------------ Roles are enforced by the server
 
-    [Fact]
-    public async Task Requests_without_a_valid_demo_role_are_rejected()
-    {
-        Assert.Equal(HttpStatusCode.BadRequest, await Status(null, "/api/squad/overview"));
-        Assert.Equal(HttpStatusCode.BadRequest, await Status("Owner", "/api/squad/overview"));
-        Assert.Equal(HttpStatusCode.BadRequest, await Status("0", "/api/squad/overview")); // numbers are not role names
-        Assert.Equal(HttpStatusCode.BadRequest, await Status(Athlete, "/api/squad/overview")); // athlete id missing
-        Assert.Equal(HttpStatusCode.OK, await Status(null, "/api/meta"));                       // public: role switcher
-    }
-
     [Theory]
     [InlineData("Thabo Mkhize", "wellness")]
     [InlineData("Thabo Mkhize", "hrv")]

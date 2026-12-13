@@ -1,6 +1,12 @@
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
+import { Link } from "react-router";
+import { ApiError, apiPost } from "../../api/client";
 import type { MintCard } from "../../api/types";
+import type { AuthSession } from "../../state/session";
 import { CountUp } from "../../ui/CountUp";
+import { useAuthOptions, useStartSession } from "../auth/api";
 import { Big } from "./ConsentForm";
 import { useCard, useMint } from "./api";
 
@@ -153,6 +159,51 @@ export function CardMintStep({ token }: { token: string }) {
           <Big disabled={mint.isPending || rated < 3} onClick={() => mint.mutate()}>{rated < 3 ? "Do at least 3 tests first" : "Mint my card"}</Big>
         </>
       )}
+      {data.minted && <CreateLogin token={token} />}
     </div>
+  );
+}
+
+/** The last step: the athlete picks an email and password for the Redline app, then it opens signed in. */
+function CreateLogin({ token }: { token: string }) {
+  const options = useAuthOptions();
+  const start = useStartSession();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const create = useMutation<AuthSession, ApiError, void>({
+    mutationFn: () => apiPost(`/api/onboarding/${token}/account`, { email, password }),
+    onSuccess: (session) => start(session),
+  });
+  const minLength = options.data?.minPasswordLength ?? 12;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    create.mutate();
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-surface p-4" aria-labelledby="login-title">
+      <h3 id="login-title" className="text-lg font-semibold">Set up your login</h3>
+      <p className="text-sm text-muted">You'll use it to open the Redline app for your daily check-in and to see your own data.</p>
+      <div>
+        <label htmlFor="new-email" className="block text-sm text-muted">Email</label>
+        <input id="new-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+          className="mt-1 w-full rounded-lg border border-line bg-raised px-3 py-2.5 text-base" />
+      </div>
+      <div>
+        <label htmlFor="new-password" className="block text-sm text-muted">Password</label>
+        <input id="new-password" type="password" autoComplete="new-password" required minLength={minLength} value={password}
+          onChange={(e) => setPassword(e.target.value)} aria-describedby="password-rule"
+          className="mt-1 w-full rounded-lg border border-line bg-raised px-3 py-2.5 text-base" />
+        <p id="password-rule" className="mt-1 text-xs text-muted">At least {minLength} characters. A short sentence works well.</p>
+      </div>
+      {create.error && (
+        <p role="alert" className="rounded-lg border border-flag/40 bg-flag/10 px-3 py-2 text-sm">
+          {create.error.message} {create.error.status === 409 && <Link to="/login" className="text-tracking underline">Go to sign-in</Link>}
+        </p>
+      )}
+      <button type="submit" disabled={create.isPending} className="w-full rounded-xl bg-volt px-4 py-3.5 text-base font-semibold text-bg hover:brightness-110 disabled:opacity-50">
+        {create.isPending ? "Setting up…" : "Create my login and open the app"}
+      </button>
+    </form>
   );
 }

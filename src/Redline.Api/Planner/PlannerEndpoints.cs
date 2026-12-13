@@ -4,7 +4,7 @@ using Redline.Analytics.Load;
 using Redline.Analytics.Planning;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Api.Views;
 using Redline.Domain;
 
@@ -35,7 +35,7 @@ public static class PlannerEndpoints
 
     public static void MapPlannerApi(this IEndpointRouteBuilder app)
     {
-        var planner = app.MapGroup("/api/planner").WithTags("Planner").AddEndpointFilter<DemoUserFilter>()
+        var planner = app.MapGroup("/api/planner").WithTags("Planner").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status400BadRequest);
         planner.MapGet("/", GetSetup);
         planner.MapPost("/project", Project);
@@ -70,7 +70,7 @@ public static class PlannerEndpoints
         {
             return denied;
         }
-        var user = DemoUserFilter.Current(http);
+        var user = CurrentUserFilter.Current(http);
         var data = await cache.GetAsync(ct);
         if (Validate(request, data) is { } invalid)
         {
@@ -345,7 +345,7 @@ public static class PlannerEndpoints
     private static double? Round(double? value, int digits) => value is { } v ? Math.Round(v, digits) : null;
 
     private static ProblemHttpResult? Denied(HttpContext http) =>
-        DemoUserFilter.Current(http).CanReadSquad
+        CurrentUserFilter.Current(http).CanReadSquad
             ? null
             : TypedResults.Problem("Athletes can only see their own data.", statusCode: StatusCodes.Status403Forbidden, title: "Not available for your role");
 }

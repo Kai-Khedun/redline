@@ -41,8 +41,8 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("ConnectionStrings:Redline", _postgres.GetConnectionString());
         });
 
-        var meta = await Client(null).GetFromJsonAsync<MetaDto>("/api/meta");
-        AthleteIds = meta!.Athletes.ToDictionary(a => a.Name, a => a.Id);
+        var options = await Anonymous().GetFromJsonAsync<AuthOptionsDto>("/api/auth/options");
+        AthleteIds = options!.Athletes.ToDictionary(a => a.Name, a => a.Id);
     }
 
     public async Task DisposeAsync()
@@ -54,20 +54,31 @@ public sealed class ApiFixture : IAsyncLifetime
         await _postgres.DisposeAsync();
     }
 
-    /// <summary>A client that sends the demo role headers (null = no headers at all).</summary>
+    /// <summary>
+    /// A client signed in as a role through the demo sign-in (the test host runs in Development, where Demo:Enabled is
+    /// on), sending the token as "Authorization: Bearer". Null role = a client that is not signed in.
+    /// </summary>
     public HttpClient Client(string? role, int? athleteId = null)
     {
         var client = _factory!.CreateClient();
         if (role is not null)
         {
-            client.DefaultRequestHeaders.Add("X-Demo-Role", role);
-        }
-        if (athleteId is not null)
-        {
-            client.DefaultRequestHeaders.Add("X-Demo-Athlete-Id", athleteId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Token(role, athleteId));
         }
         return client;
     }
+
+    /// <summary>A demo sign-in token for a role (and athlete). Fails the test if the sign-in is refused.</summary>
+    public string Token(string role, int? athleteId = null)
+    {
+        using var anonymous = _factory!.CreateClient();
+        var response = anonymous.PostAsJsonAsync("/api/auth/demo", new { role, athleteId }).GetAwaiter().GetResult();
+        response.EnsureSuccessStatusCode();
+        return response.Content.ReadFromJsonAsync<AuthSessionDto>().GetAwaiter().GetResult()!.AccessToken;
+    }
+
+    /// <summary>A client with no sign-in at all.</summary>
+    public HttpClient Anonymous() => _factory!.CreateClient();
 
     public RedlineDbContext NewDb() => DependencyInjection.CreateContext(_postgres.GetConnectionString());
 
@@ -79,13 +90,27 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>A service from the running API (e.g. the replay library).</summary>
     public T Service<T>() where T : notnull => _factory!.Services.GetRequiredService<T>();
 
-    /// <summary>A SignalR connection to the Pulse hub over the in-memory test server (long polling).</summary>
-    public HubConnection PulseHub(string role) =>
-        new HubConnectionBuilder()
-            .WithUrl(new Uri(_factory!.Server.BaseAddress, $"/hubs/pulse?role={role}"), o =>
+    /// <summary>A SignalR connection to the Pulse hub over the in-memory test server (long polling). Null role = no token.</summary>
+    public HubConnection PulseHub(string? role, int? athleteId = null)
+    {
+        string? token = role is null ? null : Token(role, athleteId);
+        return new HubConnectionBuilder()
+            .WithUrl(new Uri(_factory!.Server.BaseAddress, "/hubs/pulse"), o =>
             {
                 o.Transports = HttpTransportType.LongPolling;
                 o.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                o.AccessTokenProvider = () => Task.FromResult(token);
             })
             .Build();
+    }
+
+    /// <summary>The same API with other settings (e.g. demo sign-in off), sharing this class's database.</summary>
+    public WebApplicationFactory<ApiMarker> WithSettings(params (string Key, string Value)[] settings) =>
+        _factory!.WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+        });
 }

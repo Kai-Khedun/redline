@@ -13,10 +13,10 @@ export function Thresholds() {
   const { role, athleteId } = useSession();
   const client = useQueryClient();
   const key = [role, athleteId, "/api/thresholds"];
-  const view = useQuery<ThresholdsView, ApiError>({ queryKey: key, queryFn: () => apiGet("/api/thresholds", role, athleteId), retry: false });
+  const view = useQuery<ThresholdsView, ApiError>({ queryKey: key, queryFn: () => apiGet("/api/thresholds"), retry: false });
   const [edits, setEdits] = useState<Record<string, string>>({});
   const save = useMutation<ThresholdsView, ApiError, Record<string, number>>({
-    mutationFn: (values) => apiPut("/api/thresholds", { values }, role, athleteId),
+    mutationFn: (values) => apiPut("/api/thresholds", { values }),
     onSuccess: (fresh) => {
       setEdits({});
       void client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "meta" });

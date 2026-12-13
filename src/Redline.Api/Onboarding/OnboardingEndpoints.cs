@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Redline.Analytics.Card;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 using Redline.Infrastructure;
 
@@ -12,7 +12,7 @@ namespace Redline.Api.Onboarding;
 
 /// <summary>
 /// Onboarding (brief §4.5, §8). Staff create magic links and watch the tracker; the athlete works through the steps
-/// with their link (no login); an under-18's guardian confirms consent with their own link. Every write is checked on
+/// with their link (no login), and can set up their own login once the card is minted; an under-18's guardian confirms consent with their own link. Every write is checked on
 /// the server: the consent a step needs, the guardian rule for minors, and the plausible range of each value.
 /// Data dates use the demo's today; consent and progress timestamps use the real clock.
 /// </summary>
@@ -20,7 +20,7 @@ public static class OnboardingEndpoints
 {
     public static void MapOnboardingApi(this IEndpointRouteBuilder app)
     {
-        var staff = app.MapGroup("/api/onboarding").WithTags("Onboarding").AddEndpointFilter<DemoUserFilter>()
+        var staff = app.MapGroup("/api/onboarding").WithTags("Onboarding").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status400BadRequest);
         staff.MapPost("/invite", CreateInvite);
         staff.MapGet("/tracker", Tracker);
@@ -48,7 +48,7 @@ public static class OnboardingEndpoints
 
     private static async Task<Results<Ok<InviteLinkDto>, ProblemHttpResult>> CreateInvite(CreateInviteDto request, HttpContext http, RedlineDbContext db, CancellationToken ct)
     {
-        if (DemoUserFilter.Current(http).Role != DemoRole.HeadOfPerformance)
+        if (CurrentUserFilter.Current(http).Role != UserRole.HeadOfPerformance)
         {
             return Problem(StatusCodes.Status403Forbidden, "Not available for your role", "Only the Head of Performance manages onboarding.");
         }
@@ -64,11 +64,11 @@ public static class OnboardingEndpoints
 
     private static async Task<Results<Ok<List<TrackerRowDto>>, ProblemHttpResult>> Tracker(HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        if (DemoUserFilter.Current(http).Role is not (DemoRole.HeadOfPerformance or DemoRole.Physio))
+        if (CurrentUserFilter.Current(http).Role is not (UserRole.HeadOfPerformance or UserRole.Physio))
         {
             return Problem(StatusCodes.Status403Forbidden, "Not available for your role", "The onboarding tracker is for the Head of Performance and medical staff.");
         }
-        bool medical = DemoUserFilter.Current(http).Role == DemoRole.Physio;
+        bool medical = CurrentUserFilter.Current(http).Role == UserRole.Physio;
         var data = await cache.GetAsync(ct);
         var progress = await db.OnboardingProgress.AsNoTracking().ToListAsync(ct);
         var scheduled = await db.BaselineTests.AsNoTracking().Where(b => b.State == BaselineTestState.Scheduled).ToListAsync(ct);
@@ -102,7 +102,8 @@ public static class OnboardingEndpoints
     /// <summary>The latest health screen, for the medical team only (POPIA s32); every read is audited.</summary>
     private static async Task<Results<Ok<HealthScreenViewDto>, ProblemHttpResult>> GetHealthScreen(int athleteId, HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        if (DemoUserFilter.Current(http).Role != DemoRole.Physio)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role != UserRole.Physio)
         {
             return Problem(StatusCodes.Status403Forbidden, "Medical staff only", "Health-screen answers are for the club's medical team.");
         }
@@ -123,7 +124,7 @@ public static class OnboardingEndpoints
         var latest = screens[0];
         db.AuditLogs.Add(new AuditLog
         {
-            Actor = "physio (demo)", Role = "Physio", Action = "Read", Entity = "HealthScreen",
+            Actor = user.Actor, Role = user.Role.ToString(), Action = "Read", Entity = "HealthScreen",
             EntityId = athleteId.ToString(CultureInfo.InvariantCulture), TimestampUtc = DateTime.UtcNow,
         });
         await db.SaveChangesAsync(ct);
@@ -135,7 +136,8 @@ public static class OnboardingEndpoints
     /// <summary>The medical team records that a doctor has cleared the athlete: maximal tests open again.</summary>
     private static async Task<Results<Ok<HealthScreenViewDto>, ProblemHttpResult>> ClearMedicalReview(int athleteId, HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
-        if (DemoUserFilter.Current(http).Role != DemoRole.Physio)
+        var user = CurrentUserFilter.Current(http);
+        if (user.Role != UserRole.Physio)
         {
             return Problem(StatusCodes.Status403Forbidden, "Medical staff only", "Only the club's medical team records a doctor's clearance.");
         }
@@ -148,7 +150,7 @@ public static class OnboardingEndpoints
         open.ForEach(h => h.MedicalClearedUtc = now);
         db.AuditLogs.Add(new AuditLog
         {
-            Actor = "physio (demo)", Role = "Physio", Action = "Write", Entity = "MedicalClearance",
+            Actor = user.Actor, Role = user.Role.ToString(), Action = "Write", Entity = "MedicalClearance",
             EntityId = athleteId.ToString(CultureInfo.InvariantCulture), TimestampUtc = now,
         });
         await db.SaveChangesAsync(ct);

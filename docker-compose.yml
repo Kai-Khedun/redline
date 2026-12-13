@@ -43,6 +43,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Redline: *db-connection
+      # Local demo only: one-click "sign in as a role", and three demo staff accounts for email + password sign-in.
+      # Never enable demo sign-in on a server other people can reach.
+      Demo__Enabled: "${REDLINE_DEMO_SIGNIN:-true}"
+      Demo__StaffPassword: ${REDLINE_DEMO_STAFF_PASSWORD:-redline-demo-staff-2026}
+      # Token signing key. Empty = a random key at every start (everyone signs in again after a restart).
+      Auth__SigningKey: ${REDLINE_JWT_SIGNING_KEY:-}
     ports:
       - "${REDLINE_API_PORT:-8080}:8080"
     depends_on:

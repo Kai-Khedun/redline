@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
-using Redline.Api.Demo;
+using Redline.Api.Auth;
 using Redline.Domain;
 using Redline.Infrastructure;
 
@@ -24,7 +24,7 @@ public static class MeEndpoints
 
     public static void MapMeApi(this IEndpointRouteBuilder app)
     {
-        var me = app.MapGroup("/api").WithTags("Athlete app").AddEndpointFilter<DemoUserFilter>().ProducesProblem(StatusCodes.Status400BadRequest);
+        var me = app.MapGroup("/api").WithTags("Athlete app").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status400BadRequest);
         me.MapGet("/me", GetMe);
         me.MapPost("/checkins/wellness", CheckIn);
         me.MapPost("/checkins/rpe", Rate);
@@ -190,7 +190,7 @@ public static class MeEndpoints
         ConsentService.IsActiveAsync(db, athleteId, data.Find(athleteId)!.IsMinorOn(data.Today), type, DateTime.UtcNow, ct);
 
     private static int? Athlete(HttpContext http) =>
-        DemoUserFilter.Current(http) is { Role: DemoRole.Athlete, AthleteId: { } id } ? id : null;
+        CurrentUserFilter.Current(http) is { Role: UserRole.Athlete, AthleteId: { } id } ? id : null;
 
     private static ProblemHttpResult NotAthlete() =>
         Problem(StatusCodes.Status403Forbidden, "For athletes", "The athlete app shows an athlete their own data. Switch to the Athlete role.");

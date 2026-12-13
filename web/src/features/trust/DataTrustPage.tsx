@@ -72,7 +72,7 @@ function Row({ a }: { a: AthleteTrust }) {
 /** /data-trust (brief §4.8): bad data creates false flags, so how much of the data arrived is shown next to everything. */
 export default function DataTrustPage() {
   const { role, athleteId } = useSession();
-  const trust = useQuery<DataTrust, ApiError>({ queryKey: [role, athleteId, "/api/data-trust"], queryFn: () => apiGet("/api/data-trust", role, athleteId), retry: false });
+  const trust = useQuery<DataTrust, ApiError>({ queryKey: [role, athleteId, "/api/data-trust"], queryFn: () => apiGet("/api/data-trust"), retry: false });
   if (trust.isPending) return <Loading label="Loading data trust" />;
   if (trust.isError) return <QueryError error={trust.error} />;
   const t = trust.data;

@@ -70,8 +70,8 @@ public sealed class SetupApiTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         var (_, again) = await Import(csv, dryRun: false, mapping);
         Assert.Equal(["AlreadyInSquad", "AlreadyInSquad"], again.Rows.Select(r => r.Status));
-        var meta = (await api.Client(null).GetFromJsonAsync<MetaDto>("/api/meta"))!;
-        Assert.Equal(27, meta.Athletes.Count);
+        var options = (await api.Anonymous().GetFromJsonAsync<AuthOptionsDto>("/api/auth/options"))!;
+        Assert.Equal(27, options.Athletes.Count);
     }
 
     [Fact]
