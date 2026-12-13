@@ -1,0 +1,197 @@
+import { useState } from "react";
+import { Link } from "react-router";
+import type { CheckInAnswers, Me, MyWeek, SessionToRate } from "../../api/types";
+import { formatDate, formatShortDate } from "../../ui/format";
+import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { Big, ErrorText } from "../onboarding/ConsentForm";
+import { CHECK_IN_INTRO, CR10, RPE_INTRO, WELLNESS_ITEMS, type WellnessKey } from "./checkInCopy";
+import { useCheckIn, useMe, useRate } from "./api";
+
+/** Tabs at the top of the athlete app (phones have no side navigation). */
+export function MeTabs({ athleteId }: { athleteId: number }) {
+  const tab = "rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:text-text";
+  return (
+    <nav aria-label="My app" className="mb-5 flex flex-wrap gap-2">
+      <Link to="/me" className={tab}>My day</Link>
+      <Link to="/me/privacy" className={tab}>My privacy</Link>
+      <Link to={`/players/${athleteId}`} className={tab}>My full profile</Link>
+    </nav>
+  );
+}
+
+/** One 1–5 item as five big buttons, the scale's ends written underneath. */
+function ScaleItem({ item, value, onChange }: { item: (typeof WELLNESS_ITEMS)[number]; value: number | undefined; onChange: (v: number) => void }) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold">{item.label}</legend>
+      <div className="mt-1 grid grid-cols-5 gap-1.5">
+        {[1, 2, 3, 4, 5].map((v) => (
+          <button key={v} type="button" aria-pressed={value === v} aria-label={`${item.label} ${v} of 5${v === 1 ? `: ${item.low}` : v === 5 ? `: ${item.high}` : ""}`}
+            onClick={() => onChange(v)}
+            className={`num rounded-lg border py-2.5 text-base ${value === v ? "border-volt bg-volt/10 text-text" : "border-line text-muted"}`}>{v}</button>
+        ))}
+      </div>
+      <div className="mt-0.5 flex justify-between text-[11px] text-muted"><span>{item.low}</span><span>{item.high}</span></div>
+    </fieldset>
+  );
+}
+
+const optionalNumber = (s: string) => (s.trim() === "" ? null : Number(s));
+
+function CheckInForm({ me, onDone }: { me: Me; onDone: () => void }) {
+  const checkIn = useCheckIn();
+  const prev = me.checkIn;
+  const [answers, setAnswers] = useState<Partial<Record<WellnessKey, number>>>(prev ? { fatigue: prev.fatigue, sleep: prev.sleep, soreness: prev.soreness, stress: prev.stress, mood: prev.mood } : {});
+  const [extra, setExtra] = useState({ sleepHours: prev?.sleepHours?.toString() ?? "", rmssdMs: prev?.rmssdMs?.toString() ?? "", restingHr: prev?.restingHr?.toString() ?? "" });
+  const complete = WELLNESS_ITEMS.every((i) => answers[i.key] !== undefined);
+  const input = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-base text-text";
+  const submit = () => {
+    const body: CheckInAnswers = {
+      fatigue: answers.fatigue ?? 0, sleep: answers.sleep ?? 0, soreness: answers.soreness ?? 0, stress: answers.stress ?? 0, mood: answers.mood ?? 0,
+      sleepHours: optionalNumber(extra.sleepHours), rmssdMs: optionalNumber(extra.rmssdMs), restingHr: optionalNumber(extra.restingHr),
+    };
+    checkIn.mutate(body, { onSuccess: onDone });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">{CHECK_IN_INTRO}</p>
+      {WELLNESS_ITEMS.map((item) => <ScaleItem key={item.key} item={item} value={answers[item.key]} onChange={(v) => setAnswers((a) => ({ ...a, [item.key]: v }))} />)}
+      <details className="rounded-xl border border-line p-3 text-sm" open={!!prev?.rmssdMs}>
+        <summary className="cursor-pointer text-muted">Sleep hours and HRV (optional)</summary>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <label className="text-xs text-muted">Sleep (h)<input type="number" inputMode="decimal" value={extra.sleepHours} onChange={(e) => setExtra({ ...extra, sleepHours: e.target.value })} className={input} /></label>
+          <label className="text-xs text-muted">HRV RMSSD (ms)<input type="number" inputMode="decimal" value={extra.rmssdMs} onChange={(e) => setExtra({ ...extra, rmssdMs: e.target.value })} className={input} /></label>
+          <label className="text-xs text-muted">Resting HR (bpm)<input type="number" inputMode="numeric" value={extra.restingHr} onChange={(e) => setExtra({ ...extra, restingHr: e.target.value })} className={input} /></label>
+        </div>
+        <p className="mt-2 text-xs text-muted">From your HRV app, measured on waking, before getting up. Resting HR is saved with your HRV reading.</p>
+      </details>
+      <ErrorText error={checkIn.error} />
+      <Big disabled={!complete || checkIn.isPending} onClick={submit}>{complete ? "Save check-in" : "Answer all five"}</Big>
+    </div>
+  );
+}
+
+function CheckInPanel({ me }: { me: Me }) {
+  const [editing, setEditing] = useState(false);
+  if (!me.wellnessAllowed) {
+    return (
+      <Panel title="Morning check-in">
+        <p className="text-sm text-muted">Check-ins are off because HRV & wellness consent is off. You can switch it on in <Link to="/me/privacy" className="text-tracking underline">My privacy</Link>.</p>
+      </Panel>
+    );
+  }
+  const done = me.checkIn;
+  return (
+    <Panel title="Morning check-in" action={done && !editing ? <button type="button" onClick={() => setEditing(true)} className="text-xs text-tracking underline">Change</button> : undefined}>
+      {done && !editing ? (
+        <div>
+          <p className="text-sm text-ready">Done for today. Thanks.</p>
+          <ul className="mt-2 grid grid-cols-5 gap-1 text-center text-xs text-muted">
+            {WELLNESS_ITEMS.map((i) => (
+              <li key={i.key}>
+                <span className="num block text-lg text-text">{done[i.key]}</span>{i.short}
+                {/* The scale's end words, so "Stress 5" can't be read as "very stressed". */}
+                {(done[i.key] === 1 || done[i.key] === 5) && <span className="block text-[10px] text-nodata">{done[i.key] === 1 ? i.low : i.high}</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-muted">Each answer 1–5, higher is better.</p>
+          {done.rmssdMs !== null && <p className="mt-2 text-xs text-muted">HRV <span className="num text-text">{done.rmssdMs} ms</span>{done.restingHr !== null && <> · resting HR <span className="num text-text">{done.restingHr} bpm</span></>}</p>}
+        </div>
+      ) : <CheckInForm me={me} onDone={() => setEditing(false)} />}
+    </Panel>
+  );
+}
+
+function RateSession({ session }: { session: SessionToRate }) {
+  const rate = useRate();
+  const [picked, setPicked] = useState<number | null>(session.rpe);
+  return (
+    <li className="rounded-xl border border-line p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold">{session.title}</span>
+        <span className="num text-xs text-muted">{formatShortDate(session.date)} · {session.durationMin} min</span>
+      </div>
+      <div className="mt-2 grid grid-cols-11 gap-1" role="group" aria-label={`How hard was ${session.title}?`}>
+        {Array.from({ length: 11 }, (_, v) => (
+          <button key={v} type="button" aria-pressed={picked === v} aria-label={`${v}${CR10[v] ? `: ${CR10[v]}` : ""}`} disabled={rate.isPending}
+            onClick={() => { setPicked(v); rate.mutate({ sessionId: session.sessionId, rpe: v }); }}
+            className={`num rounded-md border py-2 text-sm ${picked === v ? "border-volt bg-volt/10 text-text" : "border-line text-muted"}`}>{v}</button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        {picked === null ? "Not rated yet." : `${picked}${CR10[picked] ? `: ${CR10[picked]}` : ""}`}
+        {session.rpe !== null && picked === session.rpe && " · saved"}
+      </p>
+      <ErrorText error={rate.error} />
+    </li>
+  );
+}
+
+function SessionsPanel({ me }: { me: Me }) {
+  if (!me.performanceAllowed) {
+    return <Panel title="Rate your sessions"><p className="text-sm text-muted">Session ratings are part of GPS & performance consent, which is off.</p></Panel>;
+  }
+  return (
+    <Panel title="Rate your sessions">
+      <p className="mb-3 text-sm text-muted">{RPE_INTRO}</p>
+      {me.sessions.length === 0 ? <p className="text-sm text-muted">No sessions today or yesterday.</p> : (
+        <ul className="space-y-2">{me.sessions.map((s) => <RateSession key={s.sessionId} session={s} />)}</ul>
+      )}
+    </Panel>
+  );
+}
+
+/** The athlete's own week: training load per day (bars) and check-in mean (number). Never compared with anyone. */
+function WeekPanel({ week, performance }: { week: MyWeek; performance: boolean }) {
+  const max = Math.max(1, ...week.days.map((d) => d.loadAu ?? 0));
+  const chartHeightPx = 96;
+  return (
+    <Panel title="My week">
+      {performance ? (
+        <p className="text-sm text-muted">
+          Training load <span className="num text-text">{Math.round(week.thisWeekAu ?? 0)} AU</span> over the last 7 days
+          {week.lastWeekAu !== null && <> (the 7 days before: <span className="num text-text">{Math.round(week.lastWeekAu)} AU</span>)</>}.
+          <span className="block text-xs">Load = minutes × how hard it felt (session RPE).</span>
+        </p>
+      ) : <p className="text-sm text-muted">Training load is part of GPS & performance consent, which is off.</p>}
+      <div className="mt-3 grid grid-cols-7 gap-1.5 text-center" role="list" aria-label="The last 7 days">
+        {week.days.map((d) => (
+          <div key={d.date} role="listitem" aria-label={`${formatDate(d.date)}: load ${d.loadAu ?? "not shown"} AU, check-in ${d.wellnessMean ?? "none"}`}>
+            {performance && (
+              <div className="flex flex-col justify-end" style={{ height: chartHeightPx }}>
+                <span className="num text-[10px] text-muted">{d.loadAu ? Math.round(d.loadAu) : ""}</span>
+                <div className="rounded-t bg-tracking/70" style={{ height: `${((d.loadAu ?? 0) / max) * (chartHeightPx - 14)}px` }} />
+              </div>
+            )}
+            <p className="mt-1 text-[11px] text-muted">{formatShortDate(d.date).split(" ")[0]}</p>
+            <p className="num text-xs text-text" title="Check-in mean (1–5, higher is better)">{d.wellnessMean?.toFixed(1) ?? "·"}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted">Bottom row: your check-in mean (1–5, higher is better). {week.checkIns} check-ins and {week.sessions} sessions in the last 7 days.</p>
+    </Panel>
+  );
+}
+
+/** /me: the athlete app (brief §4.6). Morning check-in, session ratings and the athlete's own week. */
+export default function MePage() {
+  const me = useMe();
+  if (me.isPending) return <Loading label="Loading your day" />;
+  if (me.isError) return <QueryError error={me.error} />;
+  const data = me.data;
+  return (
+    <div className="mx-auto max-w-md">
+      <MeTabs athleteId={data.athleteId} />
+      <header className="mb-4">
+        <h1 className="display text-4xl uppercase">Hi {data.firstName}</h1>
+        <p className="num text-xs text-muted">{formatDate(data.today)}{data.reminder && ` · check-in reminder ${data.reminder}`}</p>
+      </header>
+      <div className="space-y-4">
+        <CheckInPanel me={data} />
+        <SessionsPanel me={data} />
+        <WeekPanel week={data.week} performance={data.performanceAllowed} />
+      </div>
+    </div>
+  );
+}

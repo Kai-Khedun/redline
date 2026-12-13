@@ -59,3 +59,21 @@
   .orb-pulse { animation: none; opacity: 0.35; }
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+/* Athlete Card: a slow holographic sheen on the border (data, not decoration: it marks a minted card). */
+@keyframes holo-spin {
+  to { --holo-angle: 360deg; }
+}
+@property --holo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.card-holo {
+  background: conic-gradient(from var(--holo-angle), #d4ff3a, #3dd9ff, #b388ff, #ffb020, #d4ff3a);
+  animation: holo-spin 8s linear infinite;
+  box-shadow: 0 0 40px rgba(61, 217, 255, 0.15);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-holo { animation: none; }
+}

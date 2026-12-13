@@ -68,7 +68,7 @@ public sealed class SquadData
         _snapshots.GetOrAdd((athlete.Id, asOf), key => AthleteDay.Analyse(InputFor(athlete, key.Day), key.Day, Config));
 
     public bool HasConsent(Athlete athlete, ConsentType type) =>
-        AnalyticsInputMapper.HasConsent(Consents.Where(c => c.AthleteId == athlete.Id), type, ConsentDay);
+        AnalyticsInputMapper.HasConsent(Consents.Where(c => c.AthleteId == athlete.Id), type, ConsentDay, athlete.IsMinorOn(ConsentDay));
 
     public static async Task<SquadData> LoadAsync(RedlineDbContext db, CancellationToken ct)
     {

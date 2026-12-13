@@ -49,8 +49,9 @@ public static class AnalyticsInputMapper
     {
         var consentList = consents.ToList();
         DateOnly consentDay = consentCheckedOn > asOf ? consentCheckedOn : asOf;
-        bool wellnessConsented = HasConsent(consentList, ConsentType.HrvWellness, consentDay);
-        bool performanceConsented = HasConsent(consentList, ConsentType.GpsPerformance, consentDay);
+        bool isMinor = athlete.IsMinorOn(consentDay);
+        bool wellnessConsented = HasConsent(consentList, ConsentType.HrvWellness, consentDay, isMinor);
+        bool performanceConsented = HasConsent(consentList, ConsentType.GpsPerformance, consentDay, isMinor);
 
         var dated = participations.Where(p => p.Session.Date <= asOf).ToList();
         DateOnly firstSession = dated.Count > 0 ? dated.Min(p => p.Session.Date) : athlete.JoinedOn;
@@ -81,18 +82,22 @@ public static class AnalyticsInputMapper
             WellnessAndHrvConsented: wellnessConsented, PerformanceConsented: performanceConsented);
     }
 
-    /// <summary>Consent on a date = the latest decision recorded by the end of that day (append-only history).</summary>
+    /// <summary>
+    /// Consent on a date = the latest decision recorded by the end of that day (append-only history). For an under-18
+    /// only a guardian's "yes" counts (POPIA s35), whatever the record says.
+    /// </summary>
     /// <param name="consents">The athlete's consent records.</param>
     /// <param name="type">Consent category.</param>
     /// <param name="onDate">Date to check.</param>
-    public static bool HasConsent(IEnumerable<ConsentRecord> consents, ConsentType type, DateOnly onDate)
+    /// <param name="isMinor">The athlete is under 18 on <paramref name="onDate"/>.</param>
+    public static bool HasConsent(IEnumerable<ConsentRecord> consents, ConsentType type, DateOnly onDate, bool isMinor)
     {
         var endOfDay = onDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
         var latest = consents
             .Where(c => c.ConsentType == type && c.TimestampUtc <= endOfDay)
             .OrderBy(c => c.TimestampUtc)
             .LastOrDefault();
-        return latest?.Granted == true;
+        return latest is { Granted: true } && (!isMinor || latest.GivenBy == ConsentGivenBy.Guardian);
     }
 
     /// <summary>
@@ -112,7 +117,7 @@ public static class AnalyticsInputMapper
         var consentsByAthlete = consents.GroupBy(c => c.AthleteId != 0 ? (object)c.AthleteId : c.Athlete).ToDictionary(g => g.Key, g => g.ToList());
         bool Consented(SessionParticipation p) =>
             consentsByAthlete.TryGetValue(p.AthleteId != 0 ? p.AthleteId : p.Athlete, out var list)
-            && HasConsent(list, ConsentType.GpsPerformance, consentCheckedOn);
+            && HasConsent(list, ConsentType.GpsPerformance, consentCheckedOn, p.Athlete?.IsMinorOn(consentCheckedOn) ?? true); // unknown age: fail closed
 
         static object Key(Session s) => s.Id != 0 ? s.Id : s;
         var medians = participations

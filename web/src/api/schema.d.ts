@@ -861,6 +861,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/health-screen/{athleteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    athleteId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HealthScreenViewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/health-screen/{athleteId}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    athleteId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HealthScreenViewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding/{token}": {
         parameters: {
             query?: never;
@@ -1317,6 +1409,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MeDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/wellness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckInDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MeDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/rpe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RpeDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MeDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConsentCentreDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConsentChoicesDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConsentCentreDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1466,7 +1774,7 @@ export interface components {
             hsrPer90M: null | number;
             /**
              * Format: double
-             * @description Expected HSR over the plan: Σ template share × HsrPer90M.
+             * @description Expected HSR over the plan: Σ template share (scaled by planned ÷ default minutes) × HsrPer90M.
              */
             plannedHsrM: null | number;
             /** @description Every flag on a planned day. */
@@ -1550,6 +1858,25 @@ export interface components {
             /** @description What test would rate it. */
             missing: null | string;
         };
+        /** @description A morning check-in: five 1–5 answers (higher is better) and optional sleep hours and HRV. */
+        CheckInDto: {
+            /** Format: int32 */
+            fatigue: number;
+            /** Format: int32 */
+            sleep: number;
+            /** Format: int32 */
+            soreness: number;
+            /** Format: int32 */
+            stress: number;
+            /** Format: int32 */
+            mood: number;
+            /** Format: double */
+            sleepHours: null | number;
+            /** Format: double */
+            rmssdMs: null | number;
+            /** Format: int32 */
+            restingHr: null | number;
+        };
         /** @description Daily check-in reminder time, "HH:mm". */
         CheckInSetupDto: {
             reminder: string;
@@ -1582,6 +1909,16 @@ export interface components {
             testsNeeded: number;
             tests: components["schemas"]["CmjPointDto"][];
         };
+        /** @description The Consent Centre (brief §4.6): current choices, pending guardian confirmations and the full history. */
+        ConsentCentreDto: {
+            isMinor: boolean;
+            consentVersion: string;
+            choices: components["schemas"]["ConsentChoiceDto"][];
+            guardian: null | components["schemas"]["GuardianDto"];
+            history: components["schemas"]["ConsentHistoryDto"][];
+            /** @description Set when a change just created a guardian request (demo: shown instead of emailed). */
+            guardianLink: null | string;
+        };
         /** @description One consent type. */
         ConsentChoiceDto: {
             type: string;
@@ -1603,6 +1940,15 @@ export interface components {
                 [key: string]: boolean;
             };
             guardian: null | components["schemas"]["GuardianDto"];
+        };
+        /** @description One consent decision, newest first. */
+        ConsentHistoryDto: {
+            type: string;
+            granted: boolean;
+            givenBy: string;
+            /** Format: date-time */
+            timestampUtc: string;
+            version: string;
         };
         /** @description Consent as it stands. */
         ConsentStateDto: {
@@ -1738,11 +2084,30 @@ export interface components {
             consentVersion: string;
             choices: components["schemas"]["ConsentChoiceDto"][];
         };
+        /** @description One answer; heart questions are marked. */
+        HealthAnswerDto: {
+            question: string;
+            answer: boolean;
+            cardiac: boolean;
+        };
         /** @description Health screen answers and earlier injuries from the body map. */
         HealthScreenDto: {
             answers: {
                 [key: string]: boolean;
             };
+            injuries: components["schemas"]["ReportedInjuryDto"][];
+        };
+        /** @description The latest health screen, for the medical team. */
+        HealthScreenViewDto: {
+            /** Format: int32 */
+            athleteId: number;
+            /** @description Available, NoScreen or NotConsented (then only the review state is given). */
+            availability: string;
+            /** Format: date-time */
+            completedUtc: null | string;
+            /** @description None, Needed or Cleared. */
+            medicalReview: string;
+            answers: components["schemas"]["HealthAnswerDto"][];
             injuries: components["schemas"]["ReportedInjuryDto"][];
         };
         HrvDayDto: {
@@ -1851,6 +2216,28 @@ export interface components {
             /** Format: double */
             maxSprintSpeedMs: null | number;
         };
+        /** @description The athlete app's home (brief §4.6): today's check-in, sessions to rate, and the week. Own data only. */
+        MeDto: {
+            /** Format: int32 */
+            athleteId: number;
+            firstName: string;
+            isMinor: boolean;
+            /**
+             * Format: date
+             * @description The demo's today.
+             */
+            today: string;
+            /** @description HRV &amp; wellness consent is active (the check-in is asked for only then). */
+            wellnessAllowed: boolean;
+            /** @description GPS &amp; performance consent is active (session ratings and load). */
+            performanceAllowed: boolean;
+            checkIn: null | components["schemas"]["CheckInDto"];
+            reminder: null | string;
+            /** @description Today's and yesterday's sessions, with any rating given. */
+            sessions: components["schemas"]["SessionToRateDto"][];
+            /** @description The last 7 days. */
+            week: components["schemas"]["MyWeekDto"];
+        };
         MedicalViewDto: {
             availability: string;
             injuries: components["schemas"]["InjuryDto"][];
@@ -1906,6 +2293,43 @@ export interface components {
             /** @description The card step is complete. */
             minted: boolean;
         };
+        /** @description One day of the athlete's week. */
+        MyDayDto: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: double
+             * @description Session load that day (null without performance consent).
+             */
+            loadAu: null | number;
+            /**
+             * Format: double
+             * @description Mean of the five answers (1–5), or null if no check-in.
+             */
+            wellnessMean: null | number;
+        };
+        /** @description The athlete's own week; never compared with anyone else. */
+        MyWeekDto: {
+            /** @description Each of the last 7 days. */
+            days: components["schemas"]["MyDayDto"][];
+            /**
+             * Format: double
+             * @description Load over the last 7 days (null without performance consent).
+             */
+            thisWeekAu: null | number;
+            /**
+             * Format: double
+             * @description Load over the 7 days before.
+             */
+            lastWeekAu: null | number;
+            /** Format: int32 */
+            sessions: number;
+            /**
+             * Format: int32
+             * @description Check-ins done in the last 7 days.
+             */
+            checkIns: number;
+        };
         /** @description Everything the athlete's onboarding needs. */
         OnboardingDto: {
             firstName: string;
@@ -1929,7 +2353,11 @@ export interface components {
             /** @description GPS &amp; performance consent is active, so a vest can be paired. */
             deviceAllowed: boolean;
             deviceSerial: null | string;
+            /** @description HRV &amp; wellness consent is active, so the morning check-in can be set up. */
+            wellnessAllowed: boolean;
             checkInReminder: null | string;
+            /** @description A heart "yes" is waiting for the doctor: maximal tests can only be scheduled. */
+            medicalReviewOpen: boolean;
             today: string;
         };
         /** @description "Apply suggestion": the swap, its numbers and the rule. */
@@ -2362,6 +2790,13 @@ export interface components {
             label: string;
             sees: string;
         };
+        /** @description Rate a session: how hard it felt on the CR-10 scale (brief §4.6). */
+        RpeDto: {
+            /** Format: int32 */
+            sessionId: number;
+            /** Format: int32 */
+            rpe: number;
+        };
         RtpCriterionDto: {
             metric: string;
             operator: string;
@@ -2375,6 +2810,21 @@ export interface components {
             sharedSignOffComplete: boolean;
             /** @description Staff-set criteria. Live values arrive with the RTP board (Phase 5). */
             criteria: components["schemas"]["RtpCriterionDto"][];
+        };
+        /** @description A session the athlete took part in. */
+        SessionToRateDto: {
+            /** Format: int32 */
+            sessionId: number;
+            /** Format: date */
+            date: string;
+            title: string;
+            /** Format: int32 */
+            durationMin: number;
+            /**
+             * Format: int32
+             * @description The athlete's rating (CR-10), or null if not rated yet.
+             */
+            rpe: null | number;
         };
         SquadOverviewDto: {
             /** Format: date */
@@ -2420,6 +2870,8 @@ export interface components {
             /** @description What's still to do, in plain words. */
             missing: null | string;
             complete: boolean;
+            /** @description "Needed" or "Cleared" after a heart "yes" on the health screen; for the medical team only (null otherwise). */
+            medicalReview: null | string;
         };
         WaterfallStepDto: {
             key: string;

@@ -27,6 +27,9 @@ public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : DbCo
     public DbSet<PlannedSession> PlannedSessions => Set<PlannedSession>();
     public DbSet<TrackingDataset> TrackingDatasets => Set<TrackingDataset>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<OnboardingInvite> OnboardingInvites => Set<OnboardingInvite>();
+    public DbSet<ConsentRequest> ConsentRequests => Set<ConsentRequest>();
+    public DbSet<HealthScreen> HealthScreens => Set<HealthScreen>();
     public DbSet<SeedRun> SeedRuns => Set<SeedRun>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
@@ -52,6 +55,9 @@ public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : DbCo
         builder.Properties<CriterionOperator>().HaveConversion<string>().HaveMaxLength(24);
         builder.Properties<TrackingSource>().HaveConversion<string>().HaveMaxLength(24);
         builder.Properties<WellnessScale>().HaveConversion<string>().HaveMaxLength(32);
+        builder.Properties<InviteKind>().HaveConversion<string>().HaveMaxLength(16);
+        builder.Properties<ReportedInjuryKind>().HaveConversion<string>().HaveMaxLength(16);
+        builder.Properties<BodySide>().HaveConversion<string>().HaveMaxLength(16);
         builder.Properties<string>().HaveMaxLength(256);
     }
 

@@ -1,0 +1,11 @@
+{
+  "name": "Redline",
+  "short_name": "Redline",
+  "description": "Athlete app: morning check-in, session ratings and your privacy choices (demo with fictional athletes).",
+  "start_url": "/me",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07090b",
+  "theme_color": "#07090b",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

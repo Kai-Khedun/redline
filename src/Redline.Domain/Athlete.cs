@@ -21,6 +21,8 @@ public class Athlete
     public DateOnly JoinedOn { get; set; }
     /// <summary>True for every generated athlete. Real people are never seeded.</summary>
     public bool IsSynthetic { get; set; }
+    /// <summary>Preferred time for the daily check-in reminder (onboarding step 7), if set.</summary>
+    public TimeOnly? CheckInReminder { get; set; }
 
     public string FullName => $"{FirstName} {LastName}";
 

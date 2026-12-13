@@ -30,6 +30,9 @@ namespace Redline.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<TimeOnly?>("CheckInReminder")
+                        .HasColumnType("time without time zone");
+
                     b.Property<DateOnly>("DateOfBirth")
                         .HasColumnType("date");
 
@@ -290,6 +293,46 @@ namespace Redline.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Redline.Domain.ConsentRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool?>("Approved")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("AthleteId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ConsentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("RequestedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ResolvedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AthleteId", "ConsentType", "ResolvedUtc");
+
+                    b.ToTable("ConsentRequests", t =>
+                        {
+                            t.HasCheckConstraint("CK_ConsentRequest_Resolved", "(\"ResolvedUtc\" IS NULL AND \"Approved\" IS NULL) OR (\"ResolvedUtc\" IS NOT NULL AND \"Approved\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Redline.Domain.Device", b =>
                 {
                     b.Property<int>("Id")
@@ -474,6 +517,59 @@ namespace Redline.Infrastructure.Migrations
                     b.ToTable("Guardians");
                 });
 
+            modelBuilder.Entity("Redline.Domain.HealthScreen", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AthleteId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CompletedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("MedicalClearedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("MedicalReviewNeeded")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AthleteId", "CompletedUtc");
+
+                    b.ToTable("HealthScreens");
+                });
+
+            modelBuilder.Entity("Redline.Domain.HealthScreenAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Answer")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("HealthScreenId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("QuestionKey")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HealthScreenId");
+
+                    b.ToTable("HealthScreenAnswers", (string)null);
+                });
+
             modelBuilder.Entity("Redline.Domain.HrvReading", b =>
                 {
                     b.Property<int>("Id")
@@ -563,6 +659,54 @@ namespace Redline.Infrastructure.Migrations
                     b.ToTable("Injuries");
                 });
 
+            modelBuilder.Entity("Redline.Domain.OnboardingInvite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AthleteId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("GuardianId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuardianId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("AthleteId", "Kind");
+
+                    b.ToTable("OnboardingInvites", t =>
+                        {
+                            t.HasCheckConstraint("CK_OnboardingInvite_Guardian", "(\"Kind\" = 'Guardian' AND \"GuardianId\" IS NOT NULL) OR (\"Kind\" = 'Athlete' AND \"GuardianId\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Redline.Domain.OnboardingProgress", b =>
                 {
                     b.Property<int>("AthleteId")
@@ -620,6 +764,45 @@ namespace Redline.Infrastructure.Migrations
                     b.HasIndex("SquadId", "Date");
 
                     b.ToTable("PlannedSessions");
+                });
+
+            modelBuilder.Entity("Redline.Domain.ReportedInjury", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BodyRegion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("HealthScreenId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HealthScreenId");
+
+                    b.ToTable("ReportedInjuries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReportedInjury_Year", "\"Year\" BETWEEN 1990 AND 2100");
+                        });
                 });
 
             modelBuilder.Entity("Redline.Domain.RtpCase", b =>
@@ -1022,6 +1205,17 @@ namespace Redline.Infrastructure.Migrations
                     b.Navigation("Guardian");
                 });
 
+            modelBuilder.Entity("Redline.Domain.ConsentRequest", b =>
+                {
+                    b.HasOne("Redline.Domain.Athlete", "Athlete")
+                        .WithMany()
+                        .HasForeignKey("AthleteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Athlete");
+                });
+
             modelBuilder.Entity("Redline.Domain.Device", b =>
                 {
                     b.HasOne("Redline.Domain.Athlete", "Athlete")
@@ -1073,6 +1267,26 @@ namespace Redline.Infrastructure.Migrations
                     b.Navigation("Athlete");
                 });
 
+            modelBuilder.Entity("Redline.Domain.HealthScreen", b =>
+                {
+                    b.HasOne("Redline.Domain.Athlete", "Athlete")
+                        .WithMany()
+                        .HasForeignKey("AthleteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Athlete");
+                });
+
+            modelBuilder.Entity("Redline.Domain.HealthScreenAnswer", b =>
+                {
+                    b.HasOne("Redline.Domain.HealthScreen", null)
+                        .WithMany("Answers")
+                        .HasForeignKey("HealthScreenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Redline.Domain.HrvReading", b =>
                 {
                     b.HasOne("Redline.Domain.Athlete", "Athlete")
@@ -1093,6 +1307,24 @@ namespace Redline.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Athlete");
+                });
+
+            modelBuilder.Entity("Redline.Domain.OnboardingInvite", b =>
+                {
+                    b.HasOne("Redline.Domain.Athlete", "Athlete")
+                        .WithMany()
+                        .HasForeignKey("AthleteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Redline.Domain.Guardian", "Guardian")
+                        .WithMany()
+                        .HasForeignKey("GuardianId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Athlete");
+
+                    b.Navigation("Guardian");
                 });
 
             modelBuilder.Entity("Redline.Domain.OnboardingProgress", b =>
@@ -1121,6 +1353,15 @@ namespace Redline.Infrastructure.Migrations
                     b.Navigation("Athlete");
 
                     b.Navigation("Squad");
+                });
+
+            modelBuilder.Entity("Redline.Domain.ReportedInjury", b =>
+                {
+                    b.HasOne("Redline.Domain.HealthScreen", null)
+                        .WithMany("PreviousInjuries")
+                        .HasForeignKey("HealthScreenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Redline.Domain.RtpCase", b =>
@@ -1222,6 +1463,13 @@ namespace Redline.Infrastructure.Migrations
             modelBuilder.Entity("Redline.Domain.Club", b =>
                 {
                     b.Navigation("Squads");
+                });
+
+            modelBuilder.Entity("Redline.Domain.HealthScreen", b =>
+                {
+                    b.Navigation("Answers");
+
+                    b.Navigation("PreviousInjuries");
                 });
 
             modelBuilder.Entity("Redline.Domain.Injury", b =>

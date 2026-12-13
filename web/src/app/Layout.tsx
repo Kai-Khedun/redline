@@ -10,7 +10,13 @@ const NAV = [
   { to: "/planner", label: "Planner", icon: "▦", ready: true },
   { to: "/rtp", label: "Return to play", icon: "↗", ready: false },
   { to: "/data-trust", label: "Data trust", icon: "✓", ready: false },
-  { to: "/setup", label: "Onboarding", icon: "+", ready: false },
+  { to: "/setup", label: "Onboarding", icon: "+", ready: true },
+];
+
+/** The athlete app's own pages (the staff pages are role-gated in the API anyway). */
+const ATHLETE_NAV = [
+  { to: "/me", label: "My day", icon: "◎", ready: true },
+  { to: "/me/privacy", label: "My privacy", icon: "◐", ready: true },
 ];
 
 function RoleSwitcher() {
@@ -22,7 +28,7 @@ function RoleSwitcher() {
   const change = (next: Role, id: number | null) => {
     setRole(next, id);
     queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "meta" });
-    navigate(next === "Athlete" && id ? `/players/${id}` : "/");
+    navigate(next === "Athlete" && id ? "/me" : "/");
   };
 
   return (
@@ -63,7 +69,7 @@ export function Layout() {
       <nav aria-label="Main" className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface/60 px-3 py-5 md:flex">
         <NavLink to="/" className="display mb-8 px-3 text-3xl font-bold uppercase tracking-wider text-volt">Redline</NavLink>
         <ul className="space-y-1">
-          {NAV.filter((n) => role !== "Athlete" || n.to === "/").map((n) => (
+          {(role === "Athlete" ? ATHLETE_NAV : NAV).map((n) => (
             <li key={n.to}>
               <NavLink
                 to={n.to}

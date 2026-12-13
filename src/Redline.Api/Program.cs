@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Redline.Api.Data;
 using Redline.Api.Demo;
 using Redline.Api.Endpoints;
+using Redline.Api.Onboarding;
 using Redline.Api.Planner;
 using Redline.Api.Pulse;
 using Redline.Infrastructure;
@@ -53,6 +54,8 @@ app.MapGet("/", () => Results.Ok(new { name = "Redline API", docs = "/scalar" })
 app.MapRedlineApi();
 app.MapPulseApi();
 app.MapPlannerApi();
+app.MapOnboardingApi();
+app.MapMeApi();
 
 app.Run();
 

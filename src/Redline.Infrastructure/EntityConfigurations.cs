@@ -231,3 +231,58 @@ internal sealed class SeedRunConfig : IEntityTypeConfiguration<SeedRun>
         e.Property(s => s.GeneratorVersion).HasMaxLength(32);
     }
 }
+
+internal sealed class OnboardingInviteConfig : IEntityTypeConfiguration<OnboardingInvite>
+{
+    public void Configure(EntityTypeBuilder<OnboardingInvite> e)
+    {
+        e.Property(i => i.TokenHash).HasMaxLength(64);
+        e.HasIndex(i => i.TokenHash).IsUnique();
+        e.HasIndex(i => new { i.AthleteId, i.Kind });
+        e.HasOne(i => i.Guardian).WithMany().OnDelete(DeleteBehavior.Restrict);
+        // A guardian link names the guardian; an athlete link doesn't.
+        e.ToTable(t => t.HasCheckConstraint(
+            "CK_OnboardingInvite_Guardian",
+            "(\"Kind\" = 'Guardian' AND \"GuardianId\" IS NOT NULL) OR (\"Kind\" = 'Athlete' AND \"GuardianId\" IS NULL)"));
+    }
+}
+
+internal sealed class ConsentRequestConfig : IEntityTypeConfiguration<ConsentRequest>
+{
+    public void Configure(EntityTypeBuilder<ConsentRequest> e)
+    {
+        e.Property(c => c.Version).HasMaxLength(16);
+        e.HasIndex(c => new { c.AthleteId, c.ConsentType, c.ResolvedUtc });
+        e.ToTable(t => t.HasCheckConstraint(
+            "CK_ConsentRequest_Resolved",
+            "(\"ResolvedUtc\" IS NULL AND \"Approved\" IS NULL) OR (\"ResolvedUtc\" IS NOT NULL AND \"Approved\" IS NOT NULL)"));
+    }
+}
+
+internal sealed class HealthScreenConfig : IEntityTypeConfiguration<HealthScreen>
+{
+    public void Configure(EntityTypeBuilder<HealthScreen> e)
+    {
+        e.HasIndex(h => new { h.AthleteId, h.CompletedUtc });
+        e.HasMany(h => h.Answers).WithOne().HasForeignKey(a => a.HealthScreenId).OnDelete(DeleteBehavior.Cascade);
+        e.HasMany(h => h.PreviousInjuries).WithOne().HasForeignKey(i => i.HealthScreenId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class HealthScreenAnswerConfig : IEntityTypeConfiguration<HealthScreenAnswer>
+{
+    public void Configure(EntityTypeBuilder<HealthScreenAnswer> e)
+    {
+        e.ToTable("HealthScreenAnswers");
+        e.Property(a => a.QuestionKey).HasMaxLength(48);
+    }
+}
+
+internal sealed class ReportedInjuryConfig : IEntityTypeConfiguration<ReportedInjury>
+{
+    public void Configure(EntityTypeBuilder<ReportedInjury> e)
+    {
+        e.Property(i => i.BodyRegion).HasMaxLength(32);
+        e.ToTable("ReportedInjuries", t => t.HasCheckConstraint("CK_ReportedInjury_Year", "\"Year\" BETWEEN 1990 AND 2100"));
+    }
+}
