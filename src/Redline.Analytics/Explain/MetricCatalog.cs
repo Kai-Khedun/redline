@@ -91,7 +91,7 @@ public static class MetricCatalog
 
     /// <summary>Peak speed as a share of maximal sprint speed.</summary>
     public static readonly MetricInfo MaxSpeedPctMss = new("max-speed-pct-mss", "Peak speed (% of max sprint speed)",
-        "Highest smoothed speed in the session ÷ the player's tested maximal sprint speed × 100.",
+        "Highest mean speed over 1 s of positions the camera actually saw (single-frame spikes and extrapolated positions can't count) ÷ the player's tested maximal sprint speed × 100.",
         "Gualtieri et al. 2023 (individualised zones, ≥ 90% MSS)",
         "Not reaching high % MSS in a session is normal; it only matters when exposure is planned, e.g. in return to play.");
 
@@ -107,8 +107,32 @@ public static class MetricCatalog
         "Monasterio et al. 2024, Biol Sport 41(1) (PMC10765440)",
         "Fast growth is a reason to talk about load around the growth spurt. It is not a diagnosis or a prediction.");
 
+    /// <summary>Live meters in The Pulse.</summary>
+    public static readonly MetricInfo LiveMeters = new("live-meters", "Live meters (The Pulse)",
+        "Computed from positions as the replay plays. Positions are smoothed (Savitzky–Golay, 0.7 s window) and speed is their derivative; distance = Σ speed × Δt. HSR (> 19.8 km/h for ≥ 0.5 s), sprint (> 25.2 km/h for ≥ 1 s) and accels/decels (beyond ±3 m/s² for ≥ 0.5 s) only count once an effort has lasted its minimum duration, so those meters can run up to 1 s behind the picture. At the end of the replay they equal the post-session summary. Peak = highest mean speed over 1 s the camera saw. '~' marks a player who is off camera right now, and 'est.' gives the share of each total that came from extrapolated positions.",
+        "Savitzky & Golay 1964, Anal Chem 36:1627; thresholds: Gualtieri et al. 2023, Allen et al. 2024, Harper et al. 2019",
+        "Broadcast tracking misses about 30% of playing time (replays and close-ups), so totals cover tracked time only and can't be compared with a full-match GPS figure. Accel/decel counts depend strongly on smoothing and aren't comparable with counts from a GPS unit. A meter is not a measure of effort or fitness on its own.");
+
+    /// <summary>Team shape overlay.</summary>
+    public static readonly MetricInfo TeamShape = new("team-shape", "Team shape (surface area)",
+        "Area (m²) of the smallest convex polygon around a team's outfield players (goalkeeper left out) in this frame.",
+        "Frencken et al. 2011, Eur J Sport Sci 11(4):215–223 (surface-area method, from 4-a-side small-sided games)",
+        "A smaller area is not 'better defending': it changes with the phase of play, where the ball is and what the opponent does.");
+
+    /// <summary>Nearest-opponent overlay.</summary>
+    public static readonly MetricInfo NearestOpponent = new("nearest-opponent", "Distance to nearest opponent",
+        "Straight-line distance (m) from the selected player to the closest opposing player in this frame.",
+        "A geometric measure on the tracking coordinates (no threshold applied)",
+        "It says nothing about the quality of pressure, body orientation or whether the opponent is goal-side.");
+
+    /// <summary>Heatmap overlay.</summary>
+    public static readonly MetricInfo Heatmap = new("heatmap", "Heatmap",
+        "Seconds of tracked time the selected player spent in each 5 × 5 m cell over the whole replay. Teams change ends at half-time, so second-half positions are rotated 180°: the map faces the way the team played the first half.",
+        "Descriptive: time per cell on a 105 × 68 m pitch",
+        "Only tracked time counts (cut-aways are missing) and it includes off-camera, extrapolated positions (the share is shown). Being in an area is not the same as being involved in play.");
+
     /// <summary>All entries.</summary>
     public static IReadOnlyList<MetricInfo> All { get; } =
         [SrpeLoad, AcwrEwma, AcwrUncoupled, WeekChange, Monotony, WellnessZ, HrvTrend, CmjChange, ReadinessStatus, ReadinessIndex,
-         HsrDistance, SprintDistance, AccelDecel, MaxSpeedPctMss, RtpCmjPct, GrowthVelocity];
+         HsrDistance, SprintDistance, AccelDecel, MaxSpeedPctMss, RtpCmjPct, GrowthVelocity, LiveMeters, TeamShape, NearestOpponent, Heatmap];
 }

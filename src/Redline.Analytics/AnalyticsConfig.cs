@@ -72,6 +72,8 @@ public sealed class AnalyticsConfig
             "speed thresholds must satisfy 0 < HSR < sprint < max plausible speed");
         Require(DecelThresholdMs2 < 0 && AccelThresholdMs2 > 0, "decel threshold must be negative and accel threshold positive");
         Require(HsrMinDwellS > 0 && SprintMinDwellS > 0 && AccelMinDurationS > 0, "minimum effort durations must be positive");
+        Require(SmoothingWindowS > 0 && SmoothingWindowS <= 2, "the smoothing window must be between 0 and 2 s");
+        Require(PeakSpeedWindowS > 0 && PeakSpeedWindowS <= 5, "the peak-speed window must be between 0 and 5 s");
         Require(RapidGrowthCmPerYear > 0 && GrowthMinIntervalDays >= 1, "growth thresholds must be positive");
 
         if (problems.Count > 0)
@@ -102,6 +104,10 @@ public sealed class AnalyticsConfig
     public double AccelMinDurationS => Get(ConfigKeys.GpsAccelMinDurationS);
     /// <summary>Speeds above this are tracking errors (m/s).</summary>
     public double MaxPlausibleSpeedMs => Get(ConfigKeys.GpsMaxPlausibleSpeedMs);
+    /// <summary>Savitzky–Golay smoothing window (s).</summary>
+    public double SmoothingWindowS => Get(ConfigKeys.GpsSmoothingWindowS);
+    /// <summary>Peak-speed window (s).</summary>
+    public double PeakSpeedWindowS => Get(ConfigKeys.GpsPeakSpeedWindowS);
 
     /// <summary>Acute EWMA window N (days).</summary>
     public int AcuteWindowDays => GetInt(ConfigKeys.LoadAcuteWindowDays);

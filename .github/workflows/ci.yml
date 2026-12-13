@@ -110,6 +110,9 @@ jobs:
           done
           curl -fsS -H "X-Demo-Role: Coach" http://localhost:8090/api/squad/overview | grep -q '"players"'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Demo-Role: Coach' http://localhost:8090/api/athletes/1/wellness)" = "403"
+          # The Pulse: the replay is registered, and the SignalR hub answers through nginx.
+          curl -fsS -H "X-Demo-Role: Coach" http://localhost:8090/api/pulse | grep -q '"sessionId"'
+          curl -fsS -X POST "http://localhost:8090/hubs/pulse/negotiate?negotiateVersion=1&role=Coach" | grep -q '"connectionToken"'
 
       - name: Seeded row counts
         run: |

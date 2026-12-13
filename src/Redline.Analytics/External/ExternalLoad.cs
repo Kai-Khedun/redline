@@ -1,10 +1,15 @@
 namespace Redline.Analytics.External;
 
-/// <summary>One tracking sample for one player. Null coordinates = not tracked (e.g. off camera).</summary>
+/// <summary>One tracking sample for one player. Null coordinates = not tracked.</summary>
 /// <param name="TimeS">Time since the start of the session (s).</param>
 /// <param name="XM">x position (m), or null.</param>
 /// <param name="YM">y position (m), or null.</param>
-public sealed record PositionSample(double TimeS, double? XM, double? YM);
+/// <param name="Estimated">
+/// True when the source estimated the position instead of seeing it (broadcast tracking extrapolates off-camera players).
+/// Estimated positions count towards distance (reported separately) but never towards peak speed: a speed only counts as
+/// camera-seen when every position in its smoothing window was seen and it isn't at the edge of a tracked stretch.
+/// </param>
+public sealed record PositionSample(double TimeS, double? XM, double? YM, bool Estimated = false);
 
 /// <summary>External load computed from positions.</summary>
 /// <param name="TotalDistanceM">Distance covered while tracked (m).</param>
@@ -14,13 +19,18 @@ public sealed record PositionSample(double TimeS, double? XM, double? YM);
 /// <param name="SprintEfforts">Sprint efforts (≥ 1 s above the sprint threshold).</param>
 /// <param name="Accels">High-intensity accelerations (≥ 0.5 s above +3 m/s²).</param>
 /// <param name="Decels">High-intensity decelerations (≥ 0.5 s below −3 m/s²).</param>
-/// <param name="MaxSpeedMs">Peak smoothed speed (m/s).</param>
+/// <param name="MaxSpeedMs">
+/// Peak speed (m/s): the highest mean of the smoothed speed over 1 s of positions the camera saw
+/// (<see cref="AnalyticsDefaults.PeakSpeedWindowS"/>). Null when there is no such second ("not seen by the camera").
+/// </param>
 /// <param name="MaxSpeedPctOfMss">Peak speed as % of the athlete's maximal sprint speed, if known.</param>
 /// <param name="DurationMin">Session duration (first to last sample).</param>
-/// <param name="MetresPerMinute">Total distance / duration.</param>
+/// <param name="MetresPerMinute">Total distance / tracked minutes (the time the distance was measured over).</param>
 /// <param name="RejectedSamples">Samples rejected as tracking errors (implied speed &gt; 12 m/s).</param>
 /// <param name="UntrackedSeconds">Time with no usable position (missing, rejected or too-short segments).</param>
 /// <param name="SampleRateHz">Sample rate used.</param>
+/// <param name="TrackedMinutes">Time inside usable segments (min): the time the distance was measured over.</param>
+/// <param name="EstimatedDistanceM">Part of the distance from intervals with an estimated (off-camera) end point (m).</param>
 public sealed record ExternalLoadResult(
     double TotalDistanceM,
     double HsrDistanceM,
@@ -29,13 +39,50 @@ public sealed record ExternalLoadResult(
     int SprintEfforts,
     int Accels,
     int Decels,
-    double MaxSpeedMs,
+    double? MaxSpeedMs,
     double? MaxSpeedPctOfMss,
     double DurationMin,
     double MetresPerMinute,
     int RejectedSamples,
     double UntrackedSeconds,
-    double SampleRateHz);
+    double SampleRateHz,
+    double TrackedMinutes,
+    double EstimatedDistanceM);
+
+/// <summary>
+/// Running totals at every input sample, for live meters during a replay (brief §4.3). Index i holds the totals that are
+/// known once sample i has been seen. An effort only counts once it has lasted its minimum duration, so the band
+/// distances (HSR, sprint) run up to <see cref="DecisionLagS"/> behind the picture. At the end of each tracked segment
+/// everything is settled, so the last values equal <see cref="ExternalLoad.FromPositions"/> exactly.
+/// </summary>
+/// <param name="SpeedMs">Smoothed speed at each sample (m/s), or null when the sample is not in a usable segment.</param>
+/// <param name="DistanceM">Running total distance (m).</param>
+/// <param name="HsrDistanceM">Running HSR-band distance (m), sprint excluded.</param>
+/// <param name="SprintDistanceM">Running sprint distance (m).</param>
+/// <param name="HsrEfforts">Running count of HSR efforts.</param>
+/// <param name="SprintEfforts">Running count of sprint efforts.</param>
+/// <param name="Accels">Running count of high-intensity accelerations.</param>
+/// <param name="Decels">Running count of high-intensity decelerations.</param>
+/// <param name="MaxSpeedMs">Running peak speed (m/s) as in <see cref="ExternalLoadResult.MaxSpeedMs"/>; null until the camera has seen a full window.</param>
+/// <param name="EstimatedDistanceM">Running distance from intervals with an estimated end point (m).</param>
+/// <param name="DecisionLagS">How far the band distances can trail the picture (s): the longest minimum dwell.</param>
+/// <param name="SpeedSeen">
+/// Whether each sample's speed rests only on camera-seen positions: every position in its smoothing window was seen,
+/// and it is not within half a window of a segment edge (where the smoothed speed is copied, not measured).
+/// </param>
+public sealed record ExternalLoadTimeline(
+    double?[] SpeedMs,
+    double[] DistanceM,
+    double[] HsrDistanceM,
+    double[] SprintDistanceM,
+    int[] HsrEfforts,
+    int[] SprintEfforts,
+    int[] Accels,
+    int[] Decels,
+    double?[] MaxSpeedMs,
+    double DecisionLagS,
+    double[] EstimatedDistanceM,
+    bool[] SpeedSeen);
 
 /// <summary>
 /// External load from x/y positions (research notes §5; brief §5.7). PlayerLoad is accelerometer-only (100 Hz IMU)
@@ -43,68 +90,59 @@ public sealed record ExternalLoadResult(
 /// </summary>
 public static class ExternalLoad
 {
-    /// <summary>Savitzky–Golay window: 7 samples (0.7 s at 10 Hz).</summary>
-    public const int WindowSamples = 7;
+    /// <summary>The Savitzky–Golay window can't be shorter than 3 samples (one each side of the centre).</summary>
+    private const int MinWindowSamples = 3;
 
     /// <summary>
-    /// First-derivative Savitzky–Golay weights for a 7-point quadratic fit: (−3, −2, −1, 0, 1, 2, 3) / 28 per sample.
-    /// Differentiating the fitted parabola instead of raw positions is what "smooth before differentiating" means.
-    /// </summary>
-    private static readonly double[] DerivativeWeights = [-3 / 28.0, -2 / 28.0, -1 / 28.0, 0, 1 / 28.0, 2 / 28.0, 3 / 28.0];
-
-    /// <summary>
-    /// 1. Reject tracking errors: a sample implying &gt; 12 m/s from the last good sample is dropped.
-    /// 2. Split into continuous segments (a gap or rejection ends a segment; segments shorter than 7 samples are ignored).
+    /// 1. Reject tracking errors: a sample implying &gt; 12 m/s from the last good sample is dropped. A single bad sample
+    ///    between two good ones is bridged by a straight line so one glitch doesn't cut a sprint in two; a bad sample
+    ///    followed by more bad ones is a real jump (e.g. an identity swap), so the segment ends and a new one starts.
+    /// 2. Split into continuous segments (a gap or a jump ends a segment; segments shorter than the window are ignored).
     /// 3. Velocity = Savitzky–Golay derivative of x and y; speed = √(vx² + vy²); acceleration = SG derivative of speed.
     /// 4. Distance = Σ speed × Δt. Efforts = runs above a threshold that last at least the minimum dwell.
     ///    HSR distance = distance in HSR efforts − distance in sprint efforts (so HSR + sprint = all distance above 19.8 km/h).
+    /// 5. Peak speed = the highest mean speed over 1 s of camera-seen speeds (see <see cref="ExternalLoadTimeline.SpeedSeen"/>).
+    ///    On real broadcast tracking, extrapolated off-camera runs, re-acquisition snaps and the last frames before a
+    ///    cut-away read 35–39 km/h; camera-seen seconds stay at 30–34.
     /// </summary>
     /// <param name="samples">One player's samples in time order, at a fixed rate.</param>
     /// <param name="sampleRateHz">Sample rate (10 Hz for SkillCorner, 25 Hz for Metrica).</param>
-    /// <param name="config">Speed, accel and dwell thresholds.</param>
+    /// <param name="config">Speed, accel, dwell and smoothing settings.</param>
     /// <param name="maxSprintSpeedMs">The athlete's maximal sprint speed, for % MSS (optional).</param>
     public static ExternalLoadResult FromPositions(IReadOnlyList<PositionSample> samples, double sampleRateHz, AnalyticsConfig config, double? maxSprintSpeedMs = null)
     {
-        if (sampleRateHz <= 0)
+        var analysis = Analyse(samples, sampleRateHz, config);
+        double dt = analysis.Dt;
+
+        double distance = 0, estimatedDistance = 0, hsrRunDistance = 0, sprintDistance = 0, trackedS = 0;
+        double? maxSpeed = null;
+        int hsrEfforts = 0, sprintEfforts = 0, accels = 0, decels = 0, usedSamples = 0;
+        foreach (var segment in analysis.Segments)
         {
-            throw new ArgumentOutOfRangeException(nameof(sampleRateHz), sampleRateHz, "Sample rate must be positive.");
-        }
-        double dt = 1.0 / sampleRateHz;
-        var (segments, rejected) = CleanSegments(samples, dt, config.MaxPlausibleSpeedMs);
-
-        double distance = 0, hsrRunDistance = 0, sprintDistance = 0, maxSpeed = 0;
-        int hsrEfforts = 0, sprintEfforts = 0, accels = 0, decels = 0;
-        int usedSamples = 0;
-
-        foreach (var segment in segments)
-        {
-            double[] speed = SpeedSeries(segment, dt);
-            double[] accel = Derivative(speed, dt);
-            usedSamples += segment.Count;
-
-            // Each sample except the last stands for the interval to the next sample.
-            int intervals = speed.Length - 1;
-            for (int i = 0; i < intervals; i++)
+            usedSamples += segment.Speed.Length;
+            trackedS += (segment.Speed.Length - 1) * dt;
+            for (int i = 0; i < segment.Speed.Length - 1; i++)
             {
-                distance += speed[i] * dt;
+                distance += segment.Speed[i] * dt; // each sample except the last stands for the interval to the next
+                if (segment.Estimated[i] || segment.Estimated[i + 1])
+                {
+                    estimatedDistance += segment.Speed[i] * dt;
+                }
             }
-            maxSpeed = Math.Max(maxSpeed, speed.Max());
-
-            var hsr = Efforts(speed, intervals, i => speed[i] > config.HsrThresholdMs, config.HsrMinDwellS, dt);
-            hsrEfforts += hsr.Count;
-            hsrRunDistance += hsr.Sum(run => RunDistance(speed, run, dt));
-
-            var sprint = Efforts(speed, intervals, i => speed[i] > config.SprintThresholdMs, config.SprintMinDwellS, dt);
-            sprintEfforts += sprint.Count;
-            sprintDistance += sprint.Sum(run => RunDistance(speed, run, dt));
-
-            accels += Efforts(accel, intervals, i => accel[i] > config.AccelThresholdMs2, config.AccelMinDurationS, dt).Count;
-            decels += Efforts(accel, intervals, i => accel[i] < config.DecelThresholdMs2, config.AccelMinDurationS, dt).Count;
+            foreach (double peak in segment.PeakSpeed.Where(v => !double.IsNaN(v)))
+            {
+                maxSpeed = Math.Max(maxSpeed ?? 0, peak);
+            }
+            hsrEfforts += segment.Hsr.Count;
+            hsrRunDistance += segment.Hsr.Sum(run => RunDistance(segment.Speed, run, dt));
+            sprintEfforts += segment.Sprint.Count;
+            sprintDistance += segment.Sprint.Sum(run => RunDistance(segment.Speed, run, dt));
+            accels += segment.Accels.Count;
+            decels += segment.Decels.Count;
         }
 
-        double durationS = samples.Count > 1 ? samples[^1].TimeS - samples[0].TimeS : 0;
-        double durationMin = durationS / 60;
-        double untrackedS = Math.Max(0, (samples.Count - usedSamples) * dt);
+        double durationMin = samples.Count > 1 ? (samples[^1].TimeS - samples[0].TimeS) / 60 : 0;
+        double trackedMin = trackedS / 60;
         return new ExternalLoadResult(
             TotalDistanceM: distance,
             HsrDistanceM: Math.Max(0, hsrRunDistance - sprintDistance),
@@ -114,80 +152,259 @@ public static class ExternalLoad
             Accels: accels,
             Decels: decels,
             MaxSpeedMs: maxSpeed,
-            MaxSpeedPctOfMss: maxSprintSpeedMs is > 0 ? maxSpeed / maxSprintSpeedMs.Value * 100 : null,
+            MaxSpeedPctOfMss: maxSpeed is { } peakMs && maxSprintSpeedMs is > 0 ? peakMs / maxSprintSpeedMs.Value * 100 : null,
             DurationMin: durationMin,
-            MetresPerMinute: durationMin > 0 ? distance / durationMin : 0,
-            RejectedSamples: rejected,
-            UntrackedSeconds: untrackedS,
-            SampleRateHz: sampleRateHz);
+            MetresPerMinute: trackedMin > 0 ? distance / trackedMin : 0,
+            RejectedSamples: analysis.Rejected,
+            UntrackedSeconds: Math.Max(0, (samples.Count - usedSamples) * dt),
+            SampleRateHz: sampleRateHz,
+            TrackedMinutes: trackedMin,
+            EstimatedDistanceM: estimatedDistance);
     }
 
-    /// <summary>Drops impossible jumps and splits the samples into continuous segments of at least 7 samples.</summary>
-    private static (List<List<PositionSample>> Segments, int Rejected) CleanSegments(IReadOnlyList<PositionSample> samples, double dt, double maxSpeedMs)
+    /// <summary>
+    /// The same analysis as <see cref="FromPositions"/>, as running totals per sample (see <see cref="ExternalLoadTimeline"/>).
+    /// Distance for the interval from sample i to i + 1 is added at sample i + 1. Its HSR/sprint share is added at sample
+    /// i + 1 + L, where L = the longest minimum dwell in samples, because only then is it known whether the run it belongs
+    /// to lasted long enough (or at the end of its segment, if sooner). An effort is counted at the sample where it reaches
+    /// its minimum dwell.
+    /// </summary>
+    public static ExternalLoadTimeline Timeline(IReadOnlyList<PositionSample> samples, double sampleRateHz, AnalyticsConfig config)
     {
-        var segments = new List<List<PositionSample>>();
-        var current = new List<PositionSample>();
+        var analysis = Analyse(samples, sampleRateHz, config);
+        double dt = analysis.Dt;
+        int n = samples.Count;
+        int lag = SamplesFor(Math.Max(config.HsrMinDwellS, config.SprintMinDwellS), dt);
+        int hsrNeed = SamplesFor(config.HsrMinDwellS, dt);
+        int sprintNeed = SamplesFor(config.SprintMinDwellS, dt);
+        int accelNeed = SamplesFor(config.AccelMinDurationS, dt);
+
+        var speed = new double?[n];
+        var seen = new bool[n];
+        double[] distance = new double[n], estimated = new double[n], hsr = new double[n], sprint = new double[n];
+        var maxSpeed = new double?[n];
+        int[] hsrEfforts = new int[n], sprintEfforts = new int[n], accels = new int[n], decels = new int[n];
+
+        foreach (var segment in analysis.Segments)
+        {
+            int last = segment.Speed.Length - 1;
+            bool[] inSprint = Covered(segment.Sprint, last);
+            bool[] inHsrRun = Covered(segment.Hsr, last);
+            for (int i = 0; i <= last; i++)
+            {
+                speed[segment.Index[i]] = segment.Speed[i];
+                seen[segment.Index[i]] = segment.Seen[i];
+            }
+            int window = segment.Speed.Length - segment.PeakSpeed.Length; // window length − 1
+            for (int w = 0; w < segment.PeakSpeed.Length; w++)
+            {
+                if (!double.IsNaN(segment.PeakSpeed[w]))
+                {
+                    int end = segment.Index[w + window]; // the window's last sample
+                    maxSpeed[end] = Math.Max(maxSpeed[end] ?? 0, segment.PeakSpeed[w]);
+                }
+            }
+            for (int i = 0; i < last; i++)
+            {
+                double metres = segment.Speed[i] * dt;
+                distance[segment.Index[i + 1]] += metres;
+                if (segment.Estimated[i] || segment.Estimated[i + 1])
+                {
+                    estimated[segment.Index[i + 1]] += metres;
+                }
+                int decided = segment.Index[Math.Min(i + 1 + lag, last)];
+                if (inSprint[i])
+                {
+                    sprint[decided] += metres;
+                }
+                else if (inHsrRun[i])
+                {
+                    hsr[decided] += metres;
+                }
+            }
+            foreach (var run in segment.Hsr) { hsrEfforts[segment.Index[run.Start + hsrNeed]]++; }
+            foreach (var run in segment.Sprint) { sprintEfforts[segment.Index[run.Start + sprintNeed]]++; }
+            foreach (var run in segment.Accels) { accels[segment.Index[run.Start + accelNeed]]++; }
+            foreach (var run in segment.Decels) { decels[segment.Index[run.Start + accelNeed]]++; }
+        }
+
+        // Turn the per-sample additions into running totals.
+        for (int i = 1; i < n; i++)
+        {
+            distance[i] += distance[i - 1];
+            estimated[i] += estimated[i - 1];
+            hsr[i] += hsr[i - 1];
+            sprint[i] += sprint[i - 1];
+            hsrEfforts[i] += hsrEfforts[i - 1];
+            sprintEfforts[i] += sprintEfforts[i - 1];
+            accels[i] += accels[i - 1];
+            decels[i] += decels[i - 1];
+            maxSpeed[i] = maxSpeed[i - 1] is { } before ? Math.Max(maxSpeed[i] ?? 0, before) : maxSpeed[i];
+        }
+        return new ExternalLoadTimeline(speed, distance, hsr, sprint, hsrEfforts, sprintEfforts, accels, decels, maxSpeed, lag * dt, estimated, seen);
+    }
+
+    /// <summary>
+    /// Window length in samples for a window in seconds: the largest odd number ≤ window × rate, and at least 3
+    /// (10 Hz × 0.7 s = 7 samples; 25 Hz × 0.7 s = 17.5 → 17).
+    /// </summary>
+    public static int WindowSamples(double windowS, double sampleRateHz)
+    {
+        int samples = (int)Math.Floor(windowS * sampleRateHz + 1e-9);
+        if (samples % 2 == 0)
+        {
+            samples--;
+        }
+        return Math.Max(MinWindowSamples, samples);
+    }
+
+    /// <summary>
+    /// First-derivative Savitzky–Golay weights for a quadratic fit over 2m + 1 samples: wₖ = k / Σⱼ j², for k = −m … m
+    /// (Savitzky &amp; Golay 1964). For 7 samples (m = 3) that is (−3, −2, −1, 0, 1, 2, 3) / 28. Differentiating the fitted
+    /// curve instead of raw positions is what "smooth before differentiating" means.
+    /// </summary>
+    public static double[] DerivativeWeights(int windowSamples)
+    {
+        int half = windowSamples / 2;
+        double sumOfSquares = 0;
+        for (int j = -half; j <= half; j++)
+        {
+            sumOfSquares += j * j;
+        }
+        return [.. Enumerable.Range(-half, windowSamples).Select(k => k / sumOfSquares)];
+    }
+
+    /// <summary>One continuous tracked segment, analysed.</summary>
+    /// <param name="Index">Input sample index of each segment sample.</param>
+    /// <param name="Speed">Smoothed speed at each sample (m/s).</param>
+    /// <param name="Estimated">Whether each sample's position was estimated (off camera, or a bridged glitch).</param>
+    /// <param name="Seen">Whether each sample's speed rests only on camera-seen positions (see <see cref="ExternalLoadTimeline.SpeedSeen"/>).</param>
+    /// <param name="PeakSpeed">Mean speed of each peak-speed window; entry w ends at sample w + window − 1. NaN unless every speed in it is seen.</param>
+    /// <param name="Hsr">HSR effort runs (intervals).</param>
+    /// <param name="Sprint">Sprint effort runs.</param>
+    /// <param name="Accels">High-intensity acceleration runs.</param>
+    /// <param name="Decels">High-intensity deceleration runs.</param>
+    private sealed record Segment(int[] Index, double[] Speed, bool[] Estimated, bool[] Seen, double[] PeakSpeed, List<(int Start, int Length)> Hsr, List<(int Start, int Length)> Sprint,
+        List<(int Start, int Length)> Accels, List<(int Start, int Length)> Decels);
+
+    private sealed record Analysis(List<Segment> Segments, int Rejected, double Dt);
+
+    /// <summary>Steps 1–4 of <see cref="FromPositions"/> for each continuous segment.</summary>
+    private static Analysis Analyse(IReadOnlyList<PositionSample> samples, double sampleRateHz, AnalyticsConfig config)
+    {
+        if (sampleRateHz <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(sampleRateHz), sampleRateHz, "Sample rate must be positive.");
+        }
+        double dt = 1.0 / sampleRateHz;
+        int window = WindowSamples(config.SmoothingWindowS, sampleRateHz);
+        double[] weights = DerivativeWeights(window);
+        var (segments, rejected) = CleanSegments(samples, dt, config.MaxPlausibleSpeedMs, window);
+
+        var result = new List<Segment>();
+        foreach (var points in segments)
+        {
+            double[] vx = Derivative([.. points.Select(p => p.X)], dt, weights);
+            double[] vy = Derivative([.. points.Select(p => p.Y)], dt, weights);
+            double[] speed = [.. vx.Zip(vy, (x, y) => Math.Sqrt(x * x + y * y))];
+            double[] accel = Derivative(speed, dt, weights);
+            int intervals = speed.Length - 1;
+            bool[] estimated = [.. points.Select(p => p.Estimated)];
+            bool[] seen = SeenSpeeds(estimated, window / 2);
+            result.Add(new Segment(
+                [.. points.Select(p => p.Index)],
+                speed,
+                estimated,
+                seen,
+                SeenMeans(speed, seen, Math.Max(1, (int)Math.Round(config.PeakSpeedWindowS * sampleRateHz))),
+                Efforts(speed, intervals, i => speed[i] > config.HsrThresholdMs, config.HsrMinDwellS, dt),
+                Efforts(speed, intervals, i => speed[i] > config.SprintThresholdMs, config.SprintMinDwellS, dt),
+                Efforts(accel, intervals, i => accel[i] > config.AccelThresholdMs2, config.AccelMinDurationS, dt),
+                Efforts(accel, intervals, i => accel[i] < config.DecelThresholdMs2, config.AccelMinDurationS, dt)));
+        }
+        return new Analysis(result, rejected, dt);
+    }
+
+    private readonly record struct Point(int Index, double X, double Y, bool Estimated);
+
+    /// <summary>Step 1–2: drop or bridge impossible jumps and split the samples into continuous segments.</summary>
+    private static (List<List<Point>> Segments, int Rejected) CleanSegments(IReadOnlyList<PositionSample> samples, double dt, double maxSpeedMs, int minSamples)
+    {
+        var segments = new List<List<Point>>();
+        var current = new List<Point>();
         int rejected = 0;
-        PositionSample? lastGood = null;
 
         void Close()
         {
-            if (current.Count >= WindowSamples)
+            if (current.Count >= minSamples)
             {
                 segments.Add(current);
             }
             current = [];
         }
 
-        foreach (var sample in samples)
+        bool Plausible(Point from, int index) =>
+            samples[index].XM is { } x && samples[index].YM is { } y
+            && samples[index].TimeS > samples[from.Index].TimeS
+            && Math.Sqrt(Math.Pow(x - from.X, 2) + Math.Pow(y - from.Y, 2)) / (samples[index].TimeS - samples[from.Index].TimeS) <= maxSpeedMs;
+
+        for (int i = 0; i < samples.Count; i++)
         {
-            if (sample.XM is null || sample.YM is null)
+            var sample = samples[i];
+            if (sample.XM is not { } x || sample.YM is not { } y)
             {
                 Close();
-                lastGood = null;
                 continue;
             }
-            if (lastGood is not null)
+            var point = new Point(i, x, y, sample.Estimated);
+            if (current.Count == 0)
             {
-                double elapsed = sample.TimeS - lastGood.TimeS;
-                double step = Math.Sqrt(Math.Pow(sample.XM.Value - lastGood.XM!.Value, 2) + Math.Pow(sample.YM.Value - lastGood.YM!.Value, 2));
-                if (elapsed > 0 && step / elapsed > maxSpeedMs)
-                {
-                    rejected++;
-                    Close(); // the gap left by the rejected sample ends the segment
-                    continue;
-                }
-                if (elapsed > 1.5 * dt)
-                {
-                    Close();
-                }
+                current.Add(point);
+                continue;
             }
-            current.Add(sample);
-            lastGood = sample;
+            var lastGood = current[^1];
+            if (sample.TimeS - samples[lastGood.Index].TimeS > 1.5 * dt)
+            {
+                Close(); // a time gap ends the segment
+                current.Add(point);
+                continue;
+            }
+            if (Plausible(lastGood, i))
+            {
+                current.Add(point);
+                continue;
+            }
+            rejected++;
+            bool nextIsBackOnTrack = i + 1 < samples.Count
+                && samples[i + 1].TimeS - samples[lastGood.Index].TimeS <= 2.5 * dt
+                && Plausible(lastGood, i + 1);
+            if (nextIsBackOnTrack)
+            {
+                // One glitch: replace it with the straight line between its neighbours and keep the segment going.
+                var next = samples[i + 1];
+                double share = (sample.TimeS - samples[lastGood.Index].TimeS) / (next.TimeS - samples[lastGood.Index].TimeS);
+                current.Add(new Point(i, lastGood.X + share * (next.XM!.Value - lastGood.X), lastGood.Y + share * (next.YM!.Value - lastGood.Y), Estimated: true));
+            }
+            else
+            {
+                Close(); // a real jump: the old track ends here and the next good sample starts a new one
+            }
         }
         Close();
         return (segments, rejected);
     }
 
-    /// <summary>Speed (m/s) at each sample from the SG derivative of x and y.</summary>
-    private static double[] SpeedSeries(List<PositionSample> segment, double dt)
+    /// <summary>Savitzky–Golay first derivative; the samples within half a window of each edge copy the nearest full-window value.</summary>
+    private static double[] Derivative(double[] values, double dt, double[] weights)
     {
-        double[] vx = Derivative([.. segment.Select(s => s.XM!.Value)], dt);
-        double[] vy = Derivative([.. segment.Select(s => s.YM!.Value)], dt);
-        return [.. vx.Zip(vy, (x, y) => Math.Sqrt(x * x + y * y))];
-    }
-
-    /// <summary>7-point Savitzky–Golay first derivative; the 3 samples at each edge copy the nearest full-window value.</summary>
-    private static double[] Derivative(double[] values, double dt)
-    {
-        int half = WindowSamples / 2;
+        int half = weights.Length / 2;
         var result = new double[values.Length];
         for (int i = half; i < values.Length - half; i++)
         {
             double sum = 0;
             for (int k = -half; k <= half; k++)
             {
-                sum += DerivativeWeights[k + half] * values[i + k];
+                sum += weights[k + half] * values[i + k];
             }
             result[i] = sum / dt;
         }
@@ -222,6 +439,66 @@ public static class ExternalLoad
             }
         }
         return runs;
+    }
+
+    /// <summary>
+    /// A speed is camera-seen when every position in its smoothing window (±<paramref name="half"/> samples) was seen and
+    /// it is at least half a window from the segment's edges, where the Savitzky–Golay speed is copied, not measured.
+    /// </summary>
+    private static bool[] SeenSpeeds(bool[] estimated, int half)
+    {
+        var seen = new bool[estimated.Length];
+        for (int i = half; i < estimated.Length - half; i++)
+        {
+            seen[i] = true;
+            for (int k = i - half; k <= i + half && seen[i]; k++)
+            {
+                seen[i] = !estimated[k];
+            }
+        }
+        return seen;
+    }
+
+    /// <summary>
+    /// Mean of every run of <paramref name="window"/> consecutive values (none if the series is shorter); NaN for a run
+    /// that contains a speed the camera didn't fully see, so only what the camera saw can set a peak.
+    /// </summary>
+    private static double[] SeenMeans(double[] values, bool[] seenSpeed, int window)
+    {
+        if (values.Length < window)
+        {
+            return [];
+        }
+        var means = new double[values.Length - window + 1];
+        for (int w = 0; w < means.Length; w++)
+        {
+            double sum = 0;
+            bool seen = true;
+            for (int k = w; k < w + window && seen; k++)
+            {
+                sum += values[k];
+                seen = seenSpeed[k];
+            }
+            means[w] = seen ? sum / window : double.NaN;
+        }
+        return means;
+    }
+
+    /// <summary>Intervals needed to last <paramref name="seconds"/>: ⌈seconds / Δt⌉.</summary>
+    private static int SamplesFor(double seconds, double dt) => (int)Math.Ceiling(seconds / dt - 1e-9);
+
+    /// <summary>For each interval, whether it lies inside one of the runs.</summary>
+    private static bool[] Covered(List<(int Start, int Length)> runs, int intervals)
+    {
+        var covered = new bool[intervals];
+        foreach (var (start, length) in runs)
+        {
+            for (int i = start; i < start + length; i++)
+            {
+                covered[i] = true;
+            }
+        }
+        return covered;
     }
 
     private static double RunDistance(double[] speed, (int Start, int Length) run, double dt)

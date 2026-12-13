@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Redline.Api.Data;
 using Redline.Api.Demo;
 using Redline.Api.Endpoints;
+using Redline.Api.Pulse;
 using Redline.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -16,6 +17,11 @@ string connectionString = builder.Configuration.GetConnectionString(DependencyIn
 
 builder.Services.AddRedlineInfrastructure(connectionString);
 builder.Services.AddSingleton<SquadDataCache>();
+builder.Services.AddSingleton<ReplayLibrary>();
+builder.Services.AddSingleton<PulseSessions>();
+builder.Services.AddHostedService<PulseTicker>();
+builder.Services.AddHostedService<ReplayWarmup>();
+builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
 {
@@ -44,6 +50,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => true });
 app.MapGet("/", () => Results.Ok(new { name = "Redline API", docs = "/scalar" })).ExcludeFromDescription();
 app.MapRedlineApi();
+app.MapPulseApi();
 
 app.Run();
 

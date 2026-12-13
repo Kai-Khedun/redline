@@ -51,15 +51,24 @@ public sealed record DemoUser(DemoRole Role, int? AthleteId)
     /// </summary>
     public bool CanReadMedicalNotes(int athleteId) => Role == DemoRole.Physio || (Role == DemoRole.Athlete && AthleteId == athleteId);
 
-    /// <summary>Parses the demo headers. Missing or unknown values are an error, never a silent default.</summary>
-    public static bool TryParse(HttpRequest request, out DemoUser? user, out string? error)
+    /// <summary>Reads the demo role from the X-Demo-Role / X-Demo-Athlete-Id headers.</summary>
+    public static bool TryParse(HttpRequest request, out DemoUser? user, out string? error) =>
+        TryParse(request.Headers[RoleHeader].FirstOrDefault(), request.Headers[AthleteHeader].FirstOrDefault(), RoleHeader, AthleteHeader, out user, out error);
+
+    /// <summary>
+    /// Reads the demo role from the query string (<c>?role=Coach</c>, plus <c>&amp;athleteId=13</c> for an athlete). Used by
+    /// the Pulse hub, because browsers can't send custom headers on a WebSocket. Phase 6 replaces both with a JWT.
+    /// </summary>
+    public static bool TryParseQuery(HttpRequest request, out DemoUser? user, out string? error) =>
+        TryParse(request.Query["role"].FirstOrDefault(), request.Query["athleteId"].FirstOrDefault(), "role", "athleteId", out user, out error);
+
+    private static bool TryParse(string? roleText, string? athleteText, string roleName, string athleteName, out DemoUser? user, out string? error)
     {
         user = null;
         error = null;
-        string? roleText = request.Headers[RoleHeader].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(roleText))
         {
-            error = $"The {RoleHeader} header is required (HeadOfPerformance, Coach, Physio or Athlete).";
+            error = $"The {roleName} value is required (HeadOfPerformance, Coach, Physio or Athlete).";
             return false;
         }
         // Enum.TryParse also accepts numbers ("0" = HeadOfPerformance): only role names are allowed.
@@ -71,9 +80,9 @@ public sealed record DemoUser(DemoRole Role, int? AthleteId)
         int? athleteId = null;
         if (role == DemoRole.Athlete)
         {
-            if (!int.TryParse(request.Headers[AthleteHeader].FirstOrDefault(), out int id) || id <= 0)
+            if (!int.TryParse(athleteText, out int id) || id <= 0)
             {
-                error = $"The Athlete role needs the {AthleteHeader} header.";
+                error = $"The Athlete role needs the {athleteName} value.";
                 return false;
             }
             athleteId = id;

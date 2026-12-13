@@ -13,6 +13,9 @@ RUN dotnet publish src/Redline.Api/Redline.Api.csproj -c Release -o /app --no-re
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app .
+# Normalised open tracking data for The Pulse (registered by the seeder, streamed by the API).
+COPY data/tracking/ /data/tracking/
+ENV Tracking__Directory=/data/tracking
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Redline.Api.dll"]

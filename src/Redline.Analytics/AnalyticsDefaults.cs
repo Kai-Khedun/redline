@@ -39,6 +39,20 @@ public static class AnalyticsDefaults
     /// <summary>Speeds above 12 m/s (43.2 km/h) are physically impossible for footballers and are treated as tracking errors (brief §5.7).</summary>
     public const double MaxPlausibleSpeedMs = 12.0;
 
+    /// <summary>
+    /// Savitzky–Golay smoothing window for positions, in seconds (Savitzky &amp; Golay 1964, Anal Chem 36:1627). Defined in
+    /// seconds so 10 Hz and 25 Hz data get the same smoothing: 0.7 s = 7 samples at 10 Hz, 17 at 25 Hz. The 0.7 s length
+    /// is our choice (no consensus value in the literature); it is long enough to stop frame-to-frame jitter reading as speed.
+    /// </summary>
+    public const double SmoothingWindowS = 0.7;
+
+    /// <summary>
+    /// Peak speed = the highest mean speed over 1 s of positions the camera actually saw. 1 s is about how long a flying
+    /// 10 m split takes at top speed (the basis of a tested maximal sprint speed), so % MSS compares like with like. Our
+    /// choice: on broadcast tracking, single frames during camera moves and extrapolated (off-camera) runs read 36–39 km/h.
+    /// </summary>
+    public const double PeakSpeedWindowS = 1.0;
+
     // ---------------------------------------------------------------- Internal load / ACWR (notes §1–2)
 
     /// <summary>Acute EWMA window N = 7 days, so λa = 2/(N+1) = 0.25 (Williams et al. 2017).</summary>
@@ -186,6 +200,8 @@ public static class AnalyticsDefaults
         new(ConfigKeys.GpsDecelThresholdMs2, DecelThresholdMs2, "High-intensity deceleration threshold (m/s²)"),
         new(ConfigKeys.GpsAccelMinDurationS, AccelMinDurationS, "Minimum accel/decel duration (s)"),
         new(ConfigKeys.GpsMaxPlausibleSpeedMs, MaxPlausibleSpeedMs, "Speeds above this are tracking errors (m/s)"),
+        new(ConfigKeys.GpsSmoothingWindowS, SmoothingWindowS, "Savitzky–Golay smoothing window for positions (s)"),
+        new(ConfigKeys.GpsPeakSpeedWindowS, PeakSpeedWindowS, "Peak speed: best mean over this window of camera-seen positions (s)"),
         new(ConfigKeys.LoadAcuteWindowDays, AcuteWindowDays, "Acute EWMA window N (days)"),
         new(ConfigKeys.LoadChronicWindowDays, ChronicWindowDays, "Chronic EWMA window N (days)"),
         new(ConfigKeys.LoadMinChronicHistoryDays, MinChronicHistoryDays, "History needed before chronic load / ACWR are shown (days)"),
@@ -254,6 +270,10 @@ public static class ConfigKeys
     public const string GpsAccelMinDurationS = "Gps.AccelMinDurationS";
     /// <summary>Key for <see cref="AnalyticsDefaults.MaxPlausibleSpeedMs"/>.</summary>
     public const string GpsMaxPlausibleSpeedMs = "Gps.MaxPlausibleSpeedMs";
+    /// <summary>Key for <see cref="AnalyticsDefaults.SmoothingWindowS"/>.</summary>
+    public const string GpsSmoothingWindowS = "Gps.SmoothingWindowS";
+    /// <summary>Key for <see cref="AnalyticsDefaults.PeakSpeedWindowS"/>.</summary>
+    public const string GpsPeakSpeedWindowS = "Gps.PeakSpeedWindowS";
     /// <summary>Key for <see cref="AnalyticsDefaults.AcuteWindowDays"/>.</summary>
     public const string LoadAcuteWindowDays = "Load.AcuteWindowDays";
     /// <summary>Key for <see cref="AnalyticsDefaults.ChronicWindowDays"/>.</summary>

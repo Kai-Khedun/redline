@@ -1,0 +1,262 @@
+import { useReducedMotion } from "motion/react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Navigate, useParams } from "react-router";
+import { usePulseHeatmap, usePulseManifest, usePulseReplays, usePulseSummary } from "../../api/hooks";
+import type { PulseManifest } from "../../api/types";
+import { useSession } from "../../state/session";
+import { InfoChip } from "../../ui/InfoDrawer";
+import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
+import { fmt } from "../../ui/format";
+import { KMH_PER_MS, TEAM_COLOUR, nearest, teamShape } from "./geometry";
+import { MetersPanel } from "./MetersPanel";
+import { Pitch2D, type Overlays } from "./Pitch2D";
+import { Scrubber } from "./Scrubber";
+import { PulseController, usePulseStream } from "./usePulseStream";
+import type { PulseMeter } from "./types";
+
+// three.js is large: the 3D pitch loads only when it is shown.
+const Pitch3D = lazy(() => import("./Pitch3D"));
+
+/** How long the "cut-away skipped" notice stays up. */
+const NOTICE_MS = 2500;
+
+/** How often the side panel's read-outs (team shape, nearest opponent) refresh. */
+const READOUT_MS = 250;
+
+function hasWebGl(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return !!(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** /pulse: open the first replay. */
+export function PulseLanding() {
+  const replays = usePulseReplays();
+  if (replays.isPending) return <Loading label="Loading replays" />;
+  if (replays.isError) return <QueryError error={replays.error} />;
+  const first = replays.data[0];
+  if (!first) {
+    return (
+      <EmptyState title="No replays imported yet">
+        Import open tracking data with <code className="num">Redline.Seeder import-tracking</code> (see data/tracking/README.md).
+      </EmptyState>
+    );
+  }
+  return <Navigate to={`/pulse/${first.sessionId}`} replace />;
+}
+
+/** /pulse/:sessionId: The Pulse, a live replay of open tracking data (brief §4.3). */
+export default function PulsePage() {
+  const { sessionId } = useParams();
+  const { role } = useSession();
+  const id = Number(sessionId);
+  const manifest = usePulseManifest(id);
+  if (manifest.isPending) return <Loading label="Preparing the replay" />;
+  if (manifest.isError) return <QueryError error={manifest.error} />;
+  // A new role or replay gets a fresh connection and playback.
+  return <PulseView key={`${id}-${role}`} manifest={manifest.data} />;
+}
+
+interface Readout {
+  homeAreaM2: number | null;
+  awayAreaM2: number | null;
+  nearestM: number | null;
+  nearestName: string | null;
+}
+
+/** Team shape areas and the selected player's nearest opponent, a few times a second (works for both views). */
+function useReadout(controller: PulseController, manifest: PulseManifest, selectedId: number | null): Readout {
+  const [readout, setReadout] = useState<Readout>({ homeAreaM2: null, awayAreaM2: null, nearestM: null, nearestName: null });
+  useEffect(() => {
+    const players = new Map(manifest.players.map((p) => [p.objectId, p]));
+    const timer = window.setInterval(() => {
+      const state = controller.buffer.sample(controller.frameIndex(performance.now()));
+      if (!state) return;
+      const on = [...state.players.entries()].map(([id, p]) => ({ id, x: p.x, y: p.y, info: players.get(id) }));
+      const area = (team: string) => teamShape(on.filter((p) => p.info?.team === team && p.info.role !== "GK").map((p) => [p.x, p.y] as [number, number]))?.areaM2 ?? null;
+      const me = on.find((p) => p.id === selectedId);
+      const near = me ? nearest(me, on.filter((p) => p.info && p.info.team !== me.info?.team)) : null;
+      setReadout({ homeAreaM2: area("Home"), awayAreaM2: area("Away"), nearestM: near?.distanceM ?? null, nearestName: near?.item.info?.displayName ?? null });
+    }, READOUT_MS);
+    return () => window.clearInterval(timer);
+  }, [controller, manifest, selectedId]);
+  return readout;
+}
+
+/** Largest difference between the live meters at the end and the backend's post-session summary (brief §4.3 AC). */
+function largestDifferencePct(meters: PulseMeter[], summary: { objectId: number; distanceM: number }[]): number | null {
+  let worst: number | null = null;
+  for (const total of summary) {
+    const live = meters.find((m) => m.objectId === total.objectId);
+    if (!live || total.distanceM <= 0) continue;
+    const pct = (Math.abs(live.distanceM - total.distanceM) / total.distanceM) * 100;
+    worst = Math.max(worst ?? 0, pct);
+  }
+  return worst;
+}
+
+function PulseView({ manifest }: { manifest: PulseManifest }) {
+  const [controller] = useState(() => new PulseController(manifest.frameRateHz));
+  const stream = usePulseStream(manifest.sessionId, controller);
+  const reducedMotion = useReducedMotion() ?? false;
+  const [view, setView] = useState<"3d" | "2d">(() => (hasWebGl() ? "3d" : "2d"));
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [follow, setFollow] = useState(true);
+  const [overlays, setOverlays] = useState<Overlays>({ shape: true, heatmap: false, nearest: true });
+  const readout = useReadout(controller, manifest, selectedId);
+  const heatmap = usePulseHeatmap(manifest.sessionId, overlays.heatmap ? selectedId : null);
+  const summary = usePulseSummary(manifest.sessionId, stream.hud.ended);
+  const { cutaway, dismissCutaway } = stream;
+
+  useEffect(() => {
+    if (!cutaway) return;
+    const timer = window.setTimeout(dismissCutaway, NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [cutaway, dismissCutaway]);
+
+  const selected = manifest.players.find((p) => p.objectId === selectedId) ?? null;
+  const selectedMeter = stream.meters.find((m) => m.objectId === selectedId) ?? null;
+  const detectedPct = useMemo(() => {
+    const weight = (p: PulseManifest["players"][number]) => p.lastIndex - p.firstIndex + 1;
+    const total = manifest.players.reduce((sum, p) => sum + weight(p), 0);
+    return total ? (manifest.players.reduce((sum, p) => sum + weight(p) * p.detectedShare, 0) / total) * 100 : 0;
+  }, [manifest]);
+  const t = manifest.thresholds;
+  const toggle = (key: keyof Overlays) => setOverlays((o) => ({ ...o, [key]: !o[key] }));
+  const select = (objectId: number) => setSelectedId((current) => (current === objectId ? null : objectId));
+  const difference = summary.data && stream.hud.ended ? largestDifferencePct(stream.meters, summary.data.players) : null;
+
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="display text-4xl uppercase">The Pulse</h1>
+          <p className="text-sm text-muted">
+            <span style={{ color: TEAM_COLOUR.Home }}>●</span> {manifest.homeTeam}
+            <span className="mx-2">vs</span>
+            <span style={{ color: TEAM_COLOUR.Away }}>●</span> {manifest.awayTeam}
+          </p>
+        </div>
+        <p className="rounded-md border border-tracking/40 px-2 py-1 text-xs text-tracking">{manifest.label}</p>
+      </header>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_27rem]">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex gap-1" role="group" aria-label="View">
+              {(["3d", "2d"] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                  className={`rounded-md border px-2 py-1 uppercase ${view === v ? "border-volt text-text" : "border-line text-muted hover:text-text"}`}>
+                  {v === "3d" ? "3D pitch" : "2D tactical"}
+                </button>
+              ))}
+            </div>
+            {view === "3d" ? (
+              <label className="flex items-center gap-1 text-muted">
+                <input type="checkbox" checked={follow} onChange={() => setFollow((f) => !f)} className="accent-volt" />
+                Follow-cam on the selected player
+              </label>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3 text-muted">
+                <label className="flex items-center gap-1"><input type="checkbox" checked={overlays.shape} onChange={() => toggle("shape")} className="accent-volt" />Team shape</label>
+                <InfoChip metricKey="team-shape" />
+                <label className="flex items-center gap-1"><input type="checkbox" checked={overlays.heatmap} onChange={() => toggle("heatmap")} className="accent-volt" />Heatmap</label>
+                <InfoChip metricKey="heatmap" />
+                <label className="flex items-center gap-1"><input type="checkbox" checked={overlays.nearest} onChange={() => toggle("nearest")} className="accent-volt" />Nearest opponent</label>
+                <InfoChip metricKey="nearest-opponent" />
+              </div>
+            )}
+          </div>
+
+          <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-bg">
+            {view === "3d" ? (
+              <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
+                <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} />
+              </Suspense>
+            ) : (
+              <Pitch2D manifest={manifest} controller={controller} selectedId={selectedId} onSelect={select}
+                overlays={overlays} heatmap={overlays.heatmap ? heatmap.data : undefined} reducedMotion={reducedMotion} />
+            )}
+            {stream.status !== "ready" && (
+              <div className="absolute inset-0 flex items-center justify-center bg-bg/70">
+                {stream.status === "connecting" ? <Loading label="Connecting to the replay" /> : (
+                  <p className="text-sm text-flag">Lost the connection to the replay server. Reload the page to try again.</p>
+                )}
+              </div>
+            )}
+            {stream.cutaway && (
+              <p role="status" className="absolute left-1/2 top-3 -translate-x-1/2 rounded-md border border-line bg-raised/90 px-3 py-1.5 text-xs text-muted">
+                Broadcast cut-away: {fmt(stream.cutaway.seconds)} s without tracking skipped
+              </p>
+            )}
+            {view === "2d" && overlays.heatmap && selectedId === null && (
+              <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">Select a player to see their heatmap.</p>
+            )}
+            {view === "2d" && overlays.heatmap && heatmap.data && heatmap.data.trackedSeconds > 0 && (
+              <p className="absolute right-3 top-3 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">
+                Heatmap: whole replay, second half rotated to face the same way · {fmt((1 - heatmap.data.detectedSeconds / heatmap.data.trackedSeconds) * 100)}% off-camera positions
+              </p>
+            )}
+            <p className="pointer-events-none absolute bottom-2 left-3 text-[11px] text-muted">
+              Trail colour = speed: <span className="text-caution">&gt; {fmt(t.hsrThresholdMs * KMH_PER_MS, 1)} km/h</span> · <span className="text-volt">&gt; {fmt(t.sprintThresholdMs * KMH_PER_MS, 1)} km/h</span> · ⚡ = sprint held {fmt(t.sprintMinDwellS, 1)} s on camera · faded = off camera
+            </p>
+          </div>
+
+          <Panel>
+            <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
+              onEvent={(objectId) => { if (objectId !== null) setSelectedId(objectId); }} />
+          </Panel>
+        </div>
+
+        <div className="space-y-4">
+          <Panel title="Live meters" action={<InfoChip metricKey="live-meters" />}>
+            <MetersPanel players={manifest.players} meters={stream.meters} selectedId={selectedId} onSelect={select}
+              homeTeam={manifest.homeTeam} awayTeam={manifest.awayTeam} />
+            <p className="mt-3 text-xs text-muted">
+              Computed from positions as the replay plays. Tracking covers {fmt(manifest.trackedShare * 100)}% of playing time (cut-aways are skipped), and the camera saw {fmt(detectedPct)}% of positions: the rest are extrapolated (faded players; "est." = share of a total from them). Peak only uses seconds the camera saw. HSR and sprint count once an effort has lasted {fmt(t.hsrMinDwellS, 1)} s / {fmt(t.sprintMinDwellS, 1)} s, so they can trail the picture by {fmt(t.decisionLagS, 1)} s.
+            </p>
+          </Panel>
+
+          <Panel title={selected ? selected.displayName : "Selected player"}>
+            {selected ? (
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                <dt className="text-muted">Team · role</dt>
+                <dd>{selected.team === "Home" ? manifest.homeTeam : manifest.awayTeam} · {selected.role || "–"}</dd>
+                <dt className="text-muted">Speed now</dt>
+                <dd className="num">{selectedMeter?.speedMs == null ? "–" : `${selectedMeter.estimated ? "~" : ""}${fmt(selectedMeter.speedMs * KMH_PER_MS, 1)} km/h`}</dd>
+                <dt className="flex items-center gap-1 text-muted">Nearest opponent <InfoChip metricKey="nearest-opponent" /></dt>
+                <dd className="num">{readout.nearestM === null ? "–" : `${fmt(readout.nearestM, 1)} m`}<span className="ml-1 font-sans text-xs text-muted">{readout.nearestName}</span></dd>
+                <dt className="text-muted">Seen by the camera</dt>
+                <dd className="num">{fmt(selected.detectedShare * 100)}% of positions</dd>
+              </dl>
+            ) : (
+              <p className="text-sm text-muted">Click a player on the pitch or in the table{view === "3d" ? " to follow them" : ""}.</p>
+            )}
+            <div className="mt-3 border-t border-line pt-3 text-sm">
+              <p className="mb-1 flex items-center gap-1 text-muted">Team shape now (outfield players) <InfoChip metricKey="team-shape" /></p>
+              <p className="num">
+                <span style={{ color: TEAM_COLOUR.Home }}>●</span> {readout.homeAreaM2 === null ? "–" : `${fmt(readout.homeAreaM2)} m²`}
+                <span className="ml-4" style={{ color: TEAM_COLOUR.Away }}>●</span> {readout.awayAreaM2 === null ? "–" : `${fmt(readout.awayAreaM2)} m²`}
+              </p>
+            </div>
+          </Panel>
+
+          {stream.hud.ended && (
+            <Panel title="End of replay">
+              {difference === null ? <Loading label="Checking against the post-session summary" /> : (
+                <p className="text-sm">
+                  The live meters ended on the post-session summary computed by the backend: largest distance difference <span className="num">{fmt(difference, 2)}%</span> (target ±1%).
+                </p>
+              )}
+            </Panel>
+          )}
+        </div>
+      </div>
+
+      <p className="text-xs text-muted">{manifest.credit} Source: {manifest.sourceDescription}. Player and team names are fictional; this replay is not part of the squad's season data.</p>
+    </div>
+  );
+}

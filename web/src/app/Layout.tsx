@@ -6,7 +6,7 @@ import { formatDate } from "../ui/format";
 
 const NAV = [
   { to: "/", label: "Command Centre", icon: "◎", ready: true },
-  { to: "/pulse", label: "The Pulse", icon: "≋", ready: false },
+  { to: "/pulse", label: "The Pulse", icon: "≋", ready: true },
   { to: "/planner", label: "Planner", icon: "▦", ready: false },
   { to: "/rtp", label: "Return to play", icon: "↗", ready: false },
   { to: "/data-trust", label: "Data trust", icon: "✓", ready: false },

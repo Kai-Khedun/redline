@@ -1,11 +1,15 @@
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Redline.Api.Contracts;
 using Redline.Infrastructure;
 using Redline.Seeder;
 using Redline.Seeder.Generation;
+using Redline.Seeder.Tracking;
+using Redline.Infrastructure.Tracking;
 using Testcontainers.PostgreSql;
 
 namespace Redline.Api.Tests;
@@ -27,6 +31,8 @@ public sealed class ApiFixture : IAsyncLifetime
         await using (var db = DependencyInjection.CreateContext(_postgres.GetConnectionString()))
         {
             await DatabaseSeeder.SeedAsync(db, SeasonGenerator.Generate(GeneratorSettings.Default), reset: false, TextWriter.Null);
+            // The repository's committed replay (data/tracking), registered the way the seeder does it.
+            await TrackingRegistration.EnsureAsync(db, TrackingPaths.Resolve(null, AppContext.BaseDirectory), TextWriter.Null);
         }
 
         _factory = new WebApplicationFactory<ApiMarker>().WithWebHostBuilder(builder =>
@@ -69,4 +75,17 @@ public sealed class ApiFixture : IAsyncLifetime
     public void InvalidateCache() => _factory!.Services.GetRequiredService<Redline.Api.Data.SquadDataCache>().Invalidate();
 
     public int Id(string name) => AthleteIds[name];
+
+    /// <summary>A service from the running API (e.g. the replay library).</summary>
+    public T Service<T>() where T : notnull => _factory!.Services.GetRequiredService<T>();
+
+    /// <summary>A SignalR connection to the Pulse hub over the in-memory test server (long polling).</summary>
+    public HubConnection PulseHub(string role) =>
+        new HubConnectionBuilder()
+            .WithUrl(new Uri(_factory!.Server.BaseAddress, $"/hubs/pulse?role={role}"), o =>
+            {
+                o.Transports = HttpTransportType.LongPolling;
+                o.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+            })
+            .Build();
 }

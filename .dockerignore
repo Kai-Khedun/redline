@@ -7,7 +7,8 @@
 .vscode/
 .idea/
 web/dist/
-data/
+# Raw tracking downloads stay out of the images; the normalised datasets in data/tracking go in.
+data/tracking/raw/
 docs/
 *.md
 !README.md

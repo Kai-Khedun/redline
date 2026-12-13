@@ -48,9 +48,9 @@ docker-compose.override.yml
 *.pid
 
 # ---------- Data ----------
-# Imported open tracking data can be large: keep it out of git (see data/tracking/README.md once added).
-data/tracking/**
-!data/tracking/README.md
+# Raw downloads of open tracking data are large (~90 MB a match): keep them out of git.
+# The normalised datasets next to them (a few MB each) are committed so The Pulse works from a fresh clone.
+data/tracking/raw/
 
 # ---------- OS / editor ----------
 .DS_Store

@@ -68,7 +68,7 @@ public sealed class SquadData
     {
         var seedRun = await db.SeedRuns.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefaultAsync(ct)
             ?? throw new InvalidOperationException("The database has not been seeded. Run the seeder first.");
-        var squad = await db.Squads.AsNoTracking().Include(s => s.Club).FirstAsync(ct);
+        var squad = await db.Squads.AsNoTracking().Include(s => s.Club).OrderBy(s => s.Id).FirstAsync(ct);
         var athletes = await db.Athletes.AsNoTracking().OrderBy(a => a.ShirtNumber).ToListAsync(ct);
         var sessions = await db.Sessions.AsNoTracking().ToListAsync(ct);
         var participations = await db.SessionParticipations.AsNoTracking().ToListAsync(ct);

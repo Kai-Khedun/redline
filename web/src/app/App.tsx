@@ -1,9 +1,15 @@
+import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { CommandCentre } from "../features/squad/CommandCentre";
 import { Player360 } from "../features/player/Player360";
 import { ComingSoon } from "../features/placeholders/ComingSoon";
+import { Loading } from "../ui/Panel";
 import { useSession } from "../state/session";
 import { Layout } from "./Layout";
+
+// The Pulse pulls in three.js and SignalR: load it only when someone opens it.
+const PulseLanding = lazy(() => import("../features/pulse/PulsePage").then((m) => ({ default: m.PulseLanding })));
+const PulsePage = lazy(() => import("../features/pulse/PulsePage"));
 
 export function App() {
   const { role, athleteId } = useSession();
@@ -12,7 +18,8 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={role === "Athlete" && athleteId ? <Navigate to={`/players/${athleteId}`} replace /> : <CommandCentre />} />
         <Route path="players/:id" element={<Player360 />} />
-        <Route path="pulse" element={<ComingSoon title="The Pulse" phase={4} />} />
+        <Route path="pulse" element={<Suspense fallback={<Loading />}><PulseLanding /></Suspense>} />
+        <Route path="pulse/:sessionId" element={<Suspense fallback={<Loading />}><PulsePage /></Suspense>} />
         <Route path="planner" element={<ComingSoon title="What-If Planner" phase={5} />} />
         <Route path="rtp" element={<ComingSoon title="Return to play" phase={5} />} />
         <Route path="data-trust" element={<ComingSoon title="Data trust" phase={5} />} />

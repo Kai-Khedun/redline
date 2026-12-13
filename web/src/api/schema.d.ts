@@ -458,6 +458,225 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pulse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PulseReplayDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pulse/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PulseManifestDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pulse/{sessionId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PulseSummaryDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pulse/{sessionId}/heatmap/{objectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: number;
+                    objectId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PulseHeatmapDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -816,6 +1035,217 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        /** @description A stretch of tracked replay frames (inclusive). */
+        PulseCoverageDto: {
+            /** Format: int32 */
+            startIndex: number;
+            /** Format: int32 */
+            endIndex: number;
+        };
+        /** @description A moment to jump to. */
+        PulseEventDto: {
+            /** Format: int32 */
+            index: number;
+            /** @description "kick-off", "second-half" or "sprint". */
+            kind: string;
+            label: string;
+            /** Format: int32 */
+            objectId: null | number;
+        };
+        /**
+         * @description Where a player spent their tracked time, in square cells. Teams change ends at half-time, so second-half positions are
+         *     rotated 180° and the map faces the way the team played the first half.
+         */
+        PulseHeatmapDto: {
+            /** Format: int32 */
+            objectId: number;
+            /** Format: double */
+            cellSizeM: number;
+            /** Format: int32 */
+            columns: number;
+            /** Format: int32 */
+            rows: number;
+            /** @description Row-major from the bottom-left corner (−length/2, −width/2): Columns × Rows values. */
+            secondsPerCell: number[];
+            /** Format: double */
+            trackedSeconds: number;
+            /**
+             * Format: double
+             * @description Of the tracked time, how much the camera saw; the rest is extrapolated positions.
+             */
+            detectedSeconds: number;
+        };
+        /** @description Everything the Pulse page needs before frames start to stream. */
+        PulseManifestDto: {
+            /** Format: int32 */
+            sessionId: number;
+            title: string;
+            /** @description The label the brief requires on screen (§7.8). */
+            label: string;
+            /** @description Attribution for the source data. */
+            credit: string;
+            sourceDescription: string;
+            /** @description Whether positions say detected vs extrapolated. */
+            hasDetectionFlags: boolean;
+            /** Format: double */
+            frameRateHz: number;
+            /**
+             * Format: int32
+             * @description Replay frames: both halves joined, half-time removed. Frame i is at i / FrameRateHz s.
+             */
+            frameCount: number;
+            /** Format: double */
+            pitchLengthM: number;
+            /** Format: double */
+            pitchWidthM: number;
+            homeTeam: string;
+            awayTeam: string;
+            periods: components["schemas"]["PulsePeriodDto"][];
+            players: components["schemas"]["PulsePlayerDto"][];
+            /** @description Stretches of replay frames that have tracking; the rest are broadcast cut-aways. */
+            coverage: components["schemas"]["PulseCoverageDto"][];
+            /**
+             * Format: double
+             * @description Share of playing time with tracking (0–1).
+             */
+            trackedShare: number;
+            events: components["schemas"]["PulseEventDto"][];
+            thresholds: components["schemas"]["PulseThresholdsDto"];
+        };
+        /** @description A period in replay frames. */
+        PulsePeriodDto: {
+            /** Format: int32 */
+            period: number;
+            /** Format: int32 */
+            startIndex: number;
+            /** Format: int32 */
+            endIndex: number;
+            /**
+             * Format: double
+             * @description Match clock at the period's first frame (0 or 2700 s).
+             */
+            startClockS: number;
+        };
+        /** @description A player in the replay (fictional name). */
+        PulsePlayerDto: {
+            /** Format: int32 */
+            objectId: number;
+            /** @description Home or Away. */
+            team: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            role: string;
+            displayName: string;
+            /**
+             * Format: int32
+             * @description First replay frame they appear in.
+             */
+            firstIndex: number;
+            /**
+             * Format: int32
+             * @description Last replay frame they appear in.
+             */
+            lastIndex: number;
+            /**
+             * Format: double
+             * @description Share of their positions the camera actually saw (0–1); the rest are extrapolated.
+             */
+            detectedShare: number;
+        };
+        /** @description One player's totals over tracked time. */
+        PulsePlayerSummaryDto: {
+            /** Format: int32 */
+            objectId: number;
+            /** Format: double */
+            distanceM: number;
+            /** Format: double */
+            hsrDistanceM: number;
+            /** Format: double */
+            sprintDistanceM: number;
+            /** Format: int32 */
+            hsrEfforts: number;
+            /** Format: int32 */
+            sprintEfforts: number;
+            /** Format: int32 */
+            accels: number;
+            /** Format: int32 */
+            decels: number;
+            /**
+             * Format: double
+             * @description Highest mean speed over 1 s of positions the camera saw; null when it never saw a full second.
+             */
+            peakSpeedMs: null | number;
+            /**
+             * Format: double
+             * @description Part of the distance from off-camera (extrapolated) positions.
+             */
+            estimatedDistanceM: number;
+            /**
+             * Format: double
+             * @description Minutes the distance was measured over (cut-aways excluded).
+             */
+            trackedMinutes: number;
+            /**
+             * Format: double
+             * @description Distance ÷ tracked minutes; null under one minute. Cut-aways are mostly stoppages, so this runs higher than a whole-match m/min.
+             */
+            metresPerTrackedMinute: null | number;
+            /** Format: double */
+            detectedShare: number;
+            /** Format: int32 */
+            rejectedSamples: number;
+        };
+        /** @description A replay you can open in The Pulse. */
+        PulseReplayDto: {
+            /**
+             * Format: int32
+             * @description The replay session's id (the route is /pulse/{sessionId}).
+             */
+            sessionId: number;
+            /** @description "Replay: open tracking data (SkillCorner), player names fictional". */
+            title: string;
+            /** @description SkillCorner or Metrica. */
+            source: string;
+            /**
+             * Format: date
+             * @description When the source match was played.
+             */
+            date: string;
+            /** @description Fictional home side. */
+            homeTeam: string;
+            /** @description Fictional away side. */
+            awayTeam: string;
+        };
+        /** @description The post-session summary computed by the backend over the whole replay (brief §4.3 AC). */
+        PulseSummaryDto: {
+            /** Format: int32 */
+            sessionId: number;
+            players: components["schemas"]["PulsePlayerSummaryDto"][];
+        };
+        /** @description The thresholds the meters use (from the squad's config), so the UI never hard-codes them. */
+        PulseThresholdsDto: {
+            /** Format: double */
+            hsrThresholdMs: number;
+            /** Format: double */
+            sprintThresholdMs: number;
+            /** Format: double */
+            accelThresholdMs2: number;
+            /** Format: double */
+            decelThresholdMs2: number;
+            /** Format: double */
+            hsrMinDwellS: number;
+            /** Format: double */
+            sprintMinDwellS: number;
+            /** Format: double */
+            accelMinDurationS: number;
+            /** Format: double */
+            smoothingWindowS: number;
+            /**
+             * Format: double
+             * @description How far HSR/sprint meters can trail the picture: an effort only counts once it has lasted its minimum duration.
+             */
+            decisionLagS: number;
         };
         ReadinessIndexDto: {
             /** Format: double */

@@ -4,10 +4,18 @@ using Redline.Infrastructure;
 using Redline.Seeder;
 using Redline.Seeder.Generation;
 using Redline.Seeder.Reporting;
+using Redline.Seeder.Tracking;
+using Redline.Infrastructure.Tracking;
 
 // Usage: dotnet run --project src/Redline.Seeder -- --seed 2026 --weeks 20 [--as-of 2026-12-09] [--reset] [--no-db] [--connection "..."]
+//        dotnet run --project src/Redline.Seeder -- import-tracking ...   (see TrackingImportCommand)
 
 const string DefaultConnection = "Host=localhost;Port=5432;Database=redline;Username=redline;Password=redline_dev";
+
+if (args.Length > 0 && args[0] == TrackingImportCommand.Verb)
+{
+    return TrackingImportCommand.Run(args, Console.Out);
+}
 
 SeederOptions options;
 try
@@ -56,13 +64,19 @@ for (int attempt = 1; ; attempt++)
     {
         await using var db = DependencyInjection.CreateContext(connectionString);
         var outcome = await DatabaseSeeder.SeedAsync(db, data, options.Reset, Console.Out);
+        if (outcome != SeedOutcome.Conflict)
+        {
+            // Replays for The Pulse: register any tracking dataset folder not yet in the database.
+            string? trackingRoot = TrackingPaths.Resolve(Environment.GetEnvironmentVariable("Tracking__Directory"), AppContext.BaseDirectory);
+            await TrackingRegistration.EnsureAsync(db, trackingRoot, Console.Out);
+        }
         switch (outcome)
         {
             case SeedOutcome.Seeded:
                 Console.WriteLine($"Seeded {data.Athletes.Count} athletes, {data.Sessions.Count} sessions (as-of {data.AsOfDate:yyyy-MM-dd}).");
                 return 0;
             case SeedOutcome.AlreadySeeded:
-                Console.WriteLine("Database already holds this dataset: nothing to do.");
+                Console.WriteLine("Database already holds this dataset: nothing new to seed.");
                 return 0;
             default:
                 Console.Error.WriteLine("The database holds different data. Re-run with --reset to replace it.");

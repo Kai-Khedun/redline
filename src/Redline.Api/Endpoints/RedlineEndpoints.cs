@@ -49,7 +49,7 @@ public static class RedlineEndpoints
             data.SeedRun.GeneratorVersion, roles,
             [.. data.Athletes.Select(a => new AthleteOptionDto(a.Id, a.FullName, a.ShirtNumber))],
             ["All athletes are fictional and all season data is synthetic (Durban Breakers FC is not a real club).",
-             "Open tracking data for The Pulse (Phase 4): SkillCorner open data (MIT licence); Metrica Sports sample data (with acknowledgement)."],
+             "The Pulse replays open tracking data with fictional player names: SkillCorner open data (MIT licence). Metrica Sports sample data (acknowledgement requested) can be imported the same way."],
             "Demo deployment: data is stored where this demo is hosted. A production deployment outside South Africa needs a POPIA s72 cross-border transfer basis."));
     }
 

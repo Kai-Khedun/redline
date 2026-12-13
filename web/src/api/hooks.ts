@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "../state/session";
 import { ApiError, apiGet } from "./client";
 import type {
-  AthleteSummary, CmjView, GrowthView, HrvView, LoadView, MedicalView, Meta, MetricInfo, SquadOverview, WellnessView,
+  AthleteSummary, CmjView, GrowthView, HrvView, LoadView, MedicalView, Meta, MetricInfo, PulseHeatmap, PulseManifest, PulseReplay,
+  PulseSummary, SquadOverview, WellnessView,
 } from "./types";
 
 /** Every query is keyed by role, so switching role refetches and nothing cached for one role leaks to another. */
@@ -38,3 +39,9 @@ export const useHrv = (id: number, enabled: boolean) => useApi<HrvView>(`/api/at
 export const useCmj = (id: number) => useApi<CmjView>(`/api/athletes/${id}/cmj`);
 export const useMedical = (id: number, enabled: boolean) => useApi<MedicalView>(`/api/athletes/${id}/medical`, enabled);
 export const useGrowth = (id: number, enabled: boolean) => useApi<GrowthView>(`/api/athletes/${id}/growth`, enabled);
+
+export const usePulseReplays = () => useApi<PulseReplay[]>("/api/pulse");
+export const usePulseManifest = (sessionId: number) => useApi<PulseManifest>(`/api/pulse/${sessionId}`);
+export const usePulseSummary = (sessionId: number, enabled: boolean) => useApi<PulseSummary>(`/api/pulse/${sessionId}/summary`, enabled);
+export const usePulseHeatmap = (sessionId: number, objectId: number | null) =>
+  useApi<PulseHeatmap>(`/api/pulse/${sessionId}/heatmap/${objectId ?? 0}`, objectId !== null);

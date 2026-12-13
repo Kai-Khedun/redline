@@ -13,5 +13,8 @@ RUN dotnet publish src/Redline.Seeder/Redline.Seeder.csproj -c Release -o /app -
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
 WORKDIR /app
 COPY --from=build /app .
+# Normalised open tracking data for The Pulse (registered by the seeder, streamed by the API).
+COPY data/tracking/ /data/tracking/
+ENV Tracking__Directory=/data/tracking
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Redline.Seeder.dll"]

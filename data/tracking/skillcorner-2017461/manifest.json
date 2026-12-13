@@ -1,0 +1,287 @@
+{
+  "formatVersion": 1,
+  "source": "SkillCorner",
+  "sourceMatchId": "2017461",
+  "sourceDescription": "AUS - A-League - 2024/2025, match 2017461: broadcast tracking at 10 fps",
+  "credit": "Tracking data: SkillCorner open data (github.com/SkillCorner/opendata), MIT licence.",
+  "licence": "MIT",
+  "matchDate": "2025-05-17",
+  "frameRateHz": 10,
+  "pitchLengthM": 105,
+  "pitchWidthM": 68,
+  "hasDetectionFlags": true,
+  "homeTeamName": "Durban Breakers FC",
+  "awayTeamName": "Karoo Kestrels",
+  "periods": [
+    {
+      "period": 1,
+      "startFrame": 2510,
+      "endFrame": 30210,
+      "startClockS": 0
+    },
+    {
+      "period": 2,
+      "startFrame": 39670,
+      "endFrame": 70420,
+      "startClockS": 2700
+    }
+  ],
+  "players": [
+    {
+      "objectId": 1,
+      "team": "Home",
+      "shirtNumber": 4,
+      "role": "LCB",
+      "positionGroup": "Central Defender",
+      "displayName": "Bongani Mthembu"
+    },
+    {
+      "objectId": 2,
+      "team": "Home",
+      "shirtNumber": 5,
+      "role": "RCB",
+      "positionGroup": "Central Defender",
+      "displayName": "Ruan Steyn"
+    },
+    {
+      "objectId": 3,
+      "team": "Home",
+      "shirtNumber": 18,
+      "role": "RDM",
+      "positionGroup": "Midfield",
+      "displayName": "Tshepo Maseko"
+    },
+    {
+      "objectId": 4,
+      "team": "Home",
+      "shirtNumber": 7,
+      "role": "RW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Lunga Cele"
+    },
+    {
+      "objectId": 5,
+      "team": "Home",
+      "shirtNumber": 20,
+      "role": "AM",
+      "positionGroup": "Midfield",
+      "displayName": "Andile Ngcobo"
+    },
+    {
+      "objectId": 6,
+      "team": "Home",
+      "shirtNumber": 10,
+      "role": "CF",
+      "positionGroup": "Center Forward",
+      "displayName": "Musa Ntuli"
+    },
+    {
+      "objectId": 7,
+      "team": "Home",
+      "shirtNumber": 24,
+      "role": "LDM",
+      "positionGroup": "Midfield",
+      "displayName": "Ricardo Adams"
+    },
+    {
+      "objectId": 8,
+      "team": "Home",
+      "shirtNumber": 3,
+      "role": "RB",
+      "positionGroup": "Full Back",
+      "displayName": "Siya Gumede"
+    },
+    {
+      "objectId": 9,
+      "team": "Home",
+      "shirtNumber": 11,
+      "role": "LW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Marco Jacobs"
+    },
+    {
+      "objectId": 10,
+      "team": "Home",
+      "shirtNumber": 1,
+      "role": "GK",
+      "positionGroup": "Other",
+      "displayName": "Ayanda Dlamini"
+    },
+    {
+      "objectId": 11,
+      "team": "Home",
+      "shirtNumber": 12,
+      "role": "LB",
+      "positionGroup": "Full Back",
+      "displayName": "Ethan Naidoo"
+    },
+    {
+      "objectId": 12,
+      "team": "Home",
+      "shirtNumber": 15,
+      "role": "RCB",
+      "positionGroup": "Central Defender",
+      "displayName": "Kagiso Molefe"
+    },
+    {
+      "objectId": 13,
+      "team": "Home",
+      "shirtNumber": 21,
+      "role": "CF",
+      "positionGroup": "Center Forward",
+      "displayName": "Karabo Letsoalo"
+    },
+    {
+      "objectId": 14,
+      "team": "Home",
+      "shirtNumber": 17,
+      "role": "LW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Neo Sithole"
+    },
+    {
+      "objectId": 15,
+      "team": "Home",
+      "shirtNumber": 22,
+      "role": "RW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Lebo Mabaso"
+    },
+    {
+      "objectId": 16,
+      "team": "Home",
+      "shirtNumber": 23,
+      "role": "AM",
+      "positionGroup": "Midfield",
+      "displayName": "Themba Nkosi"
+    },
+    {
+      "objectId": 17,
+      "team": "Away",
+      "shirtNumber": 2,
+      "role": "RB",
+      "positionGroup": "Full Back",
+      "displayName": "Kestrels #2"
+    },
+    {
+      "objectId": 18,
+      "team": "Away",
+      "shirtNumber": 4,
+      "role": "LCB",
+      "positionGroup": "Central Defender",
+      "displayName": "Kestrels #4"
+    },
+    {
+      "objectId": 19,
+      "team": "Away",
+      "shirtNumber": 6,
+      "role": "RM",
+      "positionGroup": "Midfield",
+      "displayName": "Kestrels #6"
+    },
+    {
+      "objectId": 20,
+      "team": "Away",
+      "shirtNumber": 10,
+      "role": "CF",
+      "positionGroup": "Center Forward",
+      "displayName": "Kestrels #10"
+    },
+    {
+      "objectId": 21,
+      "team": "Away",
+      "shirtNumber": 11,
+      "role": "LW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Kestrels #11"
+    },
+    {
+      "objectId": 22,
+      "team": "Away",
+      "shirtNumber": 12,
+      "role": "GK",
+      "positionGroup": "Other",
+      "displayName": "Kestrels #12"
+    },
+    {
+      "objectId": 23,
+      "team": "Away",
+      "shirtNumber": 15,
+      "role": "LB",
+      "positionGroup": "Full Back",
+      "displayName": "Kestrels #15"
+    },
+    {
+      "objectId": 24,
+      "team": "Away",
+      "shirtNumber": 21,
+      "role": "CF",
+      "positionGroup": "Center Forward",
+      "displayName": "Kestrels #21"
+    },
+    {
+      "objectId": 25,
+      "team": "Away",
+      "shirtNumber": 23,
+      "role": "RCB",
+      "positionGroup": "Central Defender",
+      "displayName": "Kestrels #23"
+    },
+    {
+      "objectId": 26,
+      "team": "Away",
+      "shirtNumber": 27,
+      "role": "RW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Kestrels #27"
+    },
+    {
+      "objectId": 27,
+      "team": "Away",
+      "shirtNumber": 28,
+      "role": "LM",
+      "positionGroup": "Midfield",
+      "displayName": "Kestrels #28"
+    },
+    {
+      "objectId": 28,
+      "team": "Away",
+      "shirtNumber": 14,
+      "role": "LW",
+      "positionGroup": "Wide Attacker",
+      "displayName": "Kestrels #14"
+    },
+    {
+      "objectId": 29,
+      "team": "Away",
+      "shirtNumber": 25,
+      "role": "CF",
+      "positionGroup": "Center Forward",
+      "displayName": "Kestrels #25"
+    },
+    {
+      "objectId": 30,
+      "team": "Away",
+      "shirtNumber": 5,
+      "role": "CB",
+      "positionGroup": "Central Defender",
+      "displayName": "Kestrels #5"
+    },
+    {
+      "objectId": 31,
+      "team": "Away",
+      "shirtNumber": 17,
+      "role": "LWB",
+      "positionGroup": "Full Back",
+      "displayName": "Kestrels #17"
+    },
+    {
+      "objectId": 32,
+      "team": "Away",
+      "shirtNumber": 22,
+      "role": "LM",
+      "positionGroup": "Midfield",
+      "displayName": "Kestrels #22"
+    }
+  ]
+}
