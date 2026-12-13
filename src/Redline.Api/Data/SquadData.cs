@@ -38,12 +38,18 @@ public sealed class SquadData
     /// <summary>The demo's "today" (server clock): the last day with data. Clients never choose it.</summary>
     public DateOnly Today => SeedRun.AsOfDate;
 
+    /// <summary>
+    /// The day consent is checked on: request time (rule 20). That is the later of the demo's today and the real date
+    /// the data was loaded, so a consent change made now takes effect at once (the cache is dropped on every change).
+    /// </summary>
+    public required DateOnly ConsentDay { get; init; }
+
     public Athlete? Find(int athleteId) => Athletes.FirstOrDefault(a => a.Id == athleteId);
 
     /// <summary>Engine input for an athlete on a day; consent is always evaluated on <see cref="Today"/>.</summary>
     public AthleteAnalyticsInput InputFor(Athlete athlete, DateOnly asOf)
     {
-        _sessionMedianRpe ??= AnalyticsInputMapper.SessionMedianRpeLookup(Participations, Consents, Today);
+        _sessionMedianRpe ??= AnalyticsInputMapper.SessionMedianRpeLookup(Participations, Consents, ConsentDay);
         return AnalyticsInputMapper.ForAthlete(
             athlete,
             Participations.Where(p => p.AthleteId == athlete.Id),
@@ -53,7 +59,7 @@ public sealed class SquadData
             BaselineTests.Where(b => b.AthleteId == athlete.Id),
             Consents.Where(c => c.AthleteId == athlete.Id),
             asOf,
-            consentCheckedOn: Today,
+            consentCheckedOn: ConsentDay,
             _sessionMedianRpe);
     }
 
@@ -62,7 +68,7 @@ public sealed class SquadData
         _snapshots.GetOrAdd((athlete.Id, asOf), key => AthleteDay.Analyse(InputFor(athlete, key.Day), key.Day, Config));
 
     public bool HasConsent(Athlete athlete, ConsentType type) =>
-        AnalyticsInputMapper.HasConsent(Consents.Where(c => c.AthleteId == athlete.Id), type, Today);
+        AnalyticsInputMapper.HasConsent(Consents.Where(c => c.AthleteId == athlete.Id), type, ConsentDay);
 
     public static async Task<SquadData> LoadAsync(RedlineDbContext db, CancellationToken ct)
     {
@@ -108,6 +114,7 @@ public sealed class SquadData
 
         return new SquadData
         {
+            ConsentDay = seedRun.AsOfDate > DateOnly.FromDateTime(DateTime.UtcNow) ? seedRun.AsOfDate : DateOnly.FromDateTime(DateTime.UtcNow),
             SeedRun = seedRun, Club = squad.Club, Squad = squad, Athletes = athletes, Sessions = sessions,
             Participations = participations, Gps = gps, Wellness = wellness, Hrv = hrv, Cmj = cmj, BaselineTests = baselines,
             Consents = consents, Injuries = injuries, RtpCases = rtpCases, RtpCriteria = criteria, Growth = growth,

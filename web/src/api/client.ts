@@ -19,7 +19,15 @@ export function demoHeaders(role: Role, athleteId: number | null): Record<string
 }
 
 export async function apiGet<T>(path: string, role: Role, athleteId: number | null): Promise<T> {
-  const response = await fetch(path, { headers: demoHeaders(role, athleteId) });
+  return send<T>(path, { headers: demoHeaders(role, athleteId) });
+}
+
+export async function apiPost<T>(path: string, body: unknown, role: Role, athleteId: number | null): Promise<T> {
+  return send<T>(path, { method: "POST", headers: { ...demoHeaders(role, athleteId), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+async function send<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
   if (!response.ok) {
     let detail = response.statusText;
     try {

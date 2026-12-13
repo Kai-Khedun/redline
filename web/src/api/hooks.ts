@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSession } from "../state/session";
-import { ApiError, apiGet } from "./client";
+import { ApiError, apiGet, apiPost } from "./client";
 import type {
   AthleteSummary, CmjView, GrowthView, HrvView, LoadView, MedicalView, Meta, MetricInfo, PulseHeatmap, PulseManifest, PulseReplay,
-  PulseSummary, SquadOverview, WellnessView,
+  PlannerRequest, PlannerResponse, PlannerSetup, PulseSummary, SquadOverview, WellnessView,
 } from "./types";
 
 /** Every query is keyed by role, so switching role refetches and nothing cached for one role leaks to another. */
@@ -45,3 +45,18 @@ export const usePulseManifest = (sessionId: number) => useApi<PulseManifest>(`/a
 export const usePulseSummary = (sessionId: number, enabled: boolean) => useApi<PulseSummary>(`/api/pulse/${sessionId}/summary`, enabled);
 export const usePulseHeatmap = (sessionId: number, objectId: number | null) =>
   useApi<PulseHeatmap>(`/api/pulse/${sessionId}/heatmap/${objectId ?? 0}`, objectId !== null);
+
+export const usePlannerSetup = () => useApi<PlannerSetup>("/api/planner");
+
+/** Projections for a plan (POST, but cached by plan like a read: the same plan gives the same answer). */
+export function usePlannerProjection(request: PlannerRequest | null) {
+  const { role, athleteId } = useSession();
+  return useQuery<PlannerResponse, ApiError>({
+    queryKey: [role, athleteId, "planner-project", JSON.stringify(request)],
+    queryFn: () => apiPost<PlannerResponse>("/api/planner/project", request, role, athleteId),
+    enabled: request !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: Infinity,
+  });
+}

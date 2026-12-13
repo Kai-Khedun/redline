@@ -78,3 +78,21 @@ public class FixtureCalendarTests
         Assert.True(Calendar.Days[^1].IsMidweekMatch);
     }
 }
+
+/// <summary>The What-If planner's default templates must match the templates the season was generated with.</summary>
+public class PlannerTemplateParityTests
+{
+    [Fact]
+    public void Planner_templates_match_the_season_generator()
+    {
+        // Training templates only: the API sets the match templates from the season's own appearances.
+        foreach (var season in Redline.Seeder.Model.SessionTemplates.All.Where(t => t.Type != Redline.Domain.SessionType.Match))
+        {
+            var planner = Assert.Single(Redline.Analytics.Planning.PlannerTemplates.All, t => t.Key == season.Key);
+            Assert.Equal(season.DurationMin, planner.DurationMin);
+            Assert.Equal(season.RpeMean, planner.Rpe);
+            Assert.Equal(season.HsrShare, planner.HsrShareOfMatch);
+            Assert.Equal(season.Type == Redline.Domain.SessionType.Match, planner.IsMatch);
+        }
+    }
+}

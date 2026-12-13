@@ -677,6 +677,646 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannerSetupDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlannerRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannerResponseDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateInviteDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InviteLinkDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerRowDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/welcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConsentChoicesDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProfileUpdateDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HealthScreenDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/baselines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BaselinesUpdateDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DevicePairDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/checkin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckInSetupDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/{token}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MintCardDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MintCardDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guardian/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuardianViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guardian/{token}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GuardianDecisionDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuardianViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -745,6 +1385,98 @@ export interface components {
             /** Format: int32 */
             shirtNumber: number;
         };
+        /** @description One athlete's projection. */
+        AthleteProjectionDto: {
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            /** @description Available, Modified, Unavailable (not projected), NotAvailable / NotConsented (no load data shared). */
+            availability: string;
+            /**
+             * Format: double
+             * @description Acute vs chronic (EWMA) today.
+             */
+            todayAcwrEwma: null | number;
+            /**
+             * Format: double
+             * @description Highest EWMA ratio over the planned days.
+             */
+            peakAcwrEwma: null | number;
+            /**
+             * Format: double
+             * @description EWMA ratio on the last planned day.
+             */
+            endAcwrEwma: null | number;
+            /**
+             * Format: double
+             * @description Uncoupled rolling ratio on the last planned day (no band).
+             */
+            endAcwrUncoupled: null | number;
+            /**
+             * Format: double
+             * @description Expected load of the plan.
+             */
+            plannedLoadAu: number;
+            /**
+             * Format: double
+             * @description Monotony over the last 7 planned days, or null.
+             */
+            endMonotony: null | number;
+            /**
+             * Format: double
+             * @description Strain over the last 7 planned days, or null.
+             */
+            endStrainAu: null | number;
+            /**
+             * Format: int32
+             * @description Planned days with any load-context flag (week-on-week change and monotony included).
+             */
+            flaggedDays: number;
+            /**
+             * Format: int32
+             * @description Planned days with acute vs chronic (EWMA) above the typical range: the planner's highlight.
+             */
+            aboveTypicalDays: number;
+            /**
+             * Format: int32
+             * @description Planned days above the review marker.
+             */
+            rapidIncreaseDays: number;
+            /**
+             * Format: int32
+             * @description Planned days below the typical range (shown as a note, not highlighted).
+             */
+            belowTypicalDays: number;
+            /**
+             * Format: int32
+             * @description Planned days with a week-on-week change or monotony note.
+             */
+            noteDays: number;
+            /**
+             * Format: int32
+             * @description Days still needed for chronic load at the end of the plan (0 = unlocked); null when not projected.
+             */
+            chronicUnlocksInDays: null | number;
+            /**
+             * Format: double
+             * @description The player's own HSR per 90 match minutes (else their position group's), or null without match data.
+             */
+            hsrPer90M: null | number;
+            /**
+             * Format: double
+             * @description Expected HSR over the plan: Σ template share × HsrPer90M.
+             */
+            plannedHsrM: null | number;
+            /** @description Every flag on a planned day. */
+            flags: components["schemas"]["ProjectedFlagDto"][];
+            /** @description The last 21 days and the 7 planned days. */
+            days: components["schemas"]["ProjectedDayDto"][];
+            suggestion: null | components["schemas"]["PlanSuggestionDto"];
+            /** @description Why there is no suggestion for a highlighted player, worked out from the plan. */
+            noSuggestion: null | string;
+        };
         AthleteSummaryDto: {
             /** Format: date */
             asOf: string;
@@ -760,6 +1492,35 @@ export interface components {
             /** @description Plain words for a non-available athlete ("full training, not yet match-fit …"); null when available. */
             availabilityNote: null | string;
         };
+        /** @description One baseline test. */
+        BaselineDto: {
+            type: string;
+            unit: string;
+            /** @description Which consent covers it (GpsPerformance or HrvWellness). */
+            consentType: string;
+            /** @description That consent is active. */
+            allowed: boolean;
+            /** @description Completed, Scheduled, or null if not done. */
+            state: null | string;
+            /** Format: double */
+            value: null | number;
+            /** Format: date */
+            date: null | string;
+        };
+        /** @description One test: a value (done today) or a date it is scheduled for. */
+        BaselineEntryDto: {
+            type: string;
+            /** Format: double */
+            value: null | number;
+            /** Format: date */
+            scheduledOn: null | string;
+        };
+        /** @description Baseline results or scheduled dates; under-18s may also give their standing height. */
+        BaselinesUpdateDto: {
+            tests: components["schemas"]["BaselineEntryDto"][];
+            /** Format: double */
+            standingHeightCm: null | number;
+        };
         BriefItemDto: {
             /** Format: int32 */
             athleteId: number;
@@ -768,6 +1529,30 @@ export interface components {
             section: string;
             severity: string;
             text: string;
+        };
+        /** @description One quality on the card. */
+        CardQualityDto: {
+            quality: string;
+            /** Format: int32 */
+            rating: null | number;
+            test: null | string;
+            /** Format: double */
+            value: null | number;
+            unit: null | string;
+            /**
+             * Format: double
+             * @description 0–100 against the reference, or null.
+             */
+            percentile: null | number;
+            reference: null | string;
+            /** @description False when the reference mean or SD is our assumption. */
+            verified: null | boolean;
+            /** @description What test would rate it. */
+            missing: null | string;
+        };
+        /** @description Daily check-in reminder time, "HH:mm". */
+        CheckInSetupDto: {
+            reminder: string;
         };
         CmjPointDto: {
             /** Format: date */
@@ -797,6 +1582,36 @@ export interface components {
             testsNeeded: number;
             tests: components["schemas"]["CmjPointDto"][];
         };
+        /** @description One consent type. */
+        ConsentChoiceDto: {
+            type: string;
+            /** @description Active now. */
+            granted: boolean;
+            /** @description An under-18's request waiting for the guardian. */
+            pending: boolean;
+            /** @description Self or Guardian, for the latest decision; null if never asked. */
+            givenBy: null | string;
+            /**
+             * Format: date-time
+             * @description When the latest decision was recorded.
+             */
+            since: null | string;
+        };
+        /** @description The athlete's consent choices. Under-18s also give a guardian if none is on file. */
+        ConsentChoicesDto: {
+            choices: {
+                [key: string]: boolean;
+            };
+            guardian: null | components["schemas"]["GuardianDto"];
+        };
+        /** @description Consent as it stands. */
+        ConsentStateDto: {
+            /** @description One entry per consent type. */
+            choices: components["schemas"]["ConsentChoiceDto"][];
+            guardian: null | components["schemas"]["GuardianDto"];
+            /** @description A guardian link created by this request (demo: shown instead of emailed). */
+            guardianLink: null | string;
+        };
         ConstellationPlayerDto: {
             /** Format: int32 */
             id: number;
@@ -822,6 +1637,11 @@ export interface components {
             loadFlags: string[];
             isMinor: boolean;
         };
+        /** @description Create a fresh invite link for an athlete (revokes their previous link). */
+        CreateInviteDto: {
+            /** Format: int32 */
+            athleteId: number;
+        };
         DailyLoadDto: {
             /** Format: date */
             date: string;
@@ -837,6 +1657,10 @@ export interface components {
             acwrEwma: null | number;
             /** Format: double */
             acwrUncoupled: null | number;
+        };
+        /** @description Pair a GPS vest by its serial. */
+        DevicePairDto: {
+            serial: string;
         };
         DomainSignalDto: {
             domain: string;
@@ -894,6 +1718,33 @@ export interface components {
             rapidThresholdCmPerYear: number;
             note: string;
         };
+        /** @description The guardian's decision per consent type. */
+        GuardianDecisionDto: {
+            decisions: {
+                [key: string]: boolean;
+            };
+        };
+        /** @description A parent or guardian. */
+        GuardianDto: {
+            name: string;
+            email: string;
+            relationship: string;
+        };
+        /** @description What a guardian is asked to confirm. */
+        GuardianViewDto: {
+            athleteFirstName: string;
+            clubName: string;
+            guardianName: string;
+            consentVersion: string;
+            choices: components["schemas"]["ConsentChoiceDto"][];
+        };
+        /** @description Health screen answers and earlier injuries from the body map. */
+        HealthScreenDto: {
+            answers: {
+                [key: string]: boolean;
+            };
+            injuries: components["schemas"]["ReportedInjuryDto"][];
+        };
         HrvDayDto: {
             /** Format: date */
             date: string;
@@ -937,6 +1788,15 @@ export interface components {
             returnedOn: null | string;
             notes: null | string;
             rtp: null | components["schemas"]["RtpDto"];
+        };
+        /** @description A magic link. In the demo it works locally without email; the token is shown once. */
+        InviteLinkDto: {
+            /** Format: int32 */
+            athleteId: number;
+            /** @description Relative link, e.g. /join/abc… */
+            link: string;
+            /** Format: date-time */
+            expiresUtc: string;
         };
         KpiDto: {
             /** Format: int32 */
@@ -1028,6 +1888,188 @@ export interface components {
             loadAu: null | number;
             isToday: boolean;
         };
+        /** @description The Athlete Card. */
+        MintCardDto: {
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            positionLabel: string;
+            clubName: string;
+            /**
+             * Format: int32
+             * @description Mean of the rated qualities, or null with fewer than 3 rated.
+             */
+            overall: null | number;
+            qualities: components["schemas"]["CardQualityDto"][];
+            /** @description What the ratings are compared with. */
+            referenceNote: string;
+            /** @description The card step is complete. */
+            minted: boolean;
+        };
+        /** @description Everything the athlete's onboarding needs. */
+        OnboardingDto: {
+            firstName: string;
+            clubName: string;
+            /** Format: int32 */
+            ageYears: number;
+            isMinor: boolean;
+            /** @description Version of the privacy notice in force. */
+            consentVersion: string;
+            steps: components["schemas"]["StepStateDto"][];
+            /** @description First step still to do, or null when everything is done. */
+            nextStep: null | string;
+            /** @description Current choices, pending guardian confirmations and the guardian on file. */
+            consent: components["schemas"]["ConsentStateDto"];
+            profile: components["schemas"]["ProfileDto"];
+            /** @description Health &amp; medical consent is active, so the health screen can be filled in. */
+            healthAllowed: boolean;
+            /** Format: date-time */
+            healthCompletedUtc: null | string;
+            baselines: components["schemas"]["BaselineDto"][];
+            /** @description GPS &amp; performance consent is active, so a vest can be paired. */
+            deviceAllowed: boolean;
+            deviceSerial: null | string;
+            checkInReminder: null | string;
+            today: string;
+        };
+        /** @description "Apply suggestion": the swap, its numbers and the rule. */
+        PlanSuggestionDto: {
+            /** Format: date */
+            date: string;
+            fromTemplateKey: string;
+            toTemplateKey: string;
+            /** Format: int32 */
+            fromLoadAu: number;
+            /** Format: int32 */
+            toLoadAu: number;
+            /** Format: int32 */
+            rapidIncreaseDaysBefore: number;
+            /** Format: int32 */
+            rapidIncreaseDaysAfter: number;
+            /** Format: int32 */
+            aboveTypicalDaysBefore: number;
+            /** Format: int32 */
+            aboveTypicalDaysAfter: number;
+            /** Format: int32 */
+            flaggedDaysBefore: number;
+            /** Format: int32 */
+            flaggedDaysAfter: number;
+            /** Format: double */
+            peakAcwrBefore: null | number;
+            /** Format: double */
+            peakAcwrAfter: null | number;
+            text: string;
+        };
+        /** @description One planned session (a 0-minute session is a day off). */
+        PlannedSessionDto: {
+            /** Format: date */
+            date: string;
+            templateKey: string;
+            /** Format: int32 */
+            durationMin: number;
+            /** Format: int32 */
+            rpe: number;
+        };
+        /** @description An athlete in the planner. */
+        PlannerAthleteDto: {
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            position: string;
+            /** @description Available / Modified / Unavailable (unavailable players are planned by the medical team). */
+            availability: string;
+        };
+        /** @description Bands and thresholds used to highlight projections. */
+        PlannerBandsDto: {
+            /** Format: double */
+            typicalLow: number;
+            /** Format: double */
+            typicalHigh: number;
+            /** Format: double */
+            reviewThreshold: number;
+            /** Format: double */
+            weekChangeReviewPct: number;
+            /** Format: double */
+            monotonyCutOff: number;
+            /** Format: int32 */
+            minChronicHistoryDays: number;
+        };
+        /** @description A planned day and its default template from the club's plan. */
+        PlannerDayDto: {
+            /** Format: date */
+            date: string;
+            defaultTemplateKey: string;
+        };
+        /** @description A per-athlete change to the squad plan on one day. */
+        PlannerOverrideDto: {
+            /** Format: int32 */
+            athleteId: number;
+            /** Format: date */
+            date: string;
+            templateKey: string;
+            /** Format: int32 */
+            durationMin: number;
+            /** Format: int32 */
+            rpe: number;
+        };
+        /** @description A plan to project: the squad's plan, per-athlete changes, and any template values staff edited. */
+        PlannerRequestDto: {
+            squadPlan: components["schemas"]["PlannedSessionDto"][];
+            overrides: null | components["schemas"]["PlannerOverrideDto"][];
+            /** @description Edited template values; suggestions use these, so "Apply" gives exactly what the text says. */
+            templates?: null | components["schemas"]["TemplateEditDto"][];
+        };
+        /** @description Projections for every athlete, worst first. */
+        PlannerResponseDto: {
+            athletes: components["schemas"]["AthleteProjectionDto"][];
+        };
+        /** @description What the planner page needs before the first projection. */
+        PlannerSetupDto: {
+            /**
+             * Format: date
+             * @description The demo's today; the plan covers the next 7 days.
+             */
+            today: string;
+            /** @description The 7 planned days with the squad's default plan. */
+            days: components["schemas"]["PlannerDayDto"][];
+            /** @description Session templates, heaviest first (staff can edit duration and RPE in the planner). */
+            templates: components["schemas"]["PlannerTemplateDto"][];
+            /** @description Who can be planned for. */
+            athletes: components["schemas"]["PlannerAthleteDto"][];
+            /** @description The thresholds the projection uses (from the squad's config). */
+            bands: components["schemas"]["PlannerBandsDto"];
+            /** @description The deterministic rule behind "Apply suggestion", shown in the UI. */
+            suggestionRule: string;
+            /** @description Each player's expected match-day role from the last match (see DefaultsRule). */
+            defaultOverrides: components["schemas"]["PlannerOverrideDto"][];
+            /** @description How the per-player defaults were chosen, shown in the UI. */
+            defaultsRule: string;
+        };
+        /** @description A session template. */
+        PlannerTemplateDto: {
+            key: string;
+            title: string;
+            matchDayCode: string;
+            /** Format: int32 */
+            durationMin: number;
+            /** Format: int32 */
+            rpe: number;
+            /**
+             * Format: int32
+             * @description RPE × duration.
+             */
+            expectedLoadAu: number;
+            /**
+             * Format: double
+             * @description Expected HSR as a % of the player's own match HSR (per 90 min).
+             */
+            hsrSharePct: number;
+            isMatch: boolean;
+            /** @description Where duration and RPE come from (a club template, or this season's match appearances). */
+            source: string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1035,6 +2077,58 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        /** @description Profile. */
+        ProfileDto: {
+            position: string;
+            positionLabel: string;
+            /** Format: date */
+            dateOfBirth: string;
+            dominantFoot: string;
+            /** Format: double */
+            heightCm: number;
+            /** Format: double */
+            massKg: number;
+        };
+        /** @description Profile answers. */
+        ProfileUpdateDto: {
+            position: string;
+            /** Format: date */
+            dateOfBirth: string;
+            dominantFoot: string;
+            /** Format: double */
+            heightCm: number;
+            /** Format: double */
+            massKg: number;
+        };
+        /** @description One day of history or plan. */
+        ProjectedDayDto: {
+            /** Format: date */
+            date: string;
+            isPlanned: boolean;
+            templateKey: null | string;
+            /** Format: double */
+            loadAu: number;
+            /** Format: double */
+            acuteEwmaAu: null | number;
+            /** Format: double */
+            chronicEwmaAu: null | number;
+            /** Format: double */
+            acwrEwma: null | number;
+            band: null | string;
+            /** Format: double */
+            acwrUncoupled: null | number;
+        };
+        /** @description A load-context flag on a planned day. */
+        ProjectedFlagDto: {
+            /** Format: date */
+            date: string;
+            kind: string;
+            /** Format: double */
+            value: number;
+            /** Format: double */
+            threshold: number;
+            text: string;
         };
         /** @description A stretch of tracked replay frames (inclusive). */
         PulseCoverageDto: {
@@ -1255,6 +2349,14 @@ export interface components {
             index: number;
             label: string;
         };
+        /** @description An earlier injury. */
+        ReportedInjuryDto: {
+            bodyRegion: string;
+            side: string;
+            /** Format: int32 */
+            year: number;
+            kind: string;
+        };
         RoleDto: {
             key: string;
             label: string;
@@ -1282,6 +2384,11 @@ export interface components {
             brief: components["schemas"]["TodaysBriefDto"];
             microcycle: components["schemas"]["MicrocycleDayDto"][];
         };
+        /** @description A step and its state. */
+        StepStateDto: {
+            step: string;
+            state: string;
+        };
         TabAccessDto: {
             load: boolean;
             wellness: boolean;
@@ -1289,9 +2396,30 @@ export interface components {
             medical: boolean;
             growth: boolean;
         };
+        /** @description A template's edited duration and RPE. */
+        TemplateEditDto: {
+            key: string;
+            /** Format: int32 */
+            durationMin: number;
+            /** Format: int32 */
+            rpe: number;
+        };
         TodaysBriefDto: {
             headline: string;
             items: components["schemas"]["BriefItemDto"][];
+        };
+        /** @description One athlete in the onboarding tracker. */
+        TrackerRowDto: {
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            isMinor: boolean;
+            steps: components["schemas"]["StepStateDto"][];
+            /** @description What's still to do, in plain words. */
+            missing: null | string;
+            complete: boolean;
         };
         WaterfallStepDto: {
             key: string;

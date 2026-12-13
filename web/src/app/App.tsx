@@ -10,6 +10,7 @@ import { Layout } from "./Layout";
 // The Pulse pulls in three.js and SignalR: load it only when someone opens it.
 const PulseLanding = lazy(() => import("../features/pulse/PulsePage").then((m) => ({ default: m.PulseLanding })));
 const PulsePage = lazy(() => import("../features/pulse/PulsePage"));
+const PlannerPage = lazy(() => import("../features/planner/PlannerPage"));
 
 export function App() {
   const { role, athleteId } = useSession();
@@ -20,7 +21,7 @@ export function App() {
         <Route path="players/:id" element={<Player360 />} />
         <Route path="pulse" element={<Suspense fallback={<Loading />}><PulseLanding /></Suspense>} />
         <Route path="pulse/:sessionId" element={<Suspense fallback={<Loading />}><PulsePage /></Suspense>} />
-        <Route path="planner" element={<ComingSoon title="What-If Planner" phase={5} />} />
+        <Route path="planner" element={<Suspense fallback={<Loading />}><PlannerPage /></Suspense>} />
         <Route path="rtp" element={<ComingSoon title="Return to play" phase={5} />} />
         <Route path="data-trust" element={<ComingSoon title="Data trust" phase={5} />} />
         <Route path="setup" element={<ComingSoon title="Onboarding" phase={5} />} />
