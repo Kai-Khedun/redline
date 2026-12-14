@@ -133,6 +133,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    week?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WeeklyReportDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/options": {
         parameters: {
             query?: never;
@@ -2185,7 +2249,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["RtpSignOffRequestDto"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -2785,6 +2853,11 @@ export interface components {
             history: components["schemas"]["ConsentHistoryDto"][];
             /** @description Set when a change just created a guardian request (demo: shown instead of emailed). */
             guardianLink: null | string;
+            /**
+             * @description An adult whose guardian had said yes to something: those choices no longer count, and the
+             *         athlete is asked to choose for themselves.
+             */
+            turnedEighteen: boolean;
         };
         /** @description One consent type. */
         ConsentChoiceDto: {
@@ -3150,6 +3223,7 @@ export interface components {
             sessions: components["schemas"]["SessionToRateDto"][];
             /** @description The last 7 days. */
             week: components["schemas"]["MyWeekDto"];
+            rtp: null | components["schemas"]["MyRtpDto"];
         };
         MedicalViewDto: {
             availability: string;
@@ -3219,6 +3293,43 @@ export interface components {
              * @description Mean of the five answers (1–5), or null if no check-in.
              */
             wellnessMean: null | number;
+        };
+        /**
+         * @description The athlete's own return to play, in plain words (an open case, or one closed in the last weeks). Without health &amp;
+         *     medical consent only the stage is shown (DataAvailability = NotConsented).
+         */
+        MyRtpDto: {
+            /** @description Stage key (Injured … ReturnToPerformance). */
+            stage: string;
+            stageTitle: string;
+            /** @description What the stage means, for the athlete. */
+            stageText: string;
+            /** Format: int32 */
+            daysInStage: number;
+            bodyRegion: null | string;
+            dataAvailability: string;
+            /** @description The staff's guides, each as a % of the athlete's own level before the injury. */
+            guides: components["schemas"]["MyRtpGuideDto"][];
+            /** @description The physio has signed off "return to performance". */
+            physioSignedOff: boolean;
+            /** @description The head of performance has signed off. */
+            performanceSignedOff: boolean;
+            /** @description What the athlete told the physio about returning at sign-off (Ready, NotSure), if asked yet. */
+            physioPlayerView: null | string;
+            /** @description What the athlete told the head of performance. */
+            performancePlayerView: null | string;
+            closed: boolean;
+        };
+        /** @description One guide: e.g. top speed at 93% of the athlete's pre-injury level, the staff aiming for 90%. */
+        MyRtpGuideDto: {
+            title: string;
+            /** Format: double */
+            targetPct: number;
+            /** Format: double */
+            valuePct: null | number;
+            reached: null | boolean;
+            /** @description Why there is no value yet, in plain words. */
+            missing: null | string;
         };
         /** @description The athlete's own week; never compared with anyone else. */
         MyWeekDto: {
@@ -3689,6 +3800,170 @@ export interface components {
             index: number;
             label: string;
         };
+        /** @description Squad availability for the week. */
+        ReportAvailabilityDto: {
+            /**
+             * Format: int32
+             * @description Players in the squad at the end of the week.
+             */
+            squad: number;
+            /**
+             * Format: int32
+             * @description Available at the end of the week (today's status for the current week; no open injury for past weeks).
+             */
+            availableAtEnd: number;
+            /**
+             * Format: int32
+             * @description Injuries that happened during the week.
+             */
+            newInjuries: number;
+            /**
+             * Format: int32
+             * @description Players who returned to full availability during the week.
+             */
+            returned: number;
+            /** @description How "available" was decided for this week. */
+            basis: string;
+        };
+        /** @description One day of the microcycle with its team sessions. */
+        ReportDayDto: {
+            /** Format: date */
+            date: string;
+            /** @description Match-day code of the day's main session ("MD-3"), or "Off". */
+            code: string;
+            sessions: components["schemas"]["ReportSessionDto"][];
+        };
+        /** @description One player's week. */
+        ReportPlayerDto: {
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            positionLabel: string;
+            /** @description Today's availability (Available, Modified, Unavailable) for the current week; null for past weeks. */
+            availabilityNow: null | string;
+            /** @description Readiness status per day, Monday first: Ready, Caution, Flag, Insufficient, NotAssessed (unavailable, or an open injury on a past day), or "" (not in the squad yet / after today). */
+            statuses: string[];
+            /** Format: int32 */
+            sessions: number;
+            /** Format: int32 */
+            matchMinutes: number;
+            /** @description Available, NotAvailable (Coach) / NotConsented (others), or NoSessions. */
+            loadAvailability: string;
+            /**
+             * Format: double
+             * @description sRPE load this week (AU; missing ratings imputed as on Player 360).
+             */
+            weekLoadAu: null | number;
+            /**
+             * Format: double
+             * @description sRPE load over the same days of the week before (AU): a part week is compared like with like.
+             *         Null when the player joined during those days (a part-squad week would mislead).
+             */
+            previousWeekLoadAu: null | number;
+            /**
+             * Format: double
+             * @description High-speed running this week (m), from the team sessions with a GPS record.
+             */
+            hsrM: null | number;
+            /**
+             * Format: int32
+             * @description Team sessions with a usable GPS record (Good or Fair quality).
+             */
+            hsrSessions: null | number;
+            /**
+             * Format: int32
+             * @description Team sessions the player took part in: when larger, HSR is a part count.
+             */
+            hsrSessionsExpected: null | number;
+            /**
+             * Format: double
+             * @description Acute vs chronic load (EWMA) at the end of the week, or null with AcwrAvailability.
+             */
+            acwrEwma: null | number;
+            acwrAvailability: string;
+            /**
+             * Format: int32
+             * @description Check-ins done this week (null for the Coach).
+             */
+            checkIns: null | number;
+            /**
+             * Format: int32
+             * @description Days a check-in was expected (from joining or consenting; null for the Coach).
+             */
+            checkInsExpected: null | number;
+            /** @description Available, NotConsented, or null for the Coach. */
+            checkInState: null | string;
+        };
+        /** @description A criterion's % of the player's own reference at the start and the end of the week. */
+        ReportRtpCriterionDto: {
+            label: string;
+            /** Format: double */
+            targetPct: number;
+            /** Format: double */
+            startPct: null | number;
+            /** Format: double */
+            endPct: null | number;
+            metAtEnd: null | boolean;
+        };
+        /** @description A return-to-play case open during the week: its stage now and each criterion at the start and end of the week. */
+        ReportRtpDto: {
+            /** Format: int32 */
+            caseId: number;
+            /** Format: int32 */
+            athleteId: number;
+            name: string;
+            bodyRegion: null | string;
+            stageNow: string;
+            /** Format: int32 */
+            daysInStage: number;
+            /** @description Available, or NotConsented (health &amp; medical consent off: no detail). */
+            dataAvailability: string;
+            criteria: components["schemas"]["ReportRtpCriterionDto"][];
+            closed: boolean;
+        };
+        /**
+         * @description A team session: the plan (the session template's RPE × the planned duration) against what the players reported
+         *     (squad median of session RPE and sRPE load). Coaches' planned and players' perceived intensity often differ
+         *     (Brink et al. 2014), which is why the two are shown side by side.
+         */
+        ReportSessionDto: {
+            title: string;
+            type: string;
+            /** Format: int32 */
+            plannedDurationMin: number;
+            /**
+             * Format: int32
+             * @description The template's intended CR-10 rating (null when the session has no template).
+             */
+            plannedRpe: null | number;
+            /**
+             * Format: int32
+             * @description Planned RPE × planned duration (AU).
+             */
+            plannedAu: null | number;
+            /**
+             * Format: double
+             * @description Median reported CR-10 of the players who rated it (consenting players only).
+             */
+            medianRpe: null | number;
+            /**
+             * Format: double
+             * @description Median minutes of the same players (substitutes and modified training pull it down).
+             */
+            medianMinutes: null | number;
+            /**
+             * Format: double
+             * @description Median sRPE load of the same players (AU).
+             */
+            medianAu: null | number;
+            /**
+             * Format: int32
+             * @description Players whose rating is counted (null for the Coach: it could reveal who declined consent).
+             */
+            rated: null | number;
+        };
         /** @description An earlier injury. */
         ReportedInjuryDto: {
             bodyRegion: string;
@@ -3844,6 +4119,8 @@ export interface components {
             missing: null | string;
             /** @description How the value is worked out (for the "how is this calculated?" drawer). */
             formula: string;
+            /** @description Set when the reference is a fallback (e.g. no full match before the injury), shown under the value. */
+            basis: null | string;
         };
         RtpDto: {
             stage: string;
@@ -3868,7 +4145,7 @@ export interface components {
             returnedOn: null | string;
             notes: null | string;
         };
-        /** @description The shared sign-off for "return to performance": physio and head of performance. */
+        /** @description The shared sign-off for "return to performance": physio and head of performance, each with their reason. */
         RtpSignOffDto: {
             physioBy: null | string;
             /** Format: date-time */
@@ -3876,6 +4153,20 @@ export interface components {
             performanceBy: null | string;
             /** Format: date-time */
             performanceUtc: null | string;
+            physioNote: null | string;
+            performanceNote: null | string;
+            /** @description How the player told the physio they feel about returning (Ready or NotSure; null before that sign-off). */
+            physioPlayerView: null | string;
+            /** @description How the player told the head of performance they feel. */
+            performancePlayerView: null | string;
+        };
+        /**
+         * @description A sign-off: the player's view (asked first: Ready, NotSure or NotReady; NotReady stops the sign-off) and the reason,
+         *     required when a criterion is unmet or the player isn't sure.
+         */
+        RtpSignOffRequestDto: {
+            playerView: null | string;
+            note: null | string;
         };
         /** @description Move a case to another stage (not to "return to performance": that needs both sign-offs). */
         RtpStageChangeDto: {
@@ -4039,6 +4330,49 @@ export interface components {
             monotony: null | number;
             /** Format: double */
             strainAu: null | number;
+        };
+        /**
+         * @description The weekly report (brief §4.9): one Monday–Sunday week of availability, readiness flags, load per player, check-in
+         *     compliance and return-to-play progress, laid out for printing. Coaches get the same report without the health parts.
+         */
+        WeeklyReportDto: {
+            /**
+             * Format: date
+             * @description Monday.
+             */
+            weekStart: string;
+            /**
+             * Format: date
+             * @description Sunday, or today for the current week (then IsPartial).
+             */
+            weekEnd: string;
+            isPartial: boolean;
+            /**
+             * Format: date
+             * @description Monday of the week before, if the season has data then.
+             */
+            previousWeek: null | string;
+            /**
+             * Format: date
+             * @description Monday of the week after, if it has started.
+             */
+            nextWeek: null | string;
+            clubName: string;
+            squadName: string;
+            /** Format: date-time */
+            generatedUtc: string;
+            generatedFor: string;
+            availability: components["schemas"]["ReportAvailabilityDto"];
+            /** @description The week's days with the team sessions: planned vs actual (microcycle). */
+            days: components["schemas"]["ReportDayDto"][];
+            /** @description One row per player in the squad that week. */
+            players: components["schemas"]["ReportPlayerDto"][];
+            /** @description False for the Coach: no check-in compliance and no return-to-play section. */
+            showsHealth: boolean;
+            /** @description Return-to-play cases open during the week (null for roles without medical access). */
+            rtp: null | components["schemas"]["ReportRtpDto"][];
+            /** @description How to read the report (shown on paper too). */
+            notes: string[];
         };
         WellnessDayDto: {
             /** Format: date */

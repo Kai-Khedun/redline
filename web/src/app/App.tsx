@@ -19,6 +19,7 @@ const RtpPage = lazy(() => import("../features/rtp/RtpPage"));
 const DataTrustPage = lazy(() => import("../features/trust/DataTrustPage"));
 const PrivacyPage = lazy(() => import("../features/me/PrivacyPage"));
 const SignInPage = lazy(() => import("../features/auth/SignInPage"));
+const WeeklyReportPage = lazy(() => import("../features/reports/WeeklyReportPage"));
 
 /** Every staff and athlete page needs a sign-in; without one (or once it expires) the sign-in page opens. */
 function RequireSignIn() {
@@ -48,6 +49,7 @@ export function App() {
         <Route path="planner" element={<Suspense fallback={<Loading />}><PlannerPage /></Suspense>} />
         <Route path="rtp" element={<Suspense fallback={<Loading />}><RtpPage /></Suspense>} />
         <Route path="data-trust" element={<Suspense fallback={<Loading />}><DataTrustPage /></Suspense>} />
+        <Route path="reports/weekly" element={<Suspense fallback={<Loading />}><WeeklyReportPage /></Suspense>} />
         <Route path="setup" element={<Suspense fallback={<Loading />}><SetupPage /></Suspense>} />
         <Route path="*" element={<ComingSoon title="Not found" phase={3} />} />
       </Route>

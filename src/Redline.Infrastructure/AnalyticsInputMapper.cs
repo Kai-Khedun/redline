@@ -83,8 +83,8 @@ public static class AnalyticsInputMapper
     }
 
     /// <summary>
-    /// Consent on a date = the latest decision recorded by the end of that day (append-only history). For an under-18
-    /// only a guardian's "yes" counts (POPIA s35), whatever the record says.
+    /// Consent on a date = the latest decision recorded by the end of that day (append-only history), if it is a "yes"
+    /// from the right person (see <see cref="IsActiveGrant"/>).
     /// </summary>
     /// <param name="consents">The athlete's consent records.</param>
     /// <param name="type">Consent category.</param>
@@ -97,8 +97,16 @@ public static class AnalyticsInputMapper
             .Where(c => c.ConsentType == type && c.TimestampUtc <= endOfDay)
             .OrderBy(c => c.TimestampUtc)
             .LastOrDefault();
-        return latest is { Granted: true } && (!isMinor || latest.GivenBy == ConsentGivenBy.Guardian);
+        return IsActiveGrant(latest, isMinor);
     }
+
+    /// <summary>
+    /// Whether a latest decision is an active "yes". It must come from the person who can consent now: for an under-18
+    /// a parent or guardian (POPIA ss34–35), for an adult the athlete (s11(1)(a)). So a guardian's "yes" lapses when the
+    /// athlete turns 18 and stays off until they choose for themselves; nothing carries over silently.
+    /// </summary>
+    public static bool IsActiveGrant(ConsentRecord? latest, bool isMinor) =>
+        latest is { Granted: true } && latest.GivenBy == (isMinor ? ConsentGivenBy.Guardian : ConsentGivenBy.Self);
 
     /// <summary>
     /// Median RPE of the squad mates who rated each session: the same-session value used for imputation.

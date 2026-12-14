@@ -36,8 +36,60 @@ public static class RtpEndpoints
         new(nameof(RtpStage.ReturnToPerformance), "Return to performance", "Match-fit. Needs both sign-offs: physio and head of performance."),
     ];
 
+    /// <summary>The stages as an athlete reads them (the athlete app).</summary>
+    private static readonly Dictionary<RtpStage, (string Title, string Text)> AthleteStages = new()
+    {
+        [RtpStage.Injured] = ("Injured", "The first days: protecting the injury while it settles, with the medical team."),
+        [RtpStage.RehabControl] = ("Rehab", "Building back strength and running in a controlled way with the medical team."),
+        [RtpStage.ReturnToParticipation] = ("Modified training", "Training with the squad for parts of sessions, with changes agreed with the medical team."),
+        [RtpStage.ReturnToSport] = ("Full training", "Full training with the squad. Back to match play is decided together with you."),
+        [RtpStage.ReturnToPerformance] = ("Back to playing", "Signed off by the physio and the head of performance: available for matches again."),
+    };
+
+    /// <summary>
+    /// The athlete's own case for the athlete app (brief §4.6), or null without a case. Same live values as the board;
+    /// worded for the athlete; no clinical notes. Without health &amp; medical consent only the stage is shown.
+    /// </summary>
+    internal static MyRtpDto? ForAthlete(SquadData data, int athleteId, CurrentUser user)
+    {
+        var from = data.Today.AddDays(-AthleteClosedShownDays);
+        var rtpCase = data.RtpCases
+            .Where(c => c.Injury.AthleteId == athleteId && (c.Injury.ReturnedOn is null || c.Injury.ReturnedOn >= from))
+            .OrderByDescending(c => c.Injury.DateOfInjury).FirstOrDefault();
+        if (rtpCase is null)
+        {
+            return null;
+        }
+        var card = Card(data, rtpCase, user);
+        var (title, text) = AthleteStages[rtpCase.Stage];
+        var guides = card.Criteria.Select(c => new MyRtpGuideDto(AthleteGuide(c.Metric), c.TargetPct, c.ValuePct, c.Met,
+            c.ValuePct is null ? "No value yet: it comes from your sessions and tests since the injury." : null)).ToList();
+        return new MyRtpDto(rtpCase.Stage.ToString(), title, text, card.DaysInStage, card.Injury?.BodyRegion, card.DataAvailability, guides,
+            rtpCase.PhysioSignOffUtc is not null, rtpCase.PerformanceSignOffUtc is not null, rtpCase.PhysioPlayerView, rtpCase.PerformancePlayerView, card.Closed);
+    }
+
+    /// <summary>A closed case stays in the athlete app for two weeks after they're back.</summary>
+    private const int AthleteClosedShownDays = 14;
+
+    private static string AthleteGuide(string metric) => metric switch
+    {
+        nameof(RtpMetric.MaxSpeedPctOfBaselineMss) => "Top speed",
+        nameof(RtpMetric.CmjPctOfBaseline) => "Jump height",
+        nameof(RtpMetric.ChronicLoadPctOfPreInjury) => "Training load built back up",
+        _ => "High-speed running",
+    };
+
     private const string CriteriaNote =
         "Staff-set criteria, each against the player's own pre-injury values. They inform a shared decision; they never move a player on by themselves.";
+
+    /// <summary>The player's answers to "how do you feel about returning?".</summary>
+    public static readonly IReadOnlyList<string> PlayerViews = ["Ready", "NotSure", "NotReady"];
+
+    /// <summary>A reason is a sentence, not a tick: at least this many characters.</summary>
+    private const int MinNoteLength = 15;
+
+    /// <summary>Longest reason stored (database column size).</summary>
+    private const int MaxNoteLength = 500;
 
     public static void MapRtpApi(this IEndpointRouteBuilder app)
     {
@@ -100,6 +152,7 @@ public static class RtpEndpoints
         rtpCase.Stage = stage;
         rtpCase.StageEnteredOn = data.Today;
         (rtpCase.PhysioSignOffBy, rtpCase.PhysioSignOffUtc, rtpCase.PerformanceSignOffBy, rtpCase.PerformanceSignOffUtc) = (null, null, null, null);
+        (rtpCase.PhysioSignOffNote, rtpCase.PerformanceSignOffNote, rtpCase.PhysioPlayerView, rtpCase.PerformancePlayerView) = (null, null, null, null);
         rtpCase.Injury.Athlete.Status = stage is RtpStage.Injured or RtpStage.RehabControl ? AvailabilityStatus.Unavailable : AvailabilityStatus.Modified;
         Audit(db, user, "Write", $"RtpStage:{stage}", rtpCase.Injury.AthleteId);
         await db.SaveChangesAsync(ct);
@@ -110,8 +163,11 @@ public static class RtpEndpoints
     /// <summary>
     /// The physio or the head of performance signs off "return to performance" for a case in "return to sport". When
     /// both have signed, the case moves on and the player is available again: two people decided, nothing automatic.
+    /// The player is part of the decision (Ardern et al. 2016): each sign-off records how they feel about returning, and
+    /// signing with a criterion not met, or a player who isn't sure, needs a written reason.
     /// </summary>
-    private static async Task<Results<Ok<RtpBoardDto>, ProblemHttpResult>> SignOff(int caseId, HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
+    private static async Task<Results<Ok<RtpBoardDto>, ProblemHttpResult>> SignOff(int caseId, RtpSignOffRequestDto? request, HttpContext http,
+        RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
     {
         var user = CurrentUserFilter.Current(http);
         if (user.Role is not (UserRole.Physio or UserRole.HeadOfPerformance))
@@ -127,16 +183,45 @@ public static class RtpEndpoints
         {
             return Problem(StatusCodes.Status409Conflict, "Not ready for sign-off", "Sign-off is for a player in return to sport (full training).");
         }
+        string playerView = request?.PlayerView ?? "";
+        string firstName = rtpCase.Injury.Athlete.FirstName;
+        if (!PlayerViews.Contains(playerView))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "Ask the player first",
+                $"Record how {firstName} feels about returning (Ready, NotSure or NotReady): the player is part of this decision.");
+        }
+        // A player who doesn't feel ready isn't overruled by two signatures: that answer starts a conversation (rule 9).
+        if (playerView == "NotReady")
+        {
+            return Problem(StatusCodes.Status409Conflict, $"Talk with {firstName} again first",
+                $"{firstName} doesn't feel ready yet. Sign-off waits until a later conversation, when they feel ready or are unsure and you give a reason.");
+        }
+        string note = (request?.Note ?? "").Trim();
+        if (note.Length > MaxNoteLength)
+        {
+            return Problem(StatusCodes.Status400BadRequest, "Reason too long", $"Keep the reason to {MaxNoteLength} characters.");
+        }
+        var data = await cache.GetAsync(ct);
+        // Criteria are judged live, exactly as the board shows them; "no value yet" counts as not met, and so does a
+        // card without detail (health & medical consent off): nobody can see the criteria are met.
+        var card = Card(data, data.RtpCases.First(c => c.Id == caseId), user);
+        var unmet = card.DataAvailability == "Available"
+            ? card.Criteria.Where(c => c.Met != true).Select(c => c.Label).ToList()
+            : ["criteria can't be shown (health & medical consent is off)"];
+        if ((unmet.Count > 0 || playerView != "Ready") && note.Length < MinNoteLength)
+        {
+            string why = unmet.Count > 0 ? $"Not met: {string.Join("; ", unmet)}." : $"{firstName} isn't sure yet.";
+            return Problem(StatusCodes.Status400BadRequest, "Give a reason", $"{why} Write a short reason for signing off anyway (at least {MinNoteLength} characters).");
+        }
         var now = DateTime.UtcNow;
         if (user.Role == UserRole.Physio)
         {
-            (rtpCase.PhysioSignOffBy, rtpCase.PhysioSignOffUtc) = (user.Actor, now);
+            (rtpCase.PhysioSignOffBy, rtpCase.PhysioSignOffUtc, rtpCase.PhysioSignOffNote, rtpCase.PhysioPlayerView) = (user.Actor, now, note.Length > 0 ? note : null, playerView);
         }
         else
         {
-            (rtpCase.PerformanceSignOffBy, rtpCase.PerformanceSignOffUtc) = (user.Actor, now);
+            (rtpCase.PerformanceSignOffBy, rtpCase.PerformanceSignOffUtc, rtpCase.PerformanceSignOffNote, rtpCase.PerformancePlayerView) = (user.Actor, now, note.Length > 0 ? note : null, playerView);
         }
-        var data = await cache.GetAsync(ct);
         if (rtpCase.PhysioSignOffUtc is not null && rtpCase.PerformanceSignOffUtc is not null)
         {
             rtpCase.Stage = RtpStage.ReturnToPerformance;
@@ -194,7 +279,8 @@ public static class RtpEndpoints
         var injury = rtpCase.Injury;
         var athlete = data.Find(injury.AthleteId)!;
         var today = data.Today;
-        var signOff = new RtpSignOffDto(rtpCase.PhysioSignOffBy, rtpCase.PhysioSignOffUtc, rtpCase.PerformanceSignOffBy, rtpCase.PerformanceSignOffUtc);
+        var signOff = new RtpSignOffDto(rtpCase.PhysioSignOffBy, rtpCase.PhysioSignOffUtc, rtpCase.PerformanceSignOffBy, rtpCase.PerformanceSignOffUtc,
+            rtpCase.PhysioSignOffNote, rtpCase.PerformanceSignOffNote, rtpCase.PhysioPlayerView, rtpCase.PerformancePlayerView);
         int daysInStage = today.DayNumber - rtpCase.StageEnteredOn.DayNumber;
         bool closed = injury.ReturnedOn is not null;
 
@@ -243,7 +329,7 @@ public static class RtpEndpoints
             bool? met = shown is { } pct ? (c.Operator == CriterionOperator.GreaterOrEqual ? pct >= c.Target : pct <= c.Target) : null;
             int digits = c.Metric switch { RtpMetric.MaxSpeedPctOfBaselineMss => 2, RtpMetric.CmjPctOfBaseline => 1, _ => 0 }; // m/s, cm, AU/day and m
             return new RtpCriterionLiveDto(c.Id, c.Metric.ToString(), label, c.Operator.ToString(), c.Target, shown, Round(value.Current, digits),
-                Round(value.Reference, digits), unit, value.CurrentOn, met, value.Missing, formula);
+                Round(value.Reference, digits), unit, value.CurrentOn, met, value.Missing, formula, value.Basis);
         }).ToList();
 
         var curve = performance ? RtpCriteria.ChronicCurve(daily, injury.DateOfInjury.AddDays(-CurveDaysBeforeInjury), config) : [];

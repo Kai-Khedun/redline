@@ -64,7 +64,7 @@ public sealed class RtpApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client(Hop).PatchAsJsonAsync($"/api/rtp/{mandlaCase}/stage", move("ReturnToParticipation"))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await api.Client(Physio).PatchAsJsonAsync($"/api/rtp/{mandlaCase}/stage", move("ReturnToPerformance"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client(Physio).PatchAsJsonAsync($"/api/rtp/{mandlaCase}/stage", move("Healed"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await api.Client(Physio).PostAsync($"/api/rtp/{mandlaCase}/sign-off", null)).StatusCode); // not in return to sport
+        Assert.Equal(HttpStatusCode.Conflict, (await api.Client(Physio).PostAsJsonAsync($"/api/rtp/{mandlaCase}/sign-off", new RtpSignOffRequestDto("Ready", null))).StatusCode); // not in return to sport
 
         var response = await api.Client(Physio).PatchAsJsonAsync($"/api/rtp/{mandlaCase}/stage", move("ReturnToParticipation"));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -88,13 +88,29 @@ public sealed class RtpApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     {
         int liamCase = CaseOf(await Board(Physio), "Liam Petersen").CaseId;
 
-        var afterHop = CaseOf((await (await api.Client(Hop).PostAsync($"/api/rtp/{liamCase}/sign-off", null)).Content.ReadFromJsonAsync<RtpBoardDto>())!, "Liam Petersen");
+        string url = $"/api/rtp/{liamCase}/sign-off";
+
+        // The player is part of the decision: without his view there is no sign-off.
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client(Hop).PostAsync(url, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client(Hop).PostAsJsonAsync(url, new RtpSignOffRequestDto("Maybe", null))).StatusCode);
+        // A player who doesn't feel ready isn't overruled, whatever the reason given.
+        Assert.Equal(HttpStatusCode.Conflict, (await api.Client(Hop).PostAsJsonAsync(url, new RtpSignOffRequestDto("NotReady", "All criteria reviewed, he will be fine."))).StatusCode);
+        // Liam's CMJ (91 %) and chronic load (66 %) are below target: signing anyway needs a written reason.
+        var noReason = await api.Client(Hop).PostAsJsonAsync(url, new RtpSignOffRequestDto("Ready", "ok"));
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        Assert.Contains("CMJ", (await noReason.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>())!.Detail);
+
+        const string reason = "Jump within his noise band; load rebuilt over 3 full weeks, agreed with Liam.";
+        var afterHop = CaseOf((await (await api.Client(Hop).PostAsJsonAsync(url, new RtpSignOffRequestDto("Ready", reason))).Content.ReadFromJsonAsync<RtpBoardDto>())!, "Liam Petersen");
         Assert.Equal("ReturnToSport", afterHop.Stage);                  // one sign-off is not enough
         Assert.NotNull(afterHop.SignOff.PerformanceUtc);
         Assert.Null(afterHop.SignOff.PhysioUtc);
+        Assert.Equal((reason, "Ready"), (afterHop.SignOff.PerformanceNote, afterHop.SignOff.PerformancePlayerView));
 
-        var afterBoth = CaseOf((await (await api.Client(Physio).PostAsync($"/api/rtp/{liamCase}/sign-off", null)).Content.ReadFromJsonAsync<RtpBoardDto>())!, "Liam Petersen");
+        // Each signer records what the player told them: the physio's "not sure" doesn't overwrite the earlier "ready".
+        var afterBoth = CaseOf((await (await api.Client(Physio).PostAsJsonAsync(url, new RtpSignOffRequestDto("NotSure", "Unsure about sprinting; agreed a graded first match."))).Content.ReadFromJsonAsync<RtpBoardDto>())!, "Liam Petersen");
         Assert.Equal("ReturnToPerformance", afterBoth.Stage);
+        Assert.Equal(("NotSure", "Ready"), (afterBoth.SignOff.PhysioPlayerView, afterBoth.SignOff.PerformancePlayerView));
         Assert.True(afterBoth.Closed);
         await using (var db = api.NewDb())
         {

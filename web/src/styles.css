@@ -13,7 +13,7 @@
   --color-ready: #3ddc97;
   --color-caution: #ffb020;
   --color-flag: #ff4d4f;
-  --color-nodata: #5b6673;
+  --color-nodata: #7a8592; /* 4.7:1 or better on bg, surface and raised (WCAG AA small text) */
 
   --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
   --font-sans: "Geist Sans", system-ui, sans-serif;
@@ -76,4 +76,21 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .card-holo { animation: none; }
+}
+
+/* Print (the weekly report): black on white, no app chrome. Theme colours are variables, so redefining them recolours
+   every utility class; status colours stay (each status also prints a letter, so black and white works too). */
+@media print {
+  :root {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-raised: #ffffff;
+    --color-line: #c8c8c8;
+    --color-text: #000000;
+    --color-muted: #444444;
+    --color-nodata: #666666;
+  }
+  html, body { background: #ffffff; color: #000000; }
+  @page { margin: 12mm; }
+  .break-inside-avoid { break-inside: avoid; }
 }

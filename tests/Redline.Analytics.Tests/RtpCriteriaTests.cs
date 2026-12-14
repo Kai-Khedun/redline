@@ -53,9 +53,28 @@ public class RtpCriteriaTests
         Assert.Equal(730, value.Reference!.Value, 6);
         Assert.Equal(86.1644, value.Percent!.Value, 4);
 
+        Assert.Null(value.Basis);                            // full matches: no fallback
+
         var noMatches = RtpCriteria.HsrPctOfMatchDemand([.. sessions.Where(s => !s.IsMatch)], Injury, Day(16), Config);
         Assert.Null(noMatches.Percent);
-        Assert.Contains("no full match", noMatches.Missing);
+        Assert.Contains("no match of ≥ 60 min", noMatches.Missing);
+    }
+
+    [Fact]
+    public void Without_a_full_match_the_hsr_demand_falls_back_to_matches_of_60_minutes_and_says_so()
+    {
+        RtpSessionInput[] sessions =
+        [
+            new(Day(-30), true, 45, 9.0, 400),   // 45 minutes: below the fallback, left out
+            new(Day(-20), true, 60, 9.0, 300),   // per 90 = 300 × 90 / 60 = 450 m
+            new(Day(-10), true, 72, 9.0, 480),   // per 90 = 480 × 90 / 72 = 600 m
+            new(Day(12), false, 70, 8.4, 420),
+        ];
+        var value = RtpCriteria.HsrPctOfMatchDemand(sessions, Injury, Day(16), Config);
+        // Demand = (450 + 600) / 2 = 525 m. Best session 420 m → 420 / 525 × 100 = 80 %.
+        Assert.Equal(525, value.Reference!.Value, 6);
+        Assert.Equal(80, value.Percent!.Value, 6);
+        Assert.Contains("2 match(es) of ≥ 60 min", value.Basis);
     }
 
     [Fact]

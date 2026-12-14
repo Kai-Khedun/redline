@@ -71,4 +71,39 @@ public class ConsentGatingTests
         Assert.Equal(MetricAvailability.NotConsented, day.Cmj.Availability);
         Assert.Equal(MetricAvailability.Available, day.Wellness.Availability);
     }
+    [Fact]
+    public void A_guardians_yes_lapses_when_the_athlete_turns_18_until_they_choose_for_themselves()
+    {
+        var kayden = Data.AthletesByKey[Roster.Kayden];
+        var consents = Data.ConsentRecords.Where(c => c.Athlete == kayden).ToList();
+        Assert.All(consents.Where(c => c.Granted), c => Assert.Equal(ConsentGivenBy.Guardian, c.GivenBy));
+        DateOnly birthday18 = kayden.DateOfBirth.AddYears(18);    // 2027-05-14
+        DateOnly analysed = Data.AsOfDate;
+
+        // The day before he turns 18 his guardian's "yes" counts; on his birthday it no longer does.
+        Assert.True(AnalyticsInputMapper.HasConsent(consents, ConsentType.HrvWellness, birthday18.AddDays(-1), isMinor: true));
+        Assert.False(AnalyticsInputMapper.HasConsent(consents, ConsentType.HrvWellness, birthday18, isMinor: false));
+        Assert.Equal(MetricAvailability.NotConsented, AnalyseWith(kayden, consents, analysed, birthday18).Wellness.Availability);
+
+        // His own "yes" as an adult switches it back on.
+        consents.Add(new ConsentRecord
+        {
+            Athlete = kayden, ConsentType = ConsentType.HrvWellness, Granted = true, Version = "2026.1",
+            TimestampUtc = birthday18.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc), GivenBy = ConsentGivenBy.Self,
+        });
+        Assert.True(AnalyticsInputMapper.HasConsent(consents, ConsentType.HrvWellness, birthday18, isMinor: false));
+        Assert.NotEqual(MetricAvailability.NotConsented, AnalyseWith(kayden, consents, analysed, birthday18).Wellness.Availability);
+    }
+
+    [Fact]
+    public void A_minors_own_yes_and_an_adults_guardian_yes_never_count()
+    {
+        var self = new ConsentRecord { ConsentType = ConsentType.Research, Granted = true, Version = "2026.1", GivenBy = ConsentGivenBy.Self };
+        var guardian = new ConsentRecord { ConsentType = ConsentType.Research, Granted = true, Version = "2026.1", GivenBy = ConsentGivenBy.Guardian };
+        Assert.False(AnalyticsInputMapper.IsActiveGrant(self, isMinor: true));
+        Assert.True(AnalyticsInputMapper.IsActiveGrant(guardian, isMinor: true));
+        Assert.True(AnalyticsInputMapper.IsActiveGrant(self, isMinor: false));
+        Assert.False(AnalyticsInputMapper.IsActiveGrant(guardian, isMinor: false));
+        Assert.False(AnalyticsInputMapper.IsActiveGrant(null, isMinor: false));
+    }
 }

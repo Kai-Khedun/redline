@@ -184,8 +184,13 @@ internal sealed class RtpCaseConfig : IEntityTypeConfiguration<RtpCase>
 {
     public void Configure(EntityTypeBuilder<RtpCase> e)
     {
-        e.Property(r => r.PhysioSignOffBy).HasMaxLength(64);
-        e.Property(r => r.PerformanceSignOffBy).HasMaxLength(64);
+        // Sign-offs name the account (an email, up to 96 characters, like the audit log's actor).
+        e.Property(r => r.PhysioSignOffBy).HasMaxLength(96);
+        e.Property(r => r.PerformanceSignOffBy).HasMaxLength(96);
+        e.Property(r => r.PhysioSignOffNote).HasMaxLength(500);
+        e.Property(r => r.PerformanceSignOffNote).HasMaxLength(500);
+        e.Property(r => r.PhysioPlayerView).HasMaxLength(16);
+        e.Property(r => r.PerformancePlayerView).HasMaxLength(16);
         // Return to performance is a shared human decision: both sign-offs must exist.
         e.ToTable(t => t.HasCheckConstraint(
             "CK_RtpCase_SharedSignOff",

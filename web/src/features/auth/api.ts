@@ -31,12 +31,12 @@ export function useLogin(to?: string) {
   });
 }
 
-/** One-click demo sign-in as a role (the presenter's role switcher). */
-export function useDemoLogin() {
+/** One-click demo sign-in as a role (the presenter's role switcher). Staff go back to <to> if given. */
+export function useDemoLogin(to?: string) {
   const start = useStartSession();
   return useMutation<AuthSession, ApiError, { role: string; athleteId?: number | null }>({
     mutationFn: (body) => apiPost("/api/auth/demo", body),
-    onSuccess: (session) => start(session),
+    onSuccess: (session) => start(session, session.role === "Athlete" ? undefined : to),
   });
 }
 

@@ -465,6 +465,10 @@ public static class OnboardingEndpoints
             return NoLink();
         }
         var data = await cache.GetAsync(ct);
+        if (!invite.Athlete.IsMinorOn(data.Today))
+        {
+            return GrownUp(invite.Athlete);
+        }
         return TypedResults.Ok(new GuardianViewDto(invite.Athlete.FirstName, data.Club.Name, invite.Guardian!.Name, OnboardingRules.ConsentVersion,
             await ConsentService.ChoicesAsync(db, invite.AthleteId, isMinor: true, now, ct)));
     }
@@ -476,6 +480,10 @@ public static class OnboardingEndpoints
         if (await InviteTokens.FindAsync(db, token, InviteKind.Guardian, now, ct) is not { } invite)
         {
             return NoLink();
+        }
+        if (!invite.Athlete.IsMinorOn((await cache.GetAsync(ct)).Today))
+        {
+            return GrownUp(invite.Athlete);
         }
         if (ConsentService.Parse(request.Decisions) is not { } decisions)
         {
@@ -612,6 +620,10 @@ public static class OnboardingEndpoints
                 q.Percentile is { } p ? Math.Round(p, 1) : null, q.Reference?.Source, q.Reference?.Verified, q.Missing))],
             note, minted);
     }
+
+    /// <summary>A guardian decides only while the athlete is under 18 (POPIA ss34–35); after that the athlete decides.</summary>
+    private static ProblemHttpResult GrownUp(Athlete athlete) =>
+        Problem(StatusCodes.Status410Gone, "No longer needed", $"{athlete.FirstName} is 18 now and makes their own privacy choices.");
 
     private static ProblemHttpResult NoLink() =>
         Problem(StatusCodes.Status404NotFound, "Link not valid", "This link has expired or been replaced. Ask staff for a new one.");

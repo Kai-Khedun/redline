@@ -151,8 +151,11 @@ public static class MeEndpoints
             .Select(c => new ConsentHistoryDto(c.ConsentType.ToString(), c.Granted, c.GivenBy.ToString(), c.TimestampUtc, c.Version)).ToListAsync(ct);
         var guardian = await db.Guardians.AsNoTracking().Where(g => g.AthleteId == id).OrderBy(g => g.Id).FirstOrDefaultAsync(ct);
         bool isMinor = data.Find(id)!.IsMinorOn(data.Today);
+        // Turned 18 with a guardian's "yes" still the latest word on something: that "yes" no longer counts.
+        var latest = await OnboardingRules.LatestConsentsAsync(db, id, now, ct);
+        bool turnedEighteen = !isMinor && latest.Values.Any(r => r.Granted && r.GivenBy == ConsentGivenBy.Guardian);
         return new ConsentCentreDto(isMinor, OnboardingRules.ConsentVersion, await ConsentService.ChoicesAsync(db, id, isMinor, now, ct),
-            guardian is null ? null : new GuardianDto(guardian.Name, guardian.Email, guardian.Relationship), history, guardianLink);
+            guardian is null ? null : new GuardianDto(guardian.Name, guardian.Email, guardian.Relationship), history, guardianLink, turnedEighteen);
     }
 
     private static async Task<MeDto> ViewAsync(RedlineDbContext db, SquadData data, int id, CancellationToken ct)
@@ -183,7 +186,8 @@ public static class MeEndpoints
 
         var reminder = await db.Athletes.AsNoTracking().Where(a => a.Id == id).Select(a => a.CheckInReminder).FirstOrDefaultAsync(ct);
         return new MeDto(id, athlete.FirstName, athlete.IsMinorOn(today), today, wellness, performance, todayCheckIn,
-            reminder?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), sessions, week);
+            reminder?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), sessions, week,
+            Rtp.RtpEndpoints.ForAthlete(data, id, new CurrentUser(UserRole.Athlete, id, $"athlete-{id}")));
     }
 
     private static Task<bool> ActiveAsync(RedlineDbContext db, SquadData data, int athleteId, ConsentType type, CancellationToken ct) =>

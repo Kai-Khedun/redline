@@ -83,11 +83,10 @@ public static class OnboardingRules
     public const int MinAge = 14, MaxAge = 45;
 
     /// <summary>
-    /// Whether a consent decision is an active "yes". For an under-18 only a guardian's "yes" counts (POPIA s35):
-    /// the athlete's own "yes" never does, even if a record says so.
+    /// Whether a consent decision is an active "yes". For an under-18 only a guardian's "yes" counts (POPIA s35): the
+    /// athlete's own "yes" never does. For an adult only their own "yes" counts: a guardian's lapses at 18.
     /// </summary>
-    public static bool IsActive(ConsentRecord? latest, bool isMinor) =>
-        latest is { Granted: true } && (!isMinor || latest.GivenBy == ConsentGivenBy.Guardian);
+    public static bool IsActive(ConsentRecord? latest, bool isMinor) => Infrastructure.AnalyticsInputMapper.IsActiveGrant(latest, isMinor);
 
     /// <summary>The latest decision per consent type (records up to now).</summary>
     public static async Task<Dictionary<ConsentType, ConsentRecord>> LatestConsentsAsync(RedlineDbContext db, int athleteId, DateTime nowUtc, CancellationToken ct)

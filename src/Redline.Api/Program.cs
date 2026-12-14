@@ -11,6 +11,7 @@ using Redline.Api.Setup;
 using Redline.Api.Trust;
 using Redline.Api.Planner;
 using Redline.Api.Pulse;
+using Redline.Api.Reports;
 using Redline.Infrastructure;
 using Redline.Infrastructure.Identity;
 using Scalar.AspNetCore;
@@ -112,6 +113,7 @@ app.MapMeApi();
 app.MapRtpApi();
 app.MapSetupApi();
 app.MapDataTrustApi();
+app.MapWeeklyReportApi();
 
 app.Run();
 

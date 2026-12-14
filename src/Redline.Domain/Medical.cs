@@ -37,6 +37,17 @@ public class RtpCase
     public DateTime? PhysioSignOffUtc { get; set; }
     public string? PerformanceSignOffBy { get; set; }
     public DateTime? PerformanceSignOffUtc { get; set; }
+    /// <summary>The physio's reason for signing off, required when a criterion is not met or the player isn't sure.</summary>
+    public string? PhysioSignOffNote { get; set; }
+    /// <summary>The head of performance's reason, same rule.</summary>
+    public string? PerformanceSignOffNote { get; set; }
+    /// <summary>
+    /// The player's own view of returning as the physio heard it at sign-off (Ready or NotSure): the athlete is part of
+    /// the decision (Ardern et al. 2016). Each signer records what the player told them; neither overwrites the other.
+    /// </summary>
+    public string? PhysioPlayerView { get; set; }
+    /// <summary>The player's view as the head of performance heard it at sign-off.</summary>
+    public string? PerformancePlayerView { get; set; }
 
     public List<RtpCriterion> Criteria { get; set; } = [];
 }

@@ -11,10 +11,10 @@ const liam: RtpCard = {
   injury: { bodyRegion: "Right posterior thigh", type: "Hamstring strain", severity: "Severe", dateOfInjury: "2026-09-23", daysSinceInjury: 77, expectedReturn: "2026-12-16", returnedOn: null, notes: null },
   stage: "ReturnToSport", stageEnteredOn: "2026-11-26", daysInStage: 13,
   criteria: [
-    { id: 11, metric: "MaxSpeedPctOfBaselineMss", label: "Max speed ≥ 90% of baseline MSS", operator: "GreaterOrEqual", targetPct: 90, valuePct: 93, current: 8.57, reference: 9.25, unit: "m/s", currentOn: "2026-12-06", met: true, missing: null, formula: "Best peak speed…" },
-    { id: 12, metric: "CmjPctOfBaseline", label: "CMJ ≥ 95% of pre-injury", operator: "GreaterOrEqual", targetPct: 95, valuePct: 91, current: 37.2, reference: 40.7, unit: "cm", currentOn: "2026-12-07", met: false, missing: null, formula: "Latest jump test…" },
+    { id: 11, metric: "MaxSpeedPctOfBaselineMss", label: "Max speed ≥ 90% of baseline MSS", operator: "GreaterOrEqual", targetPct: 90, valuePct: 93, current: 8.57, reference: 9.25, unit: "m/s", currentOn: "2026-12-06", met: true, missing: null, formula: "Best peak speed…", basis: null },
+    { id: 12, metric: "CmjPctOfBaseline", label: "CMJ ≥ 95% of pre-injury", operator: "GreaterOrEqual", targetPct: 95, valuePct: 91, current: 37.2, reference: 40.7, unit: "cm", currentOn: "2026-12-07", met: false, missing: null, formula: "Latest jump test…", basis: null },
   ],
-  signOff: { physioBy: null, physioUtc: null, performanceBy: null, performanceUtc: null },
+  signOff: { physioBy: null, physioUtc: null, performanceBy: null, performanceUtc: null, physioNote: null, performanceNote: null, physioPlayerView: null, performancePlayerView: null },
   chronicCurve: [{ date: "2026-09-09", chronicAu: 350 }, { date: "2026-12-09", chronicAu: 237 }], preInjuryChronicAu: 359, closed: false,
 };
 const board = (signOffAs: string, canMove: boolean): RtpBoard => ({
@@ -25,9 +25,9 @@ const board = (signOffAs: string, canMove: boolean): RtpBoard => ({
 
 function renderAs(role: "HeadOfPerformance" | "Physio", data: RtpBoard) {
   useSession.setState({ role, athleteId: null });
-  const calls: { url: string; method: string }[] = [];
+  const calls: { url: string; method: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-    calls.push({ url, method: init?.method ?? "GET" });
+    calls.push({ url, method: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : null });
     return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><RtpPage /></MemoryRouter></QueryClientProvider>);
@@ -45,11 +45,27 @@ describe("return-to-play board", () => {
     expect(screen.getByText(/1 of 2 met/)).toBeInTheDocument();
   });
 
-  it("lets the head of performance sign off but not move cases", async () => {
+  it("lets the head of performance sign off, after asking the player and giving a reason for the unmet criterion", async () => {
     const calls = renderAs("HeadOfPerformance", board("Performance", false));
-    fireEvent.click(await screen.findByRole("button", { name: "Sign off as head of performance" }));
+    const signOff = await screen.findByRole("button", { name: "Sign off as head of performance" });
+    expect(signOff).toBeDisabled();                                     // the player's view comes first
+    fireEvent.click(screen.getByLabelText("Feels ready"));
+    expect(signOff).toBeDisabled();                                     // CMJ is not met: a reason is required
+    expect(screen.getByText(/Reason for signing off with 1 criterion not met \(required\)/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Jump within his noise band; agreed with Liam." } });
+    fireEvent.click(signOff);
     await waitFor(() => expect(calls.some((c) => c.url === "/api/rtp/1/sign-off" && c.method === "POST")).toBe(true));
+    expect(calls.find((c) => c.url === "/api/rtp/1/sign-off")?.body).toEqual({ playerView: "Ready", note: "Jump within his noise band; agreed with Liam." });
     expect(screen.queryByLabelText("Move to")).not.toBeInTheDocument();
+  });
+
+  it("does not let staff sign off a player who doesn't feel ready", async () => {
+    renderAs("HeadOfPerformance", board("Performance", false));
+    const signOff = await screen.findByRole("button", { name: "Sign off as head of performance" });
+    fireEvent.click(screen.getByLabelText("Doesn't feel ready"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Criteria look fine to me, let's go." } });
+    expect(signOff).toBeDisabled();
+    expect(screen.getByText(/talk with Liam again first/)).toBeInTheDocument();
   });
 
   it("never offers 'return to performance' as a move: it needs both sign-offs", async () => {

@@ -45,7 +45,10 @@ public static class ConsentService
         {
             foreach (var (type, granted) in choices)
             {
-                if (!latest.TryGetValue(type, out var current) || current.Granted != granted || current.Version != OnboardingRules.ConsentVersion)
+                // A new record whenever the decision changes, the notice changed, or the last word wasn't the athlete's own
+                // (a guardian's choice from before they turned 18 never stands in for theirs).
+                if (!latest.TryGetValue(type, out var current) || current.Granted != granted || current.Version != OnboardingRules.ConsentVersion
+                    || current.GivenBy != ConsentGivenBy.Self)
                 {
                     db.ConsentRecords.Add(Record(athleteId, type, granted, ConsentGivenBy.Self, null, now));
                 }

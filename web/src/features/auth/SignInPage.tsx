@@ -12,7 +12,7 @@ export default function SignInPage() {
   const meta = useMeta();
   const options = useAuthOptions();
   const login = useLogin(from);
-  const demo = useDemoLogin();
+  const demo = useDemoLogin(from);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [athleteId, setAthleteId] = useState<number | null>(null);

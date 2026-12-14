@@ -11,6 +11,7 @@ const me: Me = {
   athleteId: 13, firstName: "Sipho", isMinor: false, today: "2026-12-09", wellnessAllowed: true, performanceAllowed: true, checkIn: null, reminder: "07:30",
   sessions: [{ sessionId: 501, date: "2026-12-09", title: "MD-3 strength & speed", durationMin: 80, rpe: null }],
   week: { days, thisWeekAu: 2220, lastWeekAu: 2050, sessions: 6, checkIns: 6 },
+  rtp: null,
 };
 
 function renderWith(data: Me) {
@@ -56,5 +57,39 @@ describe("athlete app", () => {
     const calls = renderWith(me);
     fireEvent.click(await screen.findByRole("button", { name: "7: Very hard" }));
     await waitFor(() => expect(calls.find((c) => c.url === "/api/checkins/rpe")?.body).toEqual({ sessionId: 501, rpe: 7 }));
+  });
+  it("shows the athlete their own return to play in plain words, never as a test to pass", async () => {
+    renderWith({
+      ...me, firstName: "Liam",
+      rtp: {
+        stage: "ReturnToSport", stageTitle: "Full training", stageText: "Full training with the squad.", daysInStage: 13, bodyRegion: "Right posterior thigh",
+        dataAvailability: "Available", physioSignedOff: false, performanceSignedOff: true, physioPlayerView: null, performancePlayerView: "Ready", closed: false,
+        guides: [
+          { title: "Top speed", targetPct: 90, valuePct: 93, reached: true, missing: null },
+          { title: "Jump height", targetPct: 95, valuePct: 91, reached: false, missing: null },
+        ],
+      },
+    });
+    expect(await screen.findByText("My return to play")).toBeInTheDocument();
+    expect(screen.getByText("Top speed")).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 reached so far/)).toBeInTheDocument();
+    expect(screen.getByText(/never move you on by themselves/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 so far/)).toBeInTheDocument();
+    expect(screen.getByText(/You told the head of performance: ready/)).toBeInTheDocument();
+    expect(screen.getByText(/Don't chase these numbers on your own/)).toBeInTheDocument();
+    expect(screen.queryByText(/fail/i)).not.toBeInTheDocument();
+  });
+
+  it("words rehab targets as what staff look for before full training, not something to chase", async () => {
+    renderWith({
+      ...me, firstName: "Mandla",
+      rtp: {
+        stage: "RehabControl", stageTitle: "Rehab", stageText: "Building back strength.", daysInStage: 6, bodyRegion: "Left calf",
+        dataAvailability: "Available", physioSignedOff: false, performanceSignedOff: false, physioPlayerView: null, performancePlayerView: null, closed: false,
+        guides: [{ title: "Top speed", targetPct: 90, valuePct: 62, reached: false, missing: null }],
+      },
+    });
+    expect(await screen.findByText(/before full training the staff look for about 90%/)).toBeInTheDocument();
+    expect(screen.queryByText(/aiming for/)).not.toBeInTheDocument();
   });
 });

@@ -17,7 +17,26 @@ public sealed record MeDto(
     CheckInDto? CheckIn,
     string? Reminder,
     IReadOnlyList<SessionToRateDto> Sessions,
-    MyWeekDto Week);
+    MyWeekDto Week,
+    MyRtpDto? Rtp);
+
+/// <summary>
+/// The athlete's own return to play, in plain words (an open case, or one closed in the last weeks). Without health &amp;
+/// medical consent only the stage is shown (<paramref name="DataAvailability"/> = NotConsented).
+/// </summary>
+/// <param name="Stage">Stage key (Injured … ReturnToPerformance).</param>
+/// <param name="StageText">What the stage means, for the athlete.</param>
+/// <param name="Guides">The staff's guides, each as a % of the athlete's own level before the injury.</param>
+/// <param name="PhysioSignedOff">The physio has signed off "return to performance".</param>
+/// <param name="PerformanceSignedOff">The head of performance has signed off.</param>
+/// <param name="PhysioPlayerView">What the athlete told the physio about returning at sign-off (Ready, NotSure), if asked yet.</param>
+/// <param name="PerformancePlayerView">What the athlete told the head of performance.</param>
+public sealed record MyRtpDto(string Stage, string StageTitle, string StageText, int DaysInStage, string? BodyRegion, string DataAvailability,
+    IReadOnlyList<MyRtpGuideDto> Guides, bool PhysioSignedOff, bool PerformanceSignedOff, string? PhysioPlayerView, string? PerformancePlayerView, bool Closed);
+
+/// <summary>One guide: e.g. top speed at 93% of the athlete's pre-injury level, the staff aiming for 90%.</summary>
+/// <param name="Missing">Why there is no value yet, in plain words.</param>
+public sealed record MyRtpGuideDto(string Title, double TargetPct, double? ValuePct, bool? Reached, string? Missing);
 
 /// <summary>A morning check-in: five 1–5 answers (higher is better) and optional sleep hours and HRV.</summary>
 public sealed record CheckInDto(int Fatigue, int Sleep, int Soreness, int Stress, int Mood, double? SleepHours, double? RmssdMs, int? RestingHr);
@@ -43,8 +62,10 @@ public sealed record RpeDto(int SessionId, int Rpe);
 
 /// <summary>The Consent Centre (brief §4.6): current choices, pending guardian confirmations and the full history.</summary>
 /// <param name="GuardianLink">Set when a change just created a guardian request (demo: shown instead of emailed).</param>
+/// <param name="TurnedEighteen">An adult whose guardian had said yes to something: those choices no longer count, and the
+/// athlete is asked to choose for themselves.</param>
 public sealed record ConsentCentreDto(bool IsMinor, string ConsentVersion, IReadOnlyList<ConsentChoiceDto> Choices, GuardianDto? Guardian,
-    IReadOnlyList<ConsentHistoryDto> History, string? GuardianLink);
+    IReadOnlyList<ConsentHistoryDto> History, string? GuardianLink, bool TurnedEighteen);
 
 /// <summary>One consent decision, newest first.</summary>
 public sealed record ConsentHistoryDto(string Type, bool Granted, string GivenBy, DateTime TimestampUtc, string Version);

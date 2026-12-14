@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { CheckInAnswers, Me, MyWeek, SessionToRate } from "../../api/types";
+import type { CheckInAnswers, Me, MyRtp, MyWeek, SessionToRate } from "../../api/types";
 import { formatDate, formatShortDate } from "../../ui/format";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
 import { Big, ErrorText } from "../onboarding/ConsentForm";
@@ -174,7 +174,59 @@ function WeekPanel({ week, performance }: { week: MyWeek; performance: boolean }
   );
 }
 
-/** /me: the athlete app (brief §4.6). Morning check-in, session ratings and the athlete's own week. */
+/**
+ * The athlete's own return to play: the stage in plain words and the staff's guides against their own level before the
+ * injury. Worded so a guide is never a test to pass, and the decision is made with the player, not by the numbers.
+ */
+function RtpPanel({ rtp }: { rtp: MyRtp }) {
+  const reached = rtp.guides.filter((g) => g.reached === true).length;
+  const signOffs = (rtp.physioSignedOff ? 1 : 0) + (rtp.performanceSignedOff ? 1 : 0);
+  // Early on (injured, rehab) a target reads as something to chase: say it's what staff look for before full training.
+  const early = rtp.stage === "Injured" || rtp.stage === "RehabControl";
+  const view = (key: string | null) => (key === "Ready" ? "ready" : key === "NotSure" ? "not sure yet" : null);
+  return (
+    <Panel title="My return to play">
+      <p className="text-lg font-semibold">{rtp.stageTitle}{rtp.bodyRegion && <span className="text-sm font-normal text-muted"> · {rtp.bodyRegion.toLowerCase()}</span>}</p>
+      <p className="text-sm text-muted">{rtp.stageText}{!rtp.closed && ` Day ${rtp.daysInStage + 1} of this stage.`}</p>
+      {rtp.dataAvailability === "NotConsented" ? (
+        <p className="mt-3 text-sm text-muted">Your health & medical consent is off, so your return-to-play details aren't shown here. You can change that in My privacy.</p>
+      ) : rtp.guides.length > 0 && (
+        <>
+          <p className="mt-3 text-sm text-muted">
+            The staff's guides, each against your own level before the injury ({reached} of {rtp.guides.length} reached so far). They help you and the
+            staff decide together; they never move you on by themselves.
+          </p>
+          <ul className="mt-2 space-y-2">
+            {rtp.guides.map((g) => (
+              <li key={g.title} className="rounded-xl border border-line p-3 text-sm">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">{g.title}</span>
+                  <span className={`num ${g.reached ? "text-ready" : "text-text"}`}>{g.valuePct !== null ? `${g.valuePct}%` : "–"}</span>
+                </div>
+                <p className="text-xs text-muted">
+                  {g.valuePct === null ? g.missing
+                    : early ? `of your level before the injury · before full training the staff look for about ${g.targetPct}%`
+                    : `of your level before the injury · the staff are aiming for ${g.targetPct}%`}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">Don't chase these numbers on your own: each step is planned with the medical team.</p>
+        </>
+      )}
+      {rtp.stage === "ReturnToSport" && (
+        <p className="mt-3 text-sm text-muted">
+          Back to playing needs the physio and the head of performance to sign off, after asking how you feel about it ({signOffs} of 2 so far).
+          {view(rtp.physioPlayerView) && ` You told the physio: ${view(rtp.physioPlayerView)}.`}
+          {view(rtp.performancePlayerView) && ` You told the head of performance: ${view(rtp.performancePlayerView)}.`}
+          {" "}If you don't feel ready, say so: they won't sign you off until you've talked it through.
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+/** /me: the athlete app (brief §4.6). Morning check-in, session ratings, the athlete's own week and return to play. */
 export default function MePage() {
   const me = useMe();
   if (me.isPending) return <Loading label="Loading your day" />;
@@ -188,6 +240,7 @@ export default function MePage() {
         <p className="num text-xs text-muted">{formatDate(data.today)}{data.reminder && ` · check-in reminder ${data.reminder}`}</p>
       </header>
       <div className="space-y-4">
+        {data.rtp && <RtpPanel rtp={data.rtp} />}
         <CheckInPanel me={data} />
         <SessionsPanel me={data} />
         <WeekPanel week={data.week} performance={data.performanceAllowed} />

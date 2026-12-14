@@ -179,6 +179,12 @@ public static class AnalyticsDefaults
     /// </summary>
     public const int RtpFullMatchMinMinutes = 75;
 
+    /// <summary>
+    /// Fallback for the match demand when an athlete has no full match before the injury: matches of at least 60 minutes,
+    /// still scaled per 90 and labelled as a fallback on the card. [ASSUMPTION: our choice.]
+    /// </summary>
+    public const int RtpFallbackMatchMinMinutes = 60;
+
     /// <summary>Individual SWC = 0.3 × within-athlete variation (Hopkins 2004).</summary>
     public const double SwcIndividualFactor = 0.3;
 
@@ -259,6 +265,7 @@ public static class AnalyticsDefaults
         new(ConfigKeys.RtpExposureWindowDays, RtpExposureWindowDays, "RTP: best session in this many days counts (speed, HSR)"),
         new(ConfigKeys.RtpMatchDemandMatches, RtpMatchDemandMatches, "RTP: pre-injury full matches averaged for match demand"),
         new(ConfigKeys.RtpFullMatchMinMinutes, RtpFullMatchMinMinutes, "RTP: minutes played for a match to count as full"),
+        new(ConfigKeys.RtpFallbackMatchMinMinutes, RtpFallbackMatchMinMinutes, "RTP: minutes for the match-demand fallback (no full match before the injury)"),
         new(ConfigKeys.StatsSwcIndividualFactor, SwcIndividualFactor, "Individual SWC factor × within-athlete variation"),
         new(ConfigKeys.StatsSwcSquadFactor, SwcSquadFactor, "Squad SWC factor × between-athlete SD"),
         new(ConfigKeys.ReadinessAmberDeviationSd, AmberDeviationSd, "Amber beyond this many SD (bad direction)"),
@@ -360,6 +367,8 @@ public static class ConfigKeys
     public const string RtpMatchDemandMatches = "Rtp.MatchDemandMatches";
     /// <summary>Key for <see cref="AnalyticsDefaults.RtpFullMatchMinMinutes"/>.</summary>
     public const string RtpFullMatchMinMinutes = "Rtp.FullMatchMinMinutes";
+    /// <summary>Key for <see cref="AnalyticsDefaults.RtpFallbackMatchMinMinutes"/>.</summary>
+    public const string RtpFallbackMatchMinMinutes = "Rtp.FallbackMatchMinMinutes";
     /// <summary>Key for <see cref="AnalyticsDefaults.SwcIndividualFactor"/>.</summary>
     public const string StatsSwcIndividualFactor = "Stats.SwcIndividualFactor";
     /// <summary>Key for <see cref="AnalyticsDefaults.SwcSquadFactor"/>.</summary>

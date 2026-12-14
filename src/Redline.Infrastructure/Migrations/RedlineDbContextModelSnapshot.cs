@@ -989,16 +989,32 @@ namespace Redline.Infrastructure.Migrations
                     b.Property<int>("InjuryId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PerformancePlayerView")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("PerformanceSignOffBy")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<string>("PerformanceSignOffNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime?>("PerformanceSignOffUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PhysioPlayerView")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("PhysioSignOffBy")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<string>("PhysioSignOffNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime?>("PhysioSignOffUtc")
                         .HasColumnType("timestamp with time zone");

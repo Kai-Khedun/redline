@@ -17,7 +17,8 @@ public sealed record RtpSessionInput(DateOnly Date, bool IsMatch, int MinutesPla
 /// <param name="Reference">The pre-injury reference it is compared with, or null.</param>
 /// <param name="CurrentOn">The day the current value comes from, or null.</param>
 /// <param name="Missing">What is missing when <paramref name="Percent"/> is null.</param>
-public sealed record RtpValue(double? Percent, double? Current, double? Reference, DateOnly? CurrentOn, string? Missing)
+/// <param name="Basis">Set when the reference came from a fallback (e.g. shorter matches), to show next to the value.</param>
+public sealed record RtpValue(double? Percent, double? Current, double? Reference, DateOnly? CurrentOn, string? Missing, string? Basis = null)
 {
     /// <summary>A value that can't be worked out, and why.</summary>
     public static RtpValue NotYet(string missing, double? reference = null) => new(null, null, reference, null, missing);
@@ -69,7 +70,8 @@ public static class RtpCriteria
     /// HSR % of match demand = highest single-session HSR distance in an exposure session ÷ the athlete's own match demand
     /// × 100. Match demand = mean HSR per 90 minutes (HSR × 90 ÷ minutes played) of their last
     /// <see cref="AnalyticsConfig.RtpMatchDemandMatches"/> full matches (≥ <see cref="AnalyticsConfig.RtpFullMatchMinMinutes"/>
-    /// min) before the injury, so a 76- and a 96-minute match count alike.
+    /// min) before the injury, so a 76- and a 96-minute match count alike. With no full match before the injury, the last
+    /// matches of ≥ <see cref="AnalyticsConfig.RtpFallbackMatchMinMinutes"/> min are used instead, and the value says so.
     /// </summary>
     /// <param name="sessions">The athlete's GPS sessions.</param>
     /// <param name="injuryDate">Date of injury.</param>
@@ -78,11 +80,18 @@ public static class RtpCriteria
     public static RtpValue HsrPctOfMatchDemand(IEnumerable<RtpSessionInput> sessions, DateOnly injuryDate, DateOnly asOf, AnalyticsConfig config)
     {
         var list = sessions.ToList();
-        var matches = list.Where(s => s.IsMatch && s.Date < injuryDate && s.MinutesPlayed >= config.RtpFullMatchMinMinutes)
+        List<RtpSessionInput> LastMatches(int minMinutes) => list.Where(s => s.IsMatch && s.Date < injuryDate && s.MinutesPlayed >= minMinutes)
             .OrderBy(s => s.Date).TakeLast(config.RtpMatchDemandMatches).ToList();
+        var matches = LastMatches(config.RtpFullMatchMinMinutes);
+        string? basis = null;
         if (matches.Count == 0)
         {
-            return RtpValue.NotYet("no full match before the injury to set the match demand");
+            matches = LastMatches(config.RtpFallbackMatchMinMinutes);
+            basis = $"No full match (≥ {config.RtpFullMatchMinMinutes} min) before the injury: match demand from {matches.Count} match(es) of ≥ {config.RtpFallbackMatchMinMinutes} min, scaled per 90.";
+        }
+        if (matches.Count == 0)
+        {
+            return RtpValue.NotYet($"no match of ≥ {config.RtpFallbackMatchMinMinutes} min before the injury to set the match demand");
         }
         double demandM = Stats.Mean([.. matches.Select(m => m.HsrDistanceM * MinutesPer90 / m.MinutesPlayed)]);
         if (demandM <= 0)
@@ -92,7 +101,7 @@ public static class RtpCriteria
         var best = Exposure(list, injuryDate, asOf, config).OrderByDescending(s => s.HsrDistanceM).FirstOrDefault();
         return best is null
             ? RtpValue.NotYet($"no GPS session in the last {config.RtpExposureWindowDays} days since the injury", demandM)
-            : new RtpValue(best.HsrDistanceM / demandM * 100, best.HsrDistanceM, demandM, best.Date, null);
+            : new RtpValue(best.HsrDistanceM / demandM * 100, best.HsrDistanceM, demandM, best.Date, null, basis);
     }
 
     /// <summary>

@@ -43,11 +43,21 @@ public sealed record RtpInjuryDto(string BodyRegion, string Type, string Severit
 /// <param name="Reference">The pre-injury reference in <paramref name="Unit"/>.</param>
 /// <param name="Met">Whether the target is met, or null when there's no value yet.</param>
 /// <param name="Formula">How the value is worked out (for the "how is this calculated?" drawer).</param>
+/// <param name="Basis">Set when the reference is a fallback (e.g. no full match before the injury), shown under the value.</param>
 public sealed record RtpCriterionLiveDto(int Id, string Metric, string Label, string Operator, double TargetPct, double? ValuePct, double? Current,
-    double? Reference, string Unit, DateOnly? CurrentOn, bool? Met, string? Missing, string Formula);
+    double? Reference, string Unit, DateOnly? CurrentOn, bool? Met, string? Missing, string Formula, string? Basis);
 
-/// <summary>The shared sign-off for "return to performance": physio and head of performance.</summary>
-public sealed record RtpSignOffDto(string? PhysioBy, DateTime? PhysioUtc, string? PerformanceBy, DateTime? PerformanceUtc);
+/// <summary>The shared sign-off for "return to performance": physio and head of performance, each with their reason.</summary>
+/// <param name="PhysioPlayerView">How the player told the physio they feel about returning (Ready or NotSure; null before that sign-off).</param>
+/// <param name="PerformancePlayerView">How the player told the head of performance they feel.</param>
+public sealed record RtpSignOffDto(string? PhysioBy, DateTime? PhysioUtc, string? PerformanceBy, DateTime? PerformanceUtc,
+    string? PhysioNote, string? PerformanceNote, string? PhysioPlayerView, string? PerformancePlayerView);
+
+/// <summary>
+/// A sign-off: the player's view (asked first: Ready, NotSure or NotReady; NotReady stops the sign-off) and the reason,
+/// required when a criterion is unmet or the player isn't sure.
+/// </summary>
+public sealed record RtpSignOffRequestDto(string? PlayerView, string? Note);
 
 /// <summary>Chronic load on one day.</summary>
 public sealed record ChronicPointDto(DateOnly Date, double ChronicAu);

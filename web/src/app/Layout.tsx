@@ -10,6 +10,7 @@ const NAV = [
   { to: "/planner", label: "Planner", icon: "▦", ready: true },
   { to: "/rtp", label: "Return to play", icon: "↗", ready: true },
   { to: "/data-trust", label: "Data trust", icon: "✓", ready: true },
+  { to: "/reports/weekly", label: "Weekly report", icon: "▤", ready: true },
   { to: "/setup", label: "Setup", icon: "+", ready: true },
 ];
 
@@ -68,7 +69,7 @@ export function Layout() {
   const role = useSession((s) => s.role);
   return (
     <div className="flex min-h-screen">
-      <nav aria-label="Main" className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface/60 px-3 py-5 md:flex">
+      <nav aria-label="Main" className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface/60 px-3 py-5 md:flex print:hidden">
         <NavLink to="/" className="display mb-8 px-3 text-3xl font-bold uppercase tracking-wider text-volt">Redline</NavLink>
         <ul className="space-y-1">
           {(role === "Athlete" ? ATHLETE_NAV : NAV).map((n) => (
@@ -90,7 +91,7 @@ export function Layout() {
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur print:hidden">
           <div className="min-w-0">
             <p className="truncate text-sm text-text">{meta.data ? `${meta.data.clubName} · ${meta.data.squadName}` : "Redline"}</p>
             <p className="num text-xs text-muted">{meta.data ? `${formatDate(meta.data.asOf)} · end of day` : " "}</p>
@@ -105,11 +106,11 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 px-5 py-6">
+        <main className="flex-1 px-5 py-6 print:p-0">
           <Outlet />
         </main>
 
-        <footer className="border-t border-line px-5 py-4 text-xs leading-relaxed text-muted">
+        <footer className="border-t border-line px-5 py-4 text-xs leading-relaxed text-muted print:border-0 print:px-0">
           {meta.data?.credits.map((c) => <p key={c}>{c}</p>)}
           {meta.data && <p>{meta.data.hostingNotice}</p>}
         </footer>

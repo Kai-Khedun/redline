@@ -65,6 +65,8 @@ public sealed class AnalyticsConfig
         Require(DataTrustWindowDays >= 1 && DataTrustLowSharePct is > 0 and <= 100, "the Data Trust window must be ≥ 1 day and the low share 0–100%");
         Require(RtpExposureWindowDays >= 1 && RtpMatchDemandMatches >= 1 && RtpFullMatchMinMinutes >= 1,
             "RTP windows and counts must be ≥ 1");
+        Require(RtpFallbackMatchMinMinutes >= 1 && RtpFallbackMatchMinMinutes <= RtpFullMatchMinMinutes,
+            "the RTP fallback minutes must be ≥ 1 and no more than a full match's");
         Require(WellnessSdFloor > 0 && CmjSdFloorPct > 0 && HrvSwcFractionOfCv > 0 && SwcIndividualFactor >= 0,
             "SD floors and SWC fractions must be positive");
         Require(AmberDeviationSd > 0 && AmberDeviationSd < RedDeviationSd && ReadinessMaxDeviationSd > 0,
@@ -167,6 +169,8 @@ public sealed class AnalyticsConfig
     public int RtpMatchDemandMatches => GetInt(ConfigKeys.RtpMatchDemandMatches);
     /// <summary>RTP: minutes played for a match to count as full.</summary>
     public int RtpFullMatchMinMinutes => GetInt(ConfigKeys.RtpFullMatchMinMinutes);
+    /// <summary>RTP: minutes for the match-demand fallback, used only when there is no full match before the injury.</summary>
+    public int RtpFallbackMatchMinMinutes => GetInt(ConfigKeys.RtpFallbackMatchMinMinutes);
     /// <summary>Days a CMJ test counts towards readiness.</summary>
     public int CmjMaxAgeDays => GetInt(ConfigKeys.CmjMaxAgeDays);
     /// <summary>SD floor for CMJ deviations (% of baseline).</summary>

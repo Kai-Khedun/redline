@@ -22,6 +22,15 @@ export default function PrivacyPage() {
       {me.data && <MeTabs athleteId={me.data.athleteId} />}
       <h1 className="display mb-1 text-4xl uppercase">My privacy</h1>
       <p className="mb-4 text-sm text-muted">Change any choice at any time. Switching something off takes effect straight away.</p>
+      {c.turnedEighteen && (
+        <div role="status" className="mb-4 rounded-xl border border-caution/50 bg-caution/10 p-4 text-sm">
+          <p className="font-semibold">You're 18 now: these choices are yours.</p>
+          <p className="mt-1 text-muted">
+            The choices your parent or guardian made for you no longer count, so each one is off until you choose. What happens when
+            something is off is written under each choice. Pick what you're happy with below and save.
+          </p>
+        </div>
+      )}
       <div className="space-y-4">
         {/* Keyed by the saved state so the toggles reset to what the server holds after each save. */}
         <ConsentForm key={JSON.stringify(c.choices)} isMinor={c.isMinor} version={c.consentVersion} choices={c.choices} hasGuardian={!!c.guardian}
