@@ -8,7 +8,7 @@ Redline is a sport-science athlete-intelligence demo for a football squad: onboa
 
 ## Status
 
-Phases 1–5 of 6 are done:
+All six phases of the brief are built:
 - **1. Foundations:** EF model, deterministic seeder, Docker Compose, CI.
 - **2. Analytics engine:** every brief §5 metric, with hand-calculated tests at 98% coverage.
 - **3. API + Command Centre + Player 360:** role-gated API with an audit log, and the React app.
@@ -20,8 +20,13 @@ Phases 1–5 of 6 are done:
   - **Return-to-play board:** live criteria against each player's own pre-injury values, and a shared sign-off.
   - **Staff setup:** roster CSV import and thresholds.
   - **Data Trust:** how much of the data arrived.
-
-Still to come: real auth, weekly report and polish (6).
+- **6. Polish and ship:**
+  - **Sign-in:** ASP.NET Core Identity accounts and JWT bearer tokens, plus a one-click demo sign-in on the local stack.
+  - **Weekly report:** one printable page per week.
+  - **Return to play:** a sign-off now records the player's own view, and the athlete sees their own return to play.
+  - **Consent at 18:** a guardian's consent stops counting once the athlete turns 18.
+  - **Reduced motion, accessibility and speed:** axe checks on every main route, Lighthouse ≥ 90 (see [Quality](#quality)).
+  - **Demo:** the [3-minute demo script](docs/DEMO_SCRIPT.md).
 
 ## Run it
 
