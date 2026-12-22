@@ -80,6 +80,7 @@ const invite = await fetch(`${BASE}/api/onboarding/invite`, {
 }).then((r) => r.json());
 
 const views = [
+  { name: "Sign-in", role: null, path: "/login", device: DESKTOP },
   { name: "Command Centre", role: "HeadOfPerformance", path: "/", device: DESKTOP },
   { name: "Player 360 (Sipho)", role: "HeadOfPerformance", path: `/players/${id("Sipho Ndlovu")}`, device: DESKTOP },
   { name: "The Pulse", role: "Coach", path: `/pulse/${replay}`, device: DESKTOP },

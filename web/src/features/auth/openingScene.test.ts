@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { LOAD_STORY, camera, readClip } from "./openingScene";
+
+describe("opening scene", () => {
+  it("measures distance and fast distance from the clip's positions", () => {
+    // 11 frames at 5 fps = 2.2 s. One player at a steady 6 m/s (12 dm a frame), one standing still.
+    // Every frame's speed is 6 m/s, so distance = 11 × 6 ÷ 5 = 13.2 m, all of it above 5.5 m/s.
+    const run = Array.from({ length: 11 }, (_, i) => [i * 12, 0]).flat();
+    const still = Array.from({ length: 11 }, () => [50, 50]).flat();
+    const m = readClip({ fps: 5, lengthM: 105, widthM: 68, players: [{ home: 1, path: run }, { home: 0, path: still }], ball: run });
+    expect(m.movers[0]!.metres).toBeCloseTo(13.2, 6);
+    expect(m.movers[0]!.fastMetres).toBeCloseTo(13.2, 6);
+    expect(m.movers[1]!.metres).toBe(0);
+    expect(m.totalM).toBeCloseTo(13.2, 6);
+  });
+
+  it("puts the point the camera looks at in the centre, and nearer things bigger", () => {
+    const project = camera([0, -100, 50], [0, 0, 0], 800, 500, 400);
+    const centre = project(0, 0, 0)!;
+    expect(centre.x).toBeCloseTo(500, 6);
+    expect(centre.y).toBeCloseTo(400, 6);
+    expect(project(0, -30, 0)!.scale).toBeGreaterThan(project(0, 30, 0)!.scale);
+    expect(project(0, -200, 100)).toBeNull(); // behind the camera
+  });
+
+  it("tells the load story with one value per dot, ending well above what he is used to", () => {
+    expect(LOAD_STORY).toHaveLength(22);
+    const [acute, chronic] = LOAD_STORY[21]!;
+    expect(acute / chronic).toBeCloseTo(1.59, 2);
+  });
+});

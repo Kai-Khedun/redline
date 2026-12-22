@@ -1,0 +1,119 @@
+// Screenshots (and The Pulse GIF) for the README and docs, taken from the running demo stack.
+//
+// Usage: node scripts/screenshots.mjs [outDir] [only]     default outDir ../docs/images
+//   node scripts/screenshots.mjs ../docs/images pulse     just the shots whose name contains "pulse"
+//
+// Uses the installed Edge (or Chrome: SHOT_BROWSER=chrome) with the real GPU, so the 3D pitch draws as it does live.
+
+import { chromium } from "@playwright/test";
+import gifenc from "gifenc";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import pngjs from "pngjs";
+
+const { GIFEncoder, applyPalette, quantize } = gifenc;
+const BASE = process.env.SHOT_BASE_URL ?? "http://localhost:8090";
+const OUT = process.argv[2] ?? "../docs/images";
+const ONLY = process.argv[3];
+mkdirSync(OUT, { recursive: true });
+
+async function demoSession(role, athleteId) {
+  const response = await fetch(`${BASE}/api/auth/demo`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, athleteId }),
+  });
+  if (!response.ok) throw new Error(`demo sign-in ${role}: ${response.status}`);
+  return response.json();
+}
+
+const hop = await demoSession("HeadOfPerformance");
+const headers = { Authorization: `Bearer ${hop.accessToken}`, "Content-Type": "application/json" };
+const { athletes } = await fetch(`${BASE}/api/auth/options`).then((r) => r.json());
+const id = (name) => athletes.find((a) => a.name === name).id;
+const replay = (await fetch(`${BASE}/api/pulse`, { headers }).then((r) => r.json()))[0].sessionId;
+
+const browser = await chromium.launch({
+  channel: process.env.SHOT_BROWSER ?? "msedge", headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default"],
+});
+
+/** A page signed in as a role (or signed out when role is null). */
+async function openPage(role, url, { athleteId, width = 1440, height = 900, scale = 1 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
+  const page = await context.newPage();
+  if (role) {
+    const s = await demoSession(role, athleteId);
+    const stored = JSON.stringify({
+      state: { token: s.accessToken, expiresUtc: s.expiresUtc, role: s.role, athleteId: s.athleteId ?? null, displayName: s.displayName, isDemo: s.isDemo },
+      version: 2,
+    });
+    await page.addInitScript((value) => localStorage.setItem("redline.session", value), stored);
+  }
+  await page.goto(`${BASE}${url}`);
+  return page;
+}
+
+const phone = { width: 390, height: 844, scale: 2 };
+const shots = [
+  { name: "sign-in", role: null, url: "/login", wait: 3500 },
+  { name: "command-centre", role: "HeadOfPerformance", url: "/", wait: 3000 },
+  { name: "player-360", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 3000 },
+  { name: "planner", role: "HeadOfPerformance", url: "/planner", wait: 2500,
+    before: async (page) => { await page.getByRole("table").getByRole("button", { name: /Sipho Ndlovu/ }).first().click(); await page.waitForTimeout(1500); } },
+  { name: "return-to-play", role: "Physio", url: "/rtp", wait: 2500 },
+  { name: "data-trust", role: "HeadOfPerformance", url: "/data-trust", wait: 2500 },
+  { name: "weekly-report", role: "HeadOfPerformance", url: "/reports/weekly", wait: 2500 },
+  { name: "athlete-app", role: "Athlete", url: "/me", wait: 2500, view: { ...phone, athleteId: id("Liam Petersen") } },
+  { name: "pulse", role: "Coach", url: `/pulse/${replay}`, wait: 4500,
+    before: async (page) => {
+      await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await page.waitForTimeout(2600);
+    } },
+];
+
+async function takeShot({ name, role, url, wait, view, before }) {
+  const page = await openPage(role, url, view);
+  await page.waitForTimeout(wait);
+  if (before) await before(page);
+  await page.screenshot({ path: join(OUT, `${name}.png`) });
+  await page.context().close();
+  console.log("saved", `${name}.png`);
+}
+
+/** Six seconds of The Pulse at 4×, eight frames a second, at half size to keep the file small. */
+async function takeGif() {
+  const page = await openPage("Coach", `/pulse/${replay}`);
+  await page.getByRole("button", { name: "Play", exact: true }).waitFor();
+  await page.waitForTimeout(4500);
+  await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const box = await page.locator("canvas").first().boundingBox();
+  const gif = GIFEncoder();
+  const delay = 125;
+  for (let frame = 0; frame < 48; frame++) {
+    const started = Date.now();
+    const png = pngjs.PNG.sync.read(await page.screenshot({ clip: box }));
+    const width = Math.floor(png.width / 2);
+    const height = Math.floor(png.height / 2);
+    const rgba = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const from = (y * 2 * png.width + x * 2) * 4;
+        rgba.set(png.data.subarray(from, from + 4), (y * width + x) * 4);
+      }
+    }
+    const palette = quantize(rgba, 96);
+    gif.writeFrame(applyPalette(rgba, palette), width, height, { palette, delay });
+    await page.waitForTimeout(Math.max(0, delay - (Date.now() - started)));
+  }
+  gif.finish();
+  writeFileSync(join(OUT, "pulse.gif"), gif.bytes());
+  await page.context().close();
+  console.log("saved pulse.gif", Math.round(gif.bytes().length / 1024), "kB");
+}
+
+// Pages without the 3D pitch are light, so they run side by side; the two Pulse captures need the GPU to themselves.
+const wanted = shots.filter((s) => !ONLY || s.name.includes(ONLY));
+await Promise.all(wanted.filter((s) => s.name !== "pulse").map(takeShot));
+for (const shot of wanted.filter((s) => s.name === "pulse")) await takeShot(shot);
+if (!ONLY || ONLY === "gif") await takeGif();
+await browser.close();

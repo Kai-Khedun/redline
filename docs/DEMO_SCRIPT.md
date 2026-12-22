@@ -39,7 +39,7 @@ If anything goes wrong mid-demo, the role menu (top right) signs you in again in
 
 **Click:** the **Load** tab, then **ⓘ How is this calculated?** on the acute vs chronic chart.
 
-**Say:** "Acute vs chronic load, EWMA, 1.59. He sat on the bench for five weeks, then played three games in seven days. The drawer gives the formula, the source, and what this does NOT mean: it isn't an injury probability. The research on this ratio is contested, so Redline shows it as context for a conversation, not a risk score." Click **Close**.
+**Say:** "Acute vs chronic load, EWMA, 1.59. He sat on the bench for five weeks, then started twice in five days. The drawer gives the formula, the source, and what this does NOT mean: it isn't an injury probability. The research on this ratio is contested, so Redline shows it as context for a conversation, not a risk score." Click **Close**.
 
 ## 3. Wellness matters (1:00–1:20)
 

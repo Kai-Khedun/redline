@@ -22,6 +22,7 @@ function stubApi(options: unknown, login: () => Response) {
     calls.push({ path, init });
     if (path === "/api/meta") return json(meta);
     if (path === "/api/auth/options") return json(options);
+    if (path === "/opening-clip.json") return json(null, 404); // the picture behind the page is optional
     return login();
   }));
   return calls;
@@ -60,13 +61,15 @@ describe("sign-in page", () => {
     stubApi({ ...demoOptions, demoSignIn: false, roles: [], athletes: [] }, () => json({}, 500));
     renderAt("/login");
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
-    expect(screen.queryByText("Demo sign-in")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in as athlete" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /demo role/ })).not.toBeInTheDocument();
     expect(await screen.findByText("All athletes are fictional.")).toBeInTheDocument(); // credits on the sign-in page too
   });
 
   it("signs a staff member in with email and password and opens the Command Centre", async () => {
     const calls = stubApi(demoOptions, () => json({ accessToken: "a.b.c", expiresUtc: "2099-01-01T00:00:00Z", role: "Coach", athleteId: null, displayName: "Coach", isDemo: false }));
     renderAt("/login");
+    await userEvent.click(await screen.findByRole("button", { name: "Use email and password" }));
     await userEvent.type(await screen.findByLabelText("Email"), "coach@durbanbreakers.example");
     await userEvent.type(screen.getByLabelText("Password"), "correct horse battery");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -79,6 +82,7 @@ describe("sign-in page", () => {
   it("shows the server's message when the password is wrong", async () => {
     stubApi(demoOptions, () => json({ title: "Sign-in failed", detail: "The email or password is wrong." }, 401));
     renderAt("/login");
+    await userEvent.click(await screen.findByRole("button", { name: "Use email and password" }));
     await userEvent.type(await screen.findByLabelText("Email"), "coach@durbanbreakers.example");
     await userEvent.type(screen.getByLabelText("Password"), "not the password");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
