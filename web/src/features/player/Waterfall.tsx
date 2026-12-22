@@ -15,9 +15,9 @@ export function waterfallRows(index: ReadinessIndex) {
 
 /**
  * The explainable Readiness Index (brief §1 "The Why", §5.8): 100 → each penalty → final index, with the evidence and the
- * formula behind every bar. It is a summary of today's signals, not a prediction.
+ * formula behind every bar. It is a summary of today's signals, not a prediction. `colour` is the page header's index colour.
  */
-export function Waterfall({ index }: { index: ReadinessIndex }) {
+export function Waterfall({ index, colour }: { index: ReadinessIndex; colour: string }) {
   const { rows, end } = waterfallRows(index);
   const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
   return (
@@ -46,8 +46,8 @@ export function Waterfall({ index }: { index: ReadinessIndex }) {
         ))}
         <li className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 border-t border-line pt-2 text-sm">
           <span className="text-text">Index</span>
-          <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded bg-volt" style={{ width: pct(end) }} /></div>
-          <span className="num text-right text-volt">{fmt(index.index, 1)}</span>
+          <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded" style={{ width: pct(end), background: colour }} /></div>
+          <span className="num text-right" style={{ color: colour }}>{fmt(index.index, 1)}</span>
         </li>
       </ol>
       <p className="mt-3 text-xs text-muted">{index.label}. Bars add up exactly to the index.</p>

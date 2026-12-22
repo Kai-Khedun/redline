@@ -22,7 +22,7 @@ export const HSR_MS = 5.5;
 export const SPRINT_MS = 7;
 
 /**
- * Acute and chronic load (EWMA, AU per day) of one midfielder of the synthetic demo season, 18 Nov to 9 Dec. He came
+ * Acute and chronic load (exponentially weighted averages over 7 and 28 days, AU per day) of one midfielder of the synthetic demo season, 18 Nov to 9 Dec. He came
  * back into the team with two full matches in five days, on day 18 and day 22.
  */
 export const LOAD_STORY: readonly (readonly [acute: number, chronic: number])[] = [
@@ -32,6 +32,7 @@ export const LOAD_STORY: readonly (readonly [acute: number, chronic: number])[] 
 
 const COLOUR = { volt: "#d4ff3a", flag: "#ff4d4f", line: "#e8edf2", dim: "#3a4653", ready: "#3ddc97" };
 const TRAIL_S = 2.4;
+const LOOP_FADE_S = 0.7;
 const STRIPE_M = 10.5;
 
 export interface Mover { home: boolean; xy: [number, number][]; speed: number[]; metres: number; fastMetres: number }
@@ -328,8 +329,8 @@ function drawLoad(ctx: CanvasRenderingContext2D, stage: Stage, alpha: number) {
     ctx.beginPath(); ctx.moveTo(loadX(day, box), loadY(chronic, box)); ctx.lineTo(loadX(day, box), loadY(acute, box)); ctx.stroke();
   });
   const [lastAcute] = LOAD_STORY[LOAD_STORY.length - 1]!;
-  text(ctx, `${lastAcute} AU a day, last 7 days`, box.right - 48, loadY(lastAcute, box) + 4, "#e8edf2", alpha, "right");
-  text(ctx, "what he is used to, last 28 days", box.left, loadY(LOAD_STORY[0]![1], box) - 34, "#8a96a3", alpha);
+  text(ctx, `${lastAcute} AU a day, 7-day weighted average`, box.right - 48, loadY(lastAcute, box) + 4, "#e8edf2", alpha, "right");
+  text(ctx, "what he is used to, 28-day weighted average", box.left, loadY(LOAD_STORY[0]![1], box) - 34, "#8a96a3", alpha);
   text(ctx, "18 Nov", box.left, box.bottom + 24, "#8a96a3", alpha);
   text(ctx, "9 Dec", box.right, box.bottom + 24, "#8a96a3", alpha, "right");
 }
@@ -350,7 +351,7 @@ function drawSquad(ctx: CanvasRenderingContext2D, stage: Stage, dots: Dot[], alp
   ctx.strokeRect(left + w * 0.27, top + h * 0.84, w * 0.46, h * 0.16);
   ctx.beginPath(); ctx.moveTo(left, top + h / 2); ctx.lineTo(left + w, top + h / 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(left + w / 2, top + h / 2, h * 0.11, 0, Math.PI * 2); ctx.stroke();
-  ["wellness down", "load up"].forEach((why, i) => {
+  ["wellness and HRV down", "load up, jump down"].forEach((why, i) => {
     const d = dots[LIT[i]!]!;
     text(ctx, why, d.x, d.y + d.r + 26, "#e8edf2", alpha, "center");
   });
@@ -381,11 +382,11 @@ export function drawOpening(ctx: CanvasRenderingContext2D, m: Movement, stage: S
     drawFloodlights(ctx, stage, project, matchFade);
   }
 
-  // Play the clip forwards then backwards, so it loops without a jump.
+  // The clip loops. Players fade out at the end and in again at the start, so the jump back never shows.
   const span = m.frames - 1;
-  const raw = (timeS * m.fps) % (span * 2);
-  const frame = raw > span ? span * 2 - raw : raw;
-  if (matchFade > 0.01) drawTrails(ctx, m, project, frame, matchFade);
+  const frame = (timeS * m.fps) % span;
+  const loopFade = clamp(Math.min(frame, span - frame) / (LOOP_FADE_S * m.fps));
+  if (matchFade > 0.01) drawTrails(ctx, m, project, frame, matchFade * loopFade);
 
   const from = Math.floor(clamp(frame, 0, span));
   const to = Math.min(span, from + 1);
@@ -394,7 +395,7 @@ export function drawOpening(ctx: CanvasRenderingContext2D, m: Movement, stage: S
     const x = mix(mover.xy[from]![0], mover.xy[to]![0], k);
     const y = mix(mover.xy[from]![1], mover.xy[to]![1], k);
     const p = project(x, y, 0.9) ?? { x: -99, y: -99, scale: 0 };
-    return { x: p.x, y: p.y, r: Math.max(2.5, p.scale * 0.78), colour: mover.home ? TEAM_COLOUR.Home : TEAM_COLOUR.Away, alpha: 1 };
+    return { x: p.x, y: p.y, r: Math.max(2.5, p.scale * 0.78), colour: mover.home ? TEAM_COLOUR.Home : TEAM_COLOUR.Away, alpha: loopFade };
   });
 
   const pictures = [() => onPitch, () => metresDots(m, stage), () => loadDots(stage), () => squadDots(stage)];
@@ -430,7 +431,7 @@ export function drawOpening(ctx: CanvasRenderingContext2D, m: Movement, stage: S
     const [bx, by] = m.ball[from]!;
     const ball = project(bx, by, 0.4);
     if (ball) {
-      ctx.globalAlpha = matchFade;
+      ctx.globalAlpha = matchFade * loopFade;
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, Math.max(1.8, ball.scale * 0.34), 0, Math.PI * 2);

@@ -18,6 +18,14 @@ type TabKey = "load" | "wellness" | "neuromuscular" | "medical" | "growth";
 
 const DOMAIN_NAME: Record<string, string> = { Wellness: "Wellness", Hrv: "HRV", Cmj: "Jump (CMJ)" };
 
+/**
+ * The index takes the status colour only for a player who is fully available. In modified training or out, a big green
+ * number would read as "good to go", so it stays neutral.
+ */
+function indexColour(summary: AthleteSummary): string {
+  return summary.athlete.availability === "Available" ? statusMeta(summary.displayStatus).color : "var(--color-text)";
+}
+
 function Header({ summary }: { summary: AthleteSummary }) {
   const a = summary.athlete;
   return (
@@ -37,7 +45,7 @@ function Header({ summary }: { summary: AthleteSummary }) {
       </div>
       {summary.index && (
         <div className="text-right">
-          <p className="display text-8xl leading-[0.8] font-extrabold" style={{ color: statusMeta(summary.displayStatus).color }}>
+          <p className="display text-8xl leading-[0.8] font-extrabold" style={{ color: indexColour(summary) }}>
             <CountUp value={summary.index.index} digits={1} className="tabular-nums" />
           </p>
           <p className="mt-2 text-sm text-muted">readiness index, out of 100</p>
@@ -113,7 +121,7 @@ export function Player360() {
           {s.reasons.length > 0 && s.readinessStatus === "Flag" && <p className="mt-4 text-xs text-muted">Flag = a reason to talk to the player, never "do not train".</p>}
         </Panel>
         <Panel title={s.index ? "Where the index comes from" : "Readiness index"} action={<InfoChip metricKey="readiness-index" />}>
-          {s.index ? <Waterfall index={s.index} /> : <EmptyState title={noIndexTitle(s)}>{noIndexDetail(s)}</EmptyState>}
+          {s.index ? <Waterfall index={s.index} colour={indexColour(s)} /> : <EmptyState title={noIndexTitle(s)}>{noIndexDetail(s)}</EmptyState>}
         </Panel>
       </div>
 

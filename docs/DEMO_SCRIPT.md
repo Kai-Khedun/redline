@@ -18,16 +18,20 @@ The brief's demo (§15), click by click, with what to say. Seven steps, 180 seco
 2. Open **two browser windows** side by side:
    - **Staff:** http://localhost:8090, a normal laptop-size window.
    - **Phone:** an empty window. In step 6 you paste Kayden's link into it and switch DevTools to a phone (F12, then Ctrl+Shift+M, iPhone 12 Pro).
-3. In the staff window, sign in with **Demo sign-in → Head of Performance**. Then open The Pulse once and go back to the Command Centre, so the 3D pitch is cached.
+3. In the staff window, sign in as **Head of Performance** and open The Pulse once, so the 3D stadium is cached. Then sign out: the demo starts on the opening page.
 4. Optional: set the zoom to 110% so people at the back can read the numbers.
 
 If anything goes wrong mid-demo, the role menu (top right) signs you in again in one click.
 
+## Before you speak
+
+Leave the opening page on screen while people settle: a real match is playing on it. If you have an extra 30 seconds, scroll slowly to the end, where the 22 players turn into the two people to talk to. **Open the command centre** at the bottom signs you in as Head of Performance; so does the first role in the sign-in box.
+
 ## 1. Command Centre (0:00–0:20)
 
-**Show:** the Command Centre as it loads. The constellation glows in and the KPIs count up.
+**Show:** the Command Centre as it loads. The headline is the first thing you read.
 
-**Say:** "Twenty-five players, fictional club, synthetic season. Every orb is a player: colour and shape are today's readiness, ring thickness is acute load. Today's brief, bottom right, names who needs a conversation: Sipho, Thabo, and Liam coming back from a hamstring."
+**Say:** "Twenty-five players, fictional club, synthetic season. The headline names who needs a conversation: Thabo and Sipho. Every orb below is a player: colour and shape are today's readiness, ring thickness is acute load, and only the ones who need a look are lit. Today's brief has Liam, coming back from a hamstring."
 
 ## 2. The Why (0:20–1:00)
 
@@ -35,7 +39,7 @@ If anything goes wrong mid-demo, the role menu (top right) signs you in again in
 
 **Show:** the readiness index and the waterfall. Each bar is one component, and they add up exactly to the index.
 
-**Say:** "Readiness 59. The waterfall shows why: load is the big drag."
+**Say:** "Readiness 59. The bars show where the other 41 points went: wellness, jump and load each take a share. Let's look at the load."
 
 **Click:** the **Load** tab, then **ⓘ How is this calculated?** on the acute vs chronic chart.
 
@@ -47,7 +51,7 @@ If anything goes wrong mid-demo, the role menu (top right) signs you in again in
 
 **Show:** **Wellness & HRV**: his check-ins and HRV are below his own normal range, while his load looks ordinary.
 
-**Say:** "Thabo's training load is fine. His sleep and wellness answers, and his HRV, are below his own normal band. GPS alone would have missed this. Note the wording: 'below his normal range', never 'stressed'. We report what was measured."
+**Say:** "Thabo's training load is fine. His sleep and wellness answers and his HRV are below his own normal, and his jump is down 6%. GPS alone would have missed this. Note the wording: 'below his normal range', never 'stressed'. We report what was measured."
 
 ## 4. What-If Planner (1:20–1:50)
 
@@ -85,9 +89,13 @@ If anything goes wrong mid-demo, the role menu (top right) signs you in again in
 
 **Click:** in the staff window, the role menu at the top right → **Coach**. Open Liam (2) from the Command Centre.
 
-**Say:** "Now I'm the coach. The Medical tab is gone, and the API itself answers 403: hiding it in the UI isn't the only protection. Privacy by design, POPIA-ready. Thank you."
+**Say:** "Now I'm the coach. The Medical tab is gone, and the API itself answers 403: hiding it in the UI isn't the only protection. It's designed around POPIA, our privacy law. Thank you."
 
-To prove the 403 live, open DevTools → Network and show the request.
+To prove the 403 live, open DevTools (F12) → Console and paste this. It asks for Liam's medical record with the coach's own sign-in and prints the answer, `403`:
+
+```js
+fetch('/api/athletes/8/medical', { headers: { Authorization: 'Bearer ' + JSON.parse(localStorage['redline.session']).state.token } }).then(r => console.log(r.status))
+```
 
 ## If you have more time
 

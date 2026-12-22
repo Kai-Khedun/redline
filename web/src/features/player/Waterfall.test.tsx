@@ -24,7 +24,7 @@ describe("Waterfall", () => {
   });
 
   it("shows every bar's evidence and labels the index as a summary, not a prediction", () => {
-    render(<Waterfall index={sipho} />);
+    render(<Waterfall index={sipho} colour="var(--color-flag)" />);
     expect(screen.getByText("−15.5")).toBeInTheDocument();
     expect(screen.getByText(/acute load is 1.6× chronic/)).toBeInTheDocument();
     expect(screen.getByText(/not a prediction/)).toBeInTheDocument();

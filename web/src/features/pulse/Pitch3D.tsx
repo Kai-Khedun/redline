@@ -18,6 +18,7 @@ const FOLLOW_DISTANCE_M = 58;
 const FOLLOW_MOVE_S = 1.6;
 const TRAIL_WIDTH_M = { low: 0.34, hsr: 0.75, sprint: 1.05 };
 const STRIPE_M = 5.25;
+const SCENERY_DELAY_MS = 120;
 const FLASH_S = 0.45;
 const MAX_TRAIL_POINTS = 64;
 const BOLT_POINTS = 32;
@@ -35,6 +36,13 @@ interface Props {
 export default function Pitch3D({ manifest, controller, selectedId, follow, reducedMotion }: Props) {
   // Nothing is drawn until the shaders are compiled (see WarmUp), so the first frame never freezes the page.
   const [frameloop, setFrameloop] = useState<"never" | "always">("never");
+  // The stadium is scenery: it is built a moment after the pitch, so neither makes the page wait for both.
+  const [scenery, setScenery] = useState(false);
+  useEffect(() => {
+    if (frameloop !== "always") return;
+    const timer = setTimeout(() => setScenery(true), SCENERY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [frameloop]);
   return (
     <div className="h-full w-full" role="img" aria-label={`3D replay of ${manifest.homeTeam} against ${manifest.awayTeam}. The meters table lists every player's values.`}>
       <Canvas frameloop={frameloop} camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 34, near: 0.5, far: 900 }} dpr={[1, 2]} gl={createRenderer}>
@@ -42,7 +50,7 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
         <fog attach="fog" args={["#05070a", 170, 420]} />
         <ambientLight intensity={0.85} />
         <directionalLight position={[30, 90, 40]} intensity={1.1} />
-        <Stadium />
+        {scenery && <Stadium />}
         <PitchModel lengthM={manifest.pitchLengthM} widthM={manifest.pitchWidthM} />
         <Actors manifest={manifest} controller={controller} selectedId={selectedId} reducedMotion={reducedMotion} />
         <CameraRig controller={controller} followId={follow ? selectedId : null} reducedMotion={reducedMotion} />
@@ -146,6 +154,22 @@ const LAMPS = [[-70, -58], [70, -58], [-78, 58], [78, 58]] as const;
  * with soft beams. It is scenery, so it stays dim: the brightest things on screen are always the players' data.
  */
 function Stadium() {
+  const { gl, scene, camera } = useThree();
+  const group = useRef<THREE.Group>(null);
+  const [compiled, setCompiled] = useState(false);
+  // Hidden until its shaders have compiled in the background (as in WarmUp), so switching it on never blocks a frame.
+  useEffect(() => {
+    let cancelled = false;
+    if (!group.current) return;
+    gl.compileAsync(group.current, camera, scene)
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setCompiled(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gl, scene, camera]);
   const { crowd, glow, beam } = useMemo(() => {
     const positions: number[] = [];
     const colours: number[] = [];
@@ -167,7 +191,7 @@ function Stadium() {
   }, []);
   useEffect(() => () => { crowd.dispose(); glow.dispose(); beam.dispose(); }, [crowd, glow, beam]);
   return (
-    <group>
+    <group ref={group} visible={compiled}>
       <points geometry={crowd}>
         <pointsMaterial vertexColors size={0.62} sizeAttenuation transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} />
       </points>

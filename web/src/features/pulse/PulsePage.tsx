@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Component, Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 import { usePulseHeatmap, usePulseManifest, usePulseReplays, usePulseSummary } from "../../api/hooks";
 import type { PulseManifest } from "../../api/types";
@@ -56,12 +56,25 @@ const NOTICE_MS = 2500;
 /** How often the side panel's read-outs (team shape, nearest opponent) refresh. */
 const READOUT_MS = 250;
 
+/**
+ * Whether this browser knows WebGL 2. It only looks for the API: opening a trial context costs ~80 ms on every visit. If
+ * the graphics card then refuses a context, NoWebGlBoundary switches to the 2D pitch.
+ */
 function hasWebGl(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    return !!(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
-  } catch {
-    return false;
+  return typeof WebGL2RenderingContext !== "undefined";
+}
+
+/** Falls back to the 2D pitch when the 3D one can't start (e.g. graphics acceleration is blocked). */
+class NoWebGlBoundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -250,7 +263,9 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
           {view === "3d" ? (
             ready3d ? (
               <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
-                <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} />
+                <NoWebGlBoundary onFail={() => setView("2d")}>
+                  <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} />
+                </NoWebGlBoundary>
               </Suspense>
             ) : <div className="p-4"><Loading label="Loading the 3D pitch" /></div>
           ) : (

@@ -124,16 +124,16 @@ export default function SignInPage() {
                 : <EmailForm login={login} onDemo={demoRoles ? () => setUseEmail(false) : null} />}
             </section>
           </div>
-          <p className="mt-8 text-sm text-muted">Behind this: 36 seconds of a real match, from open tracking data. Scroll to see what we do with it.</p>
+          <p className="mt-8 text-sm text-muted">Behind this: 36 fast seconds of a real match, from open tracking data. Scroll to see what we do with it.</p>
         </section>
 
         <Chapter index={1} title={total ? <><span className="text-volt">{total.toLocaleString("en-ZA")} metres</span> in 36 seconds</> : "Every metre counted"}>
           <p>The same 22 players, lined up by how far each one ran in that clip.{fast ? ` Together they covered about ${fast} m faster than 19.8 km/h.` : ""}</p>
-          <p>Redline measures this from raw positions, for a whole match, while it plays. Players the camera can't see are estimated, and marked as estimates.</p>
+          <p>Redline measures this from raw positions whenever the broadcast shows play. About 40% of the positions in this clip were off camera, so they're estimates. In the app, those are marked.</p>
         </Chapter>
 
         <Chapter index={2} title="A lot, for him?">
-          <p>One midfielder from our demo season, day by day. The grey line is what he's used to: his last 28 days. Each dot is his last seven.</p>
+          <p>One midfielder from our demo season, day by day. The grey line is what he's used to: a 28-day average that counts recent days more. Each dot is the same over seven days.</p>
           <p>He'd been on the bench for weeks, then started twice in five days. The same week would be ordinary for a teammate. For him it's a jump.</p>
         </Chapter>
 

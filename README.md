@@ -1,8 +1,12 @@
 # Redline
 
-*Know who's on the edge, before they go over it.*
+*Know who's on the edge.*
 
-Redline is a sport-science athlete-intelligence demo for a football squad: onboarding, load tracking, wellness, explainable readiness, a live tracking replay and a What-If week planner. The full spec is in [docs/BUILD_BRIEF.md](docs/BUILD_BRIEF.md), and the science behind every formula and threshold is in [docs/research/sport-science-notes.md](docs/research/sport-science-notes.md).
+![A real match replayed in The Pulse, following a sprinting player](docs/images/pulse.gif)
+
+Redline is a sport-science platform for a football squad: onboarding, load tracking, wellness, explainable readiness, a live tracking replay and a What-If week planner.
+
+**[What we built](docs/WHAT_WE_BUILT.md)** explains every screen, the science, the privacy model and the code. **[The demo script](docs/DEMO_SCRIPT.md)** shows it off in three minutes. The original spec is in [docs/BUILD_BRIEF.md](docs/BUILD_BRIEF.md), and the science behind every formula and threshold is in [docs/research/sport-science-notes.md](docs/research/sport-science-notes.md).
 
 > **Demo data.** Durban Breakers FC and every athlete in it are fictional. The season data is synthetic, generated deterministically (seed 2026). Redline never shows injury probabilities: its flags are context for staff to talk to the player.
 
@@ -78,6 +82,22 @@ dotnet test
 cd web; npm test
 ```
 
+## Quality
+
+- **Tests:** 273 .NET tests and 64 web tests. 14 browser tests cover every main page and click through the whole demo.
+- **Accessibility:** no automated WCAG 2.1 AA violations (axe) on the main pages; reduced motion is honoured and tested.
+- **Speed:** Lighthouse 90 or higher for performance and accessibility on every main view.
+
+```powershell
+cd web; npm run e2e
+```
+
+```powershell
+cd web; node scripts/lighthouse.mjs
+```
+
+Both need the demo running, and use the installed Edge. `node scripts/screenshots.mjs` retakes the pictures in `docs/images`.
+
 ## Layout
 
 ```
@@ -85,7 +105,7 @@ src/   Redline.Domain · Redline.Analytics · Redline.Infrastructure · Redline.
 tests/ Redline.Analytics.Tests · Redline.Seeder.Tests · Redline.Api.Tests
 web/   React 19 + Vite + TypeScript (Command Centre, Player 360, The Pulse, Planner, onboarding, /me, RTP, Data Trust, Setup)
 data/  tracking/ (normalised open tracking data for The Pulse; raw downloads in tracking/raw are git-ignored)
-docs/  BUILD_BRIEF.md · research/sport-science-notes.md
+docs/  WHAT_WE_BUILT.md · DEMO_SCRIPT.md · BUILD_BRIEF.md · research/sport-science-notes.md · images/
 ```
 
 ## The demo season
