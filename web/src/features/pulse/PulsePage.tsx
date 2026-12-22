@@ -17,6 +17,39 @@ import type { PulseMeter } from "./types";
 // three.js is large: the 3D pitch loads only when it is shown.
 const Pitch3D = lazy(() => import("./Pitch3D"));
 
+/** Runs a callback when the browser is idle (or after a short wait, where requestIdleCallback is missing). */
+function whenIdle(callback: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(callback, { timeout: 1500 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = setTimeout(callback, 200); // Safari has no requestIdleCallback
+  return () => clearTimeout(id);
+}
+
+/**
+ * True once the 3D pitch may mount. Loading three.js and building the scene are two big pieces of main-thread work;
+ * doing them in two separate idle moments (after the page has painted) keeps the page responsive while it starts.
+ */
+function useDeferred3d(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelMount = () => {};
+    let cancelled = false;
+    const cancelLoad = whenIdle(() => {
+      void import("./Pitch3D").then(() => {
+        if (!cancelled) cancelMount = whenIdle(() => setReady(true));
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelLoad();
+      cancelMount();
+    };
+  }, []);
+  return ready;
+}
+
 /** How long the "cut-away skipped" notice stays up. */
 const NOTICE_MS = 2500;
 
@@ -102,6 +135,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
   const [controller] = useState(() => new PulseController(manifest.frameRateHz));
   const stream = usePulseStream(manifest.sessionId, controller);
   const reducedMotion = useReducedMotion() ?? false;
+  const ready3d = useDeferred3d();
   const [view, setView] = useState<"3d" | "2d">(() => (hasWebGl() ? "3d" : "2d"));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [follow, setFollow] = useState(true);
@@ -173,9 +207,11 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
 
           <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-bg">
             {view === "3d" ? (
-              <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
-                <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} />
-              </Suspense>
+              ready3d ? (
+                <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
+                  <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} />
+                </Suspense>
+              ) : <div className="p-4"><Loading label="Loading the 3D pitch" /></div>
             ) : (
               <Pitch2D manifest={manifest} controller={controller} selectedId={selectedId} onSelect={select}
                 overlays={overlays} heatmap={overlays.heatmap ? heatmap.data : undefined} reducedMotion={reducedMotion} />

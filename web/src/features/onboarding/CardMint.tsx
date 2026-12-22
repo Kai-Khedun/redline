@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router";
 import { ApiError, apiPost } from "../../api/client";
 import type { MintCard } from "../../api/types";
@@ -131,6 +131,7 @@ export function CardMintStep({ token }: { token: string }) {
   const data = card.data;
   const rated = data.qualities.filter((q) => q.rating !== null).length;
   return (
+    <MotionConfig reducedMotion="user">
     <div className="space-y-5">
       <h2 className="display text-3xl uppercase">{data.minted ? "Your Athlete Card" : "Mint your card"}</h2>
       {data.minted ? <AthleteCardView card={data} animate={!reduced && mint.isSuccess} /> : (
@@ -161,6 +162,7 @@ export function CardMintStep({ token }: { token: string }) {
       )}
       {data.minted && <CreateLogin token={token} />}
     </div>
+    </MotionConfig>
   );
 }
 

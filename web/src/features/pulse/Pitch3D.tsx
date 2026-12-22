@@ -1,6 +1,6 @@
 import { Line, OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type ComponentRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
 import type { PulseManifest, PulsePlayer } from "../../api/types";
 import { TEAM_COLOUR, ZONE_COLOUR, lightning, pitchMarkings, speedZone, sprintBolt } from "./geometry";
@@ -28,9 +28,11 @@ interface Props {
 
 /** The 3D pitch (brief §4.3): a pitch floating in the dark, glowing lines, players as discs with numbers, the ball. */
 export default function Pitch3D({ manifest, controller, selectedId, follow, reducedMotion }: Props) {
+  // Nothing is drawn until the shaders are compiled (see WarmUp), so the first frame never freezes the page.
+  const [frameloop, setFrameloop] = useState<"never" | "always">("never");
   return (
     <div className="h-full w-full" role="img" aria-label={`3D replay of ${manifest.homeTeam} against ${manifest.awayTeam}. The meters table lists every player's values.`}>
-      <Canvas camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 38, near: 0.5, far: 900 }} dpr={[1, 2]}>
+      <Canvas frameloop={frameloop} camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 38, near: 0.5, far: 900 }} dpr={[1, 2]} gl={createRenderer}>
         <color attach="background" args={["#07090b"]} />
         <fog attach="fog" args={["#07090b", 140, 320]} />
         <ambientLight intensity={0.7} />
@@ -38,9 +40,43 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
         <PitchModel lengthM={manifest.pitchLengthM} widthM={manifest.pitchWidthM} />
         <Actors manifest={manifest} controller={controller} selectedId={selectedId} reducedMotion={reducedMotion} />
         <CameraRig controller={controller} followId={follow ? selectedId : null} reducedMotion={reducedMotion} />
+        <WarmUp onReady={() => setFrameloop("always")} />
       </Canvas>
     </div>
   );
+}
+
+/**
+ * The WebGL renderer. In production, three.js's shader error check is off: it reads each shader's compile log right
+ * after compiling, which makes the browser wait for every compile and freezes the page while the scene starts. In
+ * development it stays on, so shader mistakes still show up.
+ */
+function createRenderer(defaults: THREE.WebGLRendererParameters): THREE.WebGLRenderer {
+  const renderer = new THREE.WebGLRenderer(defaults);
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  return renderer;
+}
+
+/**
+ * Compiles every shader in the scene in parallel (three.js compileAsync, using KHR_parallel_shader_compile where the
+ * browser has it) and only then starts the render loop. Without it the first frame waits for each compile in turn.
+ */
+function WarmUp({ onReady }: { onReady: () => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let cancelled = false;
+    gl.compileAsync(scene, camera)
+      .catch(() => undefined) // a failed warm-up only means the first frame compiles as usual
+      .finally(() => {
+        if (!cancelled) onReady();
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Once, when the scene is first built.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
 }
 
 function PitchModel({ lengthM, widthM }: { lengthM: number; widthM: number }) {

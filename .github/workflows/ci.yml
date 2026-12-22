@@ -108,11 +108,29 @@ jobs:
             if curl -fsS http://localhost:8090/ | grep -q '<div id="root">'; then break; fi
             sleep 2
           done
-          curl -fsS -H "X-Demo-Role: Coach" http://localhost:8090/api/squad/overview | grep -q '"players"'
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Demo-Role: Coach' http://localhost:8090/api/athletes/1/wellness)" = "403"
-          # The Pulse: the replay is registered, and the SignalR hub answers through nginx.
-          curl -fsS -H "X-Demo-Role: Coach" http://localhost:8090/api/pulse | grep -q '"sessionId"'
-          curl -fsS -X POST "http://localhost:8090/hubs/pulse/negotiate?negotiateVersion=1&role=Coach" | grep -q '"connectionToken"'
+          # Not signed in: 401. Signed in as the Coach (demo sign-in on the local stack): squad yes, raw wellness no.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/api/squad/overview)" = "401"
+          TOKEN=$(curl -fsS -X POST http://localhost:8090/api/auth/demo -H "Content-Type: application/json" -d '{"role":"Coach"}' | jq -r .accessToken)
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://localhost:8090/api/squad/overview | grep -q '"players"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" http://localhost:8090/api/athletes/1/wellness)" = "403"
+          # The Pulse: the replay is registered, and the SignalR hub answers through nginx (with the token, not without).
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://localhost:8090/api/pulse | grep -q '"sessionId"'
+          curl -fsS -X POST "http://localhost:8090/hubs/pulse/negotiate?negotiateVersion=1&access_token=$TOKEN" | grep -q '"connectionToken"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST 'http://localhost:8090/hubs/pulse/negotiate?negotiateVersion=1')" = "401"
+
+      # One smoke + accessibility (axe) test per main route, against the running stack (brief §13).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: End-to-end smoke and accessibility tests
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          E2E_BASE_URL=http://localhost:8090 npm run e2e
 
       - name: Seeded row counts
         run: |

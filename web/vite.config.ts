@@ -8,6 +8,9 @@ const apiTarget = process.env.VITE_API_TARGET ?? "http://localhost:5206";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The only chunk over 500 kB is three.js for The Pulse's 3D pitch (~960 kB, ~255 kB gzipped). It loads only on that
+  // page, after the page has painted; the main bundle every page needs is ~315 kB.
+  build: { chunkSizeWarningLimit: 1000 },
   server: {
     port: 5173,
     // /hubs is SignalR (The Pulse): WebSockets need ws: true.

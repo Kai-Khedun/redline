@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { ConstellationPlayer } from "../../api/types";
@@ -54,13 +54,16 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
   const placed = layout(players);
 
   return (
+    // Respect prefers-reduced-motion for the fade-in (brief §9).
+    <MotionConfig reducedMotion="user">
     <div className="relative aspect-[100/64] w-full overflow-visible rounded-xl border border-line bg-surface">
       <Pitch />
       {placed.map(({ player, x, y }, i) => {
         const meta = statusMeta(player.displayStatus);
         const ring = 1 + player.acuteRing * 4;
         const modified = player.availability === "Modified";
-        const label = `${player.firstName} ${player.lastName}, ${player.positionLabel}: ${meta.label}${modified ? ", limited availability" : ""}${player.readinessIndex !== null ? `, index ${fmt(player.readinessIndex)}` : ""}${player.loadFlags.length ? ", load badge" : ""}`;
+        // Screen readers hear the visible shirt number and surname first, then the rest (WCAG 2.5.3: the name contains the visible label).
+        const rest = `: ${player.firstName} ${player.lastName}, ${player.positionLabel}: ${meta.label}${modified ? ", limited availability" : ""}${player.readinessIndex !== null ? `, index ${fmt(player.readinessIndex)}` : ""}${player.loadFlags.length ? ", load badge" : ""}`;
         return (
           <motion.div
             key={player.id}
@@ -72,7 +75,7 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
             onMouseEnter={() => setHover(player.id)}
             onMouseLeave={() => setHover(null)}
           >
-            <Link to={`/players/${player.id}`} aria-label={label} onFocus={() => setHover(player.id)} onBlur={() => setHover(null)} className="group relative flex flex-col items-center rounded-full">
+            <Link to={`/players/${player.id}`} onFocus={() => setHover(player.id)} onBlur={() => setHover(null)} className="group relative flex flex-col items-center rounded-full">
               <span className="relative flex h-11 w-11 items-center justify-center rounded-full" style={{ boxShadow: `0 0 0 ${ring}px color-mix(in srgb, var(--color-tracking) 35%, transparent), 0 0 18px color-mix(in srgb, ${meta.color} 45%, transparent)`, background: `color-mix(in srgb, ${meta.color} 22%, var(--color-surface))`, border: `1.5px solid ${meta.color}` }}>
                 {player.displayStatus === "Flag" && (
                   <span aria-hidden="true" className="orb-pulse absolute inset-[-10px] rounded-full" style={{ border: `2px solid ${meta.color}` }} />
@@ -87,6 +90,7 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
                 )}
               </span>
               <span className="mt-1 whitespace-nowrap text-[11px] text-muted group-hover:text-text">{player.lastName}</span>
+              <span className="sr-only">{rest}</span>
             </Link>
             {hover === player.id && (
               <div role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-48 -translate-x-1/2 rounded-lg border border-line bg-raised p-3 text-left text-xs shadow-xl">
@@ -101,5 +105,6 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
         );
       })}
     </div>
+    </MotionConfig>
   );
 }

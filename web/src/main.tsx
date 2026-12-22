@@ -5,7 +5,6 @@ import "@fontsource/geist-sans/500";
 import "@fontsource/geist-mono/400";
 import "./styles.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
@@ -22,14 +21,13 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      {/* Respect prefers-reduced-motion everywhere (brief §9). */}
-      <MotionConfig reducedMotion="user">
-        <BrowserRouter>
-          <InfoDrawerProvider>
-            <App />
-          </InfoDrawerProvider>
-        </BrowserRouter>
-      </MotionConfig>
+      {/* Pages that animate wrap themselves in MotionConfig reducedMotion="user" (brief §9), so the animation library
+          only loads with them; CSS animations stop under prefers-reduced-motion in styles.css. */}
+      <BrowserRouter>
+        <InfoDrawerProvider>
+          <App />
+        </InfoDrawerProvider>
+      </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useParams } from "react-router";
 import type { Onboarding } from "../../api/types";
-import { CardMintStep } from "./CardMint";
+
+// The Card Mint (and its animation library) loads only when the athlete reaches it.
+const CardMintStep = lazy(() => import("./CardMint").then((m) => ({ default: m.CardMintStep })));
 import { Baselines, CheckIn, Consent, Device, Health, Profile, Welcome } from "./Steps";
 import { useOnboarding } from "./api";
 
@@ -90,7 +92,7 @@ export default function JoinPage() {
         {viewing === "BaselineTests" && <Baselines {...props} />}
         {viewing === "DevicePairing" && <Device {...props} onSkip={next} />}
         {viewing === "CheckinSetup" && <CheckIn {...props} onSkip={next} />}
-        {viewing === "CardMint" && <CardMintStep token={token} />}
+        {viewing === "CardMint" && <Suspense fallback={<p className="text-muted">Getting your card…</p>}><CardMintStep token={token} /></Suspense>}
       </div>
       {picked && DONE.has(state.steps.find((s) => s.step === picked)?.state ?? "") && (
         <button type="button" onClick={() => setPicked(null)} className="mt-4 w-full text-center text-sm text-tracking underline">

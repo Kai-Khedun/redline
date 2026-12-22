@@ -94,3 +94,9 @@
   @page { margin: 12mm; }
   .break-inside-avoid { break-inside: avoid; }
 }
+
+/* The ⓘ drawer: fades in and slides from the right (instant with reduced motion, see the rule above). */
+@keyframes drawer-fade { from { opacity: 0; } }
+@keyframes drawer-in { from { transform: translateX(40px); } }
+.drawer-fade { animation: drawer-fade 0.2s ease-out; }
+.drawer-in { animation: drawer-in 0.25s ease-out; }

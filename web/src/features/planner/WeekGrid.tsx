@@ -11,10 +11,11 @@ function TemplateChip({ id, title, detail, isMatch, source }: { id: string; titl
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
   return (
     <button ref={setNodeRef} type="button" style={style} {...listeners} {...attributes}
-      aria-label={`${title}, ${detail}. Drag onto a day.`} title={source}
+      title={source}
       className={`cursor-grab rounded-md border px-2 py-1.5 text-left text-xs ${isDragging ? "z-10 border-volt bg-raised shadow-lg" : "border-line bg-surface hover:border-muted"} ${isMatch ? "border-l-2 border-l-tracking" : ""}`}>
       <span className="block text-text">{title}</span>
       <span className="num text-muted">{detail}</span>
+      <span className="sr-only">. Drag onto a day.</span>
     </button>
   );
 }
@@ -59,7 +60,7 @@ export function WeekGrid({ setup, plan, rows, onChange, onEditTemplate }: {
 
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Session templates">
+      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Session templates">
         {setup.templates.map((t) => {
           const v = templateValues(setup, plan, t.key);
           return <TemplateChip key={t.key} id={t.key} title={t.title} isMatch={t.isMatch} source={t.source}

@@ -1,13 +1,14 @@
 import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { CommandCentre } from "../features/squad/CommandCentre";
-import { Player360 } from "../features/player/Player360";
 import { ComingSoon } from "../features/placeholders/ComingSoon";
 import { Loading } from "../ui/Panel";
 import { isSignedIn, useSession } from "../state/session";
 import { Layout } from "./Layout";
 
-// The Pulse pulls in three.js and SignalR: load it only when someone opens it.
+// Every page is its own chunk, loaded when opened: an athlete on a phone never downloads the staff pages (and The
+// Pulse's three.js and SignalR only load for The Pulse).
+const CommandCentre = lazy(() => import("../features/squad/CommandCentre").then((m) => ({ default: m.CommandCentre })));
+const Player360 = lazy(() => import("../features/player/Player360").then((m) => ({ default: m.Player360 })));
 const PulseLanding = lazy(() => import("../features/pulse/PulsePage").then((m) => ({ default: m.PulseLanding })));
 const PulsePage = lazy(() => import("../features/pulse/PulsePage"));
 const PlannerPage = lazy(() => import("../features/planner/PlannerPage"));
@@ -40,10 +41,10 @@ export function App() {
       <Route path="guardian/:token" element={<Suspense fallback={<Loading />}><GuardianPage /></Suspense>} />
       <Route path="login" element={<Suspense fallback={<Loading />}><SignInPage /></Suspense>} />
       <Route element={<RequireSignIn />}>
-        <Route index element={role === "Athlete" && athleteId ? <Navigate to="/me" replace /> : <CommandCentre />} />
+        <Route index element={role === "Athlete" && athleteId ? <Navigate to="/me" replace /> : <Suspense fallback={<Loading />}><CommandCentre /></Suspense>} />
         <Route path="me" element={<Suspense fallback={<Loading />}><MePage /></Suspense>} />
         <Route path="me/privacy" element={<Suspense fallback={<Loading />}><PrivacyPage /></Suspense>} />
-        <Route path="players/:id" element={<Player360 />} />
+        <Route path="players/:id" element={<Suspense fallback={<Loading />}><Player360 /></Suspense>} />
         <Route path="pulse" element={<Suspense fallback={<Loading />}><PulseLanding /></Suspense>} />
         <Route path="pulse/:sessionId" element={<Suspense fallback={<Loading />}><PulsePage /></Suspense>} />
         <Route path="planner" element={<Suspense fallback={<Loading />}><PlannerPage /></Suspense>} />

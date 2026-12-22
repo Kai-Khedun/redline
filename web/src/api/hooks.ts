@@ -30,7 +30,8 @@ export function useMeta() {
   });
 }
 
-export const useMetrics = () => useApi<MetricInfo[]>("/api/metrics");
+/** The formula catalog for the ⓘ drawers, fetched the first time a drawer opens (it needs a sign-in). */
+export const useMetrics = (enabled: boolean) => useApi<MetricInfo[]>("/api/metrics", enabled);
 export const useOverview = (enabled = true) => useApi<SquadOverview>("/api/squad/overview", enabled);
 export const useSummary = (id: number) => useApi<AthleteSummary>(`/api/athletes/${id}/summary`);
 export const useLoad = (id: number) => useApi<LoadView>(`/api/athletes/${id}/load`);

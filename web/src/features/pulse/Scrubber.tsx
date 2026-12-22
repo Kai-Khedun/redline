@@ -74,12 +74,12 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
         <span><span className="mr-1 inline-block h-1.5 w-3 rounded bg-tracking/50 align-middle" />tracked · gaps = broadcast cut-aways</span>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" aria-label="Jump to">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Jump to">
         {manifest.events.map((e) => (
           <button key={`${e.kind}-${e.index}-${e.objectId ?? ""}`} type="button"
             onClick={() => { onSeek(e.index / fps); onEvent(e.objectId ?? null); }}
             className="rounded-md border border-line px-2 py-1 text-xs text-muted hover:border-volt hover:text-text">
-            {e.kind === "sprint" ? "⚡ " : "▸ "}{e.label}
+            <span aria-hidden="true">{e.kind === "sprint" ? "⚡ " : "▸ "}</span>{e.label}
           </button>
         ))}
       </div>

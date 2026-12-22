@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from "motion/react";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useMetrics } from "../api/hooks";
 
@@ -7,7 +6,7 @@ const DrawerContext = createContext<(key: string) => void>(() => {});
 /** Every chart has an ⓘ that opens the formula, the citation and "what this does NOT mean" (brief §4.2). */
 export function InfoDrawerProvider({ children }: { children: ReactNode }) {
   const [key, setKey] = useState<string | null>(null);
-  const metrics = useMetrics();
+  const metrics = useMetrics(key !== null);
   const metric = metrics.data?.find((m) => m.key === key);
 
   useEffect(() => {
@@ -19,17 +18,14 @@ export function InfoDrawerProvider({ children }: { children: ReactNode }) {
   return (
     <DrawerContext.Provider value={setKey}>
       {children}
-      <AnimatePresence>
-        {key && (
-          <motion.div className="fixed inset-0 z-40 flex justify-end bg-black/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setKey(null)}>
-            <motion.aside
+      {/* A CSS slide-in (styles.css .drawer-in), which stops under prefers-reduced-motion. */}
+      {key && (
+          <div className="drawer-fade fixed inset-0 z-40 flex justify-end bg-black/50" onClick={() => setKey(null)}>
+            <aside
               role="dialog"
               aria-modal="true"
               aria-labelledby="drawer-title"
-              className="h-full w-full max-w-md overflow-y-auto border-l border-line bg-raised p-6"
-              initial={{ x: 40 }}
-              animate={{ x: 0 }}
-              exit={{ x: 40 }}
+              className="drawer-in h-full w-full max-w-md overflow-y-auto border-l border-line bg-raised p-6"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4">
@@ -54,10 +50,9 @@ export function InfoDrawerProvider({ children }: { children: ReactNode }) {
                   </div>
                 </dl>
               )}
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </aside>
+          </div>
+      )}
     </DrawerContext.Provider>
   );
 }
