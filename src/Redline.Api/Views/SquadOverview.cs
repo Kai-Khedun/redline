@@ -1,4 +1,6 @@
 using Redline.Analytics;
+using Redline.Analytics.Explain;
+using Redline.Analytics.Planning;
 using Redline.Analytics.Load;
 using Redline.Analytics.Readiness;
 using Redline.Api.Contracts;
@@ -70,7 +72,8 @@ public static class SquadOverview
             // would tell them that one player has HRV & wellness consent off (Phase 3 and 5 reviews, rule 24).
             fullCounts ? checkIns : null, fullCounts ? expected.Count : null,
             fullCounts ? (expected.Count == 0 ? 0 : Math.Round(checkIns * 100.0 / expected.Count, 1)) : null,
-            nextMatch is null ? null : nextMatch.Date.DayNumber - today.DayNumber);
+            nextMatch is null ? null : nextMatch.Date.DayNumber - today.DayNumber,
+            PlainWords.SquadTraining(acute is not null && chronic is > 0 ? acute / chronic : null, data.Config));
     }
 
     /// <summary>Three days back (actual squad mean sRPE) and three ahead (planned template load) around today.</summary>
@@ -90,12 +93,13 @@ public static class SquadOverview
                     .Select(g => (double)g.Sum(p => p.SrpeLoad!.Value))
                     .ToList();
                 days.Add(new MicrocycleDayDto(date, Code(main?.MatchDayCode ?? MatchDayCode.MDPlus2), main?.Title ?? "Off", "actual",
-                    perAthlete.Count > 0 ? Math.Round(perAthlete.Average()) : 0, offset == 0));
+                    perAthlete.Count > 0 ? Math.Round(perAthlete.Average()) : 0, offset == 0, null));
             }
             else
             {
                 var plan = data.Planned.FirstOrDefault(p => p.Date == date && p.AthleteId is null);
-                days.Add(new MicrocycleDayDto(date, PlannedCode(plan?.TemplateKey), PlannedLabel(plan?.TemplateKey), "planned", plan?.ExpectedSrpe, false));
+                days.Add(new MicrocycleDayDto(date, PlannedCode(plan?.TemplateKey), PlannedLabel(plan?.TemplateKey), "planned", plan?.ExpectedSrpe, false,
+                    PlainWords.Effort(PlannerTemplates.All.FirstOrDefault(t => t.Key == plan?.TemplateKey)?.Rpe ?? 0)));
             }
         }
         return days;
@@ -152,24 +156,27 @@ public static class TodaysBrief
             var readiness = day.Readiness;
             bool full = user.CanReadHealthDetail(athlete.Id);
             var reasons = RoleText.Reasons(readiness, full).ToList();
+            var plain = RoleText.PlainReasons(day);
             if (readiness.Status == ReadinessStatus.Flag)
             {
                 if (readiness.LoadFlags.Count == 0 && day.Load.AcwrEwma.Band == AcwrBand.Typical)
                 {
                     reasons.Add("load in the typical range");
+                    plain.Add("Training load looks ordinary");
                 }
-                items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "needs-a-look", "flag", $"{athlete.FullName}: {Join(reasons)}."));
+                items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "needs-a-look", "flag", $"{athlete.FullName}: {Join(reasons)}.", plain));
             }
             else if (readiness.Status == ReadinessStatus.Caution || readiness.LoadFlags.Count > 0)
             {
                 string severity = readiness.Status == ReadinessStatus.Caution ? "caution" : "load";
-                items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "keep-an-eye-on", severity, $"{athlete.FullName}: {Join(reasons)}."));
+                items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "keep-an-eye-on", severity, $"{athlete.FullName}: {Join(reasons)}.", plain));
             }
         }
 
         foreach (var athlete in data.Athletes.Where(a => a.Status != AvailabilityStatus.Available))
         {
-            items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "availability", "availability", $"{athlete.FullName}: {AvailabilityText(data, athlete, user)}."));
+            items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "availability", "availability", $"{athlete.FullName}: {AvailabilityText(data, athlete, user)}.",
+                [AvailabilityText(data, athlete, user) is { Length: > 0 } t ? char.ToUpperInvariant(t[0]) + t[1..] : ""]));
         }
 
         int needs = items.Count(i => i.Section == "needs-a-look");

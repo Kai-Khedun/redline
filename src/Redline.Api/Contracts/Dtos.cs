@@ -42,7 +42,8 @@ public sealed record KpiDto(
     int? CheckInsToday,
     int? CheckInsExpected,
     double? CheckInCompliancePct,
-    int? DaysToNextMatch);
+    int? DaysToNextMatch,
+    string SquadTrainingPlain);
 
 /// <param name="DisplayStatus">What the orb shows: Ready / Caution / Flag / InsufficientData, or Unavailable (availability outranks readiness).</param>
 /// <param name="ReadinessStatus">The engine's readiness status, or NotAssessed for an unavailable player (never "Ready" for an injured player).</param>
@@ -66,10 +67,13 @@ public sealed record ConstellationPlayerDto(
 public sealed record TodaysBriefDto(string Headline, IReadOnlyList<BriefItemDto> Items);
 
 /// <param name="Section">"needs-a-look", "keep-an-eye-on" or "availability".</param>
-public sealed record BriefItemDto(int AthleteId, string Name, string Section, string Severity, string Text);
+/// <param name="Text">The finding in sport-science words, with its numbers.</param>
+/// <param name="Plain">The same finding as short everyday sentences.</param>
+public sealed record BriefItemDto(int AthleteId, string Name, string Section, string Severity, string Text, IReadOnlyList<string> Plain);
 
 /// <param name="Kind">"actual" (squad mean sRPE of the session) or "planned" (template expectation).</param>
-public sealed record MicrocycleDayDto(DateOnly Date, string Code, string Label, string Kind, double? LoadAu, bool IsToday);
+/// <param name="Effort">Planned days: how hard the session is meant to be, in words ("easy", "hard"); null for past days.</param>
+public sealed record MicrocycleDayDto(DateOnly Date, string Code, string Label, string Kind, double? LoadAu, bool IsToday, string? Effort);
 
 // ---------------------------------------------------------------- Player 360
 
@@ -99,15 +103,16 @@ public sealed record AthleteSummaryDto(
     IReadOnlyList<LoadFlagDto> LoadFlags,
     ReadinessIndexDto? Index,
     TabAccessDto Tabs,
-    string? AvailabilityNote);
+    string? AvailabilityNote,
+    string PlainVerdict);
 
 public sealed record TabAccessDto(bool Load, bool Wellness, bool Neuromuscular, bool Medical, bool Growth);
 
 /// <param name="Level">Green / Amber / Red / Unavailable / Context.</param>
 /// <param name="Deviation">Signed deviation (negative = worse); null for roles that only see the composite status.</param>
-public sealed record DomainSignalDto(string Domain, string Availability, string Level, double? Deviation, string Unit, string Reason);
+public sealed record DomainSignalDto(string Domain, string Availability, string Level, double? Deviation, string Unit, string Reason, string Plain);
 
-public sealed record LoadFlagDto(string Kind, double Value, double Threshold, string Text);
+public sealed record LoadFlagDto(string Kind, double Value, double Threshold, string Text, string Plain);
 
 public sealed record ReadinessIndexDto(decimal Start, IReadOnlyList<WaterfallStepDto> Steps, decimal Index, string Label);
 

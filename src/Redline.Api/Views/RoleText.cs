@@ -1,4 +1,6 @@
 using Redline.Analytics;
+using Redline.Analytics.Explain;
+using Redline.Analytics.Neuromuscular;
 using Redline.Analytics.Readiness;
 using Redline.Api.Contracts;
 using Redline.Api.Auth;
@@ -13,10 +15,10 @@ public static class RoleText
 {
     public static bool IsHealthDomain(ReadinessDomain domain) => domain is ReadinessDomain.Wellness or ReadinessDomain.Hrv;
 
-    public static DomainSignalDto Domain(DomainSignal signal, bool fullDetail) =>
+    public static DomainSignalDto Domain(DomainSignal signal, CmjResult cmj, bool fullDetail) =>
         fullDetail || !IsHealthDomain(signal.Domain)
-            ? new DomainSignalDto(signal.Domain.ToString(), Availability(signal.Availability, fullDetail), signal.Level.ToString(), signal.Deviation, signal.Unit, signal.Reason)
-            : new DomainSignalDto(signal.Domain.ToString(), Availability(signal.Availability, fullDetail), signal.Level.ToString(), null, "", Coarse(signal));
+            ? new DomainSignalDto(signal.Domain.ToString(), Availability(signal.Availability, fullDetail), signal.Level.ToString(), signal.Deviation, signal.Unit, signal.Reason, PlainWords.Area(signal, cmj))
+            : new DomainSignalDto(signal.Domain.ToString(), Availability(signal.Availability, fullDetail), signal.Level.ToString(), null, "", Coarse(signal), PlainWords.Area(signal, cmj));
 
     /// <summary>
     /// Roles without health detail never learn that an athlete declined consent: "NotConsented" becomes a neutral
@@ -61,6 +63,16 @@ public static class RoleText
     }
 
     /// <summary>
+    /// The same reasons in everyday words, worst first. Safe for every role: the wellness and heart-rate variability
+    /// sentences carry no numbers, and a missing area says "not available" without saying why.
+    /// </summary>
+    public static List<string> PlainReasons(AthleteDaySnapshot day) =>
+    [
+        .. day.Readiness.Domains.Where(d => d.Level is DomainLevel.Red or DomainLevel.Amber).OrderByDescending(d => d.Level).Select(d => PlainWords.Area(d, day.Cmj)),
+        .. day.Readiness.LoadFlags.Select(PlainWords.Training),
+    ];
+
+    /// <summary>
     /// The Readiness Index and its waterfall go to roles with health detail only. A Coach gets the status, not the index:
     /// the bars' penalties (penalty ÷ weight = z) and the index minus the visible bars would reveal the hidden wellness and
     /// HRV numbers (Phase 3 review, rule 24). No index either while the athlete is unavailable (availability first).
@@ -88,5 +100,5 @@ public static class LoadText
     };
 
     public static LoadFlagDto Dto(Redline.Analytics.Load.LoadFlag flag) =>
-        new(flag.Kind.ToString(), flag.Value, flag.Threshold, Describe(flag));
+        new(flag.Kind.ToString(), flag.Value, flag.Threshold, Describe(flag), PlainWords.Training(flag));
 }

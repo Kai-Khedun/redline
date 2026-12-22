@@ -26,6 +26,7 @@ public static class MeEndpoints
     {
         var me = app.MapGroup("/api").WithTags("Athlete app").AddEndpointFilter<CurrentUserFilter>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status400BadRequest);
         me.MapGet("/me", GetMe);
+        me.MapGet("/me/card", GetCard);
         me.MapPost("/checkins/wellness", CheckIn);
         me.MapPost("/checkins/rpe", Rate);
         me.MapGet("/me/consent", GetConsent);
@@ -34,6 +35,16 @@ public static class MeEndpoints
 
     private static async Task<Results<Ok<MeDto>, ProblemHttpResult>> GetMe(HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct) =>
         Athlete(http) is not { } id ? NotAthlete() : TypedResults.Ok(await ViewAsync(db, await cache.GetAsync(ct), id, ct));
+
+    private static async Task<Results<Ok<MintCardDto>, ProblemHttpResult>> GetCard(HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)
+    {
+        if (Athlete(http) is not { } id)
+        {
+            return NotAthlete();
+        }
+        var data = await cache.GetAsync(ct);
+        return TypedResults.Ok(await OnboardingEndpoints.CardAsync(db, id, data.Find(id)!.IsMinorOn(data.Today), data.Club.Name, DateTime.UtcNow, ct));
+    }
 
     /// <summary>The morning check-in: upserts today's answers (and HRV if given). Needs HRV &amp; wellness consent.</summary>
     private static async Task<Results<Ok<MeDto>, ProblemHttpResult>> CheckIn(CheckInDto request, HttpContext http, RedlineDbContext db, SquadDataCache cache, CancellationToken ct)

@@ -1,0 +1,78 @@
+using Redline.Analytics.External;
+
+namespace Redline.Analytics.Tests;
+
+/// <summary>Distance and speed from phone, watch and vest recordings, against values worked out by hand.</summary>
+public class GpsRunTests
+{
+    private static List<LocalFix> Line(double fromS, double toS, double stepS, Func<double, double> x, double? accuracy = 5) =>
+        [.. Enumerable.Range(0, (int)Math.Round((toS - fromS) / stepS) + 1).Select(i => new LocalFix(fromS + i * stepS, x(fromS + i * stepS), 0, accuracy))];
+
+    [Fact]
+    public void Latitude_and_longitude_become_metres_from_the_start()
+    {
+        // One thousandth of a degree north: 6 371 008.8 m × 0.001 × π/180 = 111.195 m, anywhere on Earth.
+        // The same step east at 60° north is cos 60° = half of that: 55.5975 m.
+        var (x, y) = GpsRun.ToMetres(60, 30, 60.001, 30.001);
+        Assert.Equal(111.195, y, 3);
+        Assert.Equal(55.5975, x, 3);
+    }
+
+    [Fact]
+    public void A_steady_run_keeps_its_exact_length_through_the_smoothing()
+    {
+        // 60 s at 3 m/s, one fix a second: 180 m, all of it moving, and the fastest 5 s are also 3 m/s.
+        var run = GpsRun.FromFixes(Line(0, 60, 1, t => 3 * t));
+        Assert.Equal(180, run.DistanceM, 6);
+        Assert.Equal(60, run.MovingS, 6);
+        Assert.Equal(3, run.FastestMs!.Value, 6);
+        Assert.Equal(1, run.SampleRateHz, 6);
+        Assert.Equal(5, run.MedianAccuracyM);
+        Assert.False(run.SprintsAreReliable);
+        Assert.All(run.Path, p => Assert.Equal(3, p.SpeedMs, 6));
+    }
+
+    [Fact]
+    public void The_fastest_five_seconds_are_a_mean_over_five_seconds()
+    {
+        // 20 s at 2 m/s, 9 s at 6 m/s, 20 s at 2 m/s. Smoothing only touches fixes within 2 s of a change of pace, so the
+        // middle 5 s of the fast part (22 s to 27 s) stay at exactly 6 m/s.
+        var run = GpsRun.FromFixes(Line(0, 49, 1, t => t <= 20 ? 2 * t : t <= 29 ? 40 + 6 * (t - 20) : 94 + 2 * (t - 29)));
+        Assert.Equal(6, run.FastestMs!.Value, 6);
+        Assert.Equal(22, run.FastestStartS!.Value, 6);
+    }
+
+    [Fact]
+    public void Standing_still_adds_no_distance_and_a_pause_is_not_bridged()
+    {
+        // Standing: the phone wanders 0.2 m a second. 0.2 m/s is under the 0.5 m/s cut, so 0 m.
+        Assert.Equal(0, GpsRun.FromFixes(Line(0, 60, 1, t => 0.2 * t)).DistanceM);
+
+        // 10 s at 3 m/s, a 60 s pause 200 m further on, 10 s at 3 m/s: 30 + 30 = 60 m. The 200 m in between don't count.
+        var run = GpsRun.FromFixes([.. Line(0, 10, 1, t => 3 * t), .. Line(70, 80, 1, t => 230 + 3 * (t - 70))]);
+        Assert.Equal(60, run.DistanceM, 6);
+        Assert.Equal(20, run.DurationS, 6);
+        Assert.Equal(2, run.Path.Count(p => p.StartsSegment));
+    }
+
+    [Fact]
+    public void Inaccurate_impossible_and_out_of_order_fixes_are_left_out()
+    {
+        var fixes = Line(0, 20, 1, t => 3 * t);
+        fixes[5] = fixes[5] with { X = 500 };            // 485 m in one second
+        fixes[8] = fixes[8] with { AccuracyM = 80 };     // the phone itself says ±80 m
+        fixes[12] = fixes[12] with { TimeS = 3 };        // back in time
+        var run = GpsRun.FromFixes(fixes);
+        Assert.Equal((18, 3), (run.UsedFixes, run.DroppedFixes));
+        Assert.Equal(60, run.DistanceM, 6);              // the straight line across each single gap is still 3 m/s
+    }
+
+    [Fact]
+    public void Ten_readings_a_second_are_enough_for_sprints_and_short_recordings_have_no_top_speed()
+    {
+        Assert.True(GpsRun.FromFixes(Line(0, 10, 0.1, t => 7 * t)).SprintsAreReliable);
+        Assert.Null(GpsRun.FromFixes(Line(0, 4, 1, t => 3 * t)).FastestMs);
+        var nothing = GpsRun.FromFixes([]);
+        Assert.Equal((0d, 0d, 0), (nothing.DistanceM, nothing.SampleRateHz, nothing.UsedFixes));
+    }
+}

@@ -34,6 +34,7 @@ public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : Iden
     public DbSet<OnboardingInvite> OnboardingInvites => Set<OnboardingInvite>();
     public DbSet<ConsentRequest> ConsentRequests => Set<ConsentRequest>();
     public DbSet<HealthScreen> HealthScreens => Set<HealthScreen>();
+    public DbSet<RecordedRun> RecordedRuns => Set<RecordedRun>();
     public DbSet<SeedRun> SeedRuns => Set<SeedRun>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)

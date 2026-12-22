@@ -180,6 +180,18 @@ internal sealed class InjuryConfig : IEntityTypeConfiguration<Injury>
     }
 }
 
+internal sealed class RecordedRunConfig : IEntityTypeConfiguration<RecordedRun>
+{
+    public void Configure(EntityTypeBuilder<RecordedRun> e)
+    {
+        e.Property(r => r.Name).HasMaxLength(60);
+        e.Property(r => r.Source).HasMaxLength(8);
+        e.Property(r => r.ResultJson).HasColumnType("text").HasMaxLength(int.MaxValue);
+        e.HasOne(r => r.Athlete).WithMany().HasForeignKey(r => r.AthleteId);
+        e.HasIndex(r => new { r.AthleteId, r.CreatedUtc });
+    }
+}
+
 internal sealed class RtpCaseConfig : IEntityTypeConfiguration<RtpCase>
 {
     public void Configure(EntityTypeBuilder<RtpCase> e)

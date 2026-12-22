@@ -36,11 +36,12 @@ public static class AthleteViews
         return new AthleteSummaryDto(
             data.Today, Card(data, a), SquadOverview.RawStatus(a, day.Readiness), SquadOverview.DisplayStatus(a, day.Readiness),
             RoleText.Reasons(day.Readiness, full),
-            [.. day.Readiness.Domains.Select(d => RoleText.Domain(d, full))],
+            [.. day.Readiness.Domains.Select(d => RoleText.Domain(d, day.Cmj, full))],
             [.. day.Readiness.LoadFlags.Select(LoadText.Dto)],
             RoleText.Index(day.Readiness, full, unavailable: a.Status == AvailabilityStatus.Unavailable),
             tabs,
-            a.Status == AvailabilityStatus.Available ? null : TodaysBrief.AvailabilityText(data, a, user));
+            a.Status == AvailabilityStatus.Available ? null : TodaysBrief.AvailabilityText(data, a, user),
+            a.Status == AvailabilityStatus.Unavailable ? $"{a.FirstName} isn't available right now" : PlainWords.Verdict(day.Readiness.Status, a.FirstName));
     }
 
     // ------------------------------------------------------------ Load

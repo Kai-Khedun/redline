@@ -9,9 +9,11 @@ using Redline.Api.Onboarding;
 using Redline.Api.Rtp;
 using Redline.Api.Setup;
 using Redline.Api.Trust;
+using Redline.Api.Live;
 using Redline.Api.Planner;
 using Redline.Api.Pulse;
 using Redline.Api.Reports;
+using Redline.Api.Runs;
 using Redline.Infrastructure;
 using Redline.Infrastructure.Identity;
 using Scalar.AspNetCore;
@@ -58,7 +60,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         OnMessageReceived = context =>
         {
             string? token = context.Request.Query["access_token"];
-            if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments(PulseHub.Path))
+            if (!string.IsNullOrEmpty(token) && (context.HttpContext.Request.Path.StartsWithSegments(PulseHub.Path) || context.HttpContext.Request.Path.StartsWithSegments(LiveHub.Path)))
             {
                 context.Token = token;
             }
@@ -72,6 +74,7 @@ builder.Services.AddHostedService<DemoStaffAccounts>();
 builder.Services.AddSingleton<SquadDataCache>();
 builder.Services.AddSingleton<ReplayLibrary>();
 builder.Services.AddSingleton<PulseSessions>();
+builder.Services.AddSingleton<LiveSessions>();
 builder.Services.AddHostedService<PulseTicker>();
 builder.Services.AddHostedService<ReplayWarmup>();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -114,6 +117,8 @@ app.MapRtpApi();
 app.MapSetupApi();
 app.MapDataTrustApi();
 app.MapWeeklyReportApi();
+app.MapRunsApi();
+app.MapLiveApi();
 
 app.Run();
 

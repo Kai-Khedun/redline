@@ -91,11 +91,13 @@ public sealed class ApiFixture : IAsyncLifetime
     public T Service<T>() where T : notnull => _factory!.Services.GetRequiredService<T>();
 
     /// <summary>A SignalR connection to the Pulse hub over the in-memory test server (long polling). Null role = no token.</summary>
-    public HubConnection PulseHub(string? role, int? athleteId = null)
+    public HubConnection PulseHub(string? role, int? athleteId = null) => Hub("/hubs/pulse", role, athleteId);
+
+    public HubConnection Hub(string path, string? role, int? athleteId = null)
     {
         string? token = role is null ? null : Token(role, athleteId);
         return new HubConnectionBuilder()
-            .WithUrl(new Uri(_factory!.Server.BaseAddress, "/hubs/pulse"), o =>
+            .WithUrl(new Uri(_factory!.Server.BaseAddress, path), o =>
             {
                 o.Transports = HttpTransportType.LongPolling;
                 o.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();

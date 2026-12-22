@@ -939,6 +939,51 @@ namespace Redline.Infrastructure.Migrations
                     b.ToTable("PlannedSessions");
                 });
 
+            modelBuilder.Entity("Redline.Domain.RecordedRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AthleteId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("DistanceM")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DurationS")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateOnly?>("RecordedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasMaxLength(2147483647)
+                        .HasColumnType("text");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AthleteId", "CreatedUtc");
+
+                    b.ToTable("RecordedRuns");
+                });
+
             modelBuilder.Entity("Redline.Domain.ReportedInjury", b =>
                 {
                     b.Property<int>("Id")
@@ -1676,6 +1721,17 @@ namespace Redline.Infrastructure.Migrations
                     b.Navigation("Athlete");
 
                     b.Navigation("Squad");
+                });
+
+            modelBuilder.Entity("Redline.Domain.RecordedRun", b =>
+                {
+                    b.HasOne("Redline.Domain.Athlete", "Athlete")
+                        .WithMany()
+                        .HasForeignKey("AthleteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Athlete");
                 });
 
             modelBuilder.Entity("Redline.Domain.ReportedInjury", b =>

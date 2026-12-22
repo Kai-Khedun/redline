@@ -40,6 +40,33 @@ public static class AnalyticsDefaults
     public const double MaxPlausibleSpeedMs = 12.0;
 
     /// <summary>
+    /// Consumer GPS (phones, watches): fixes the device itself rates worse than 25 m are dropped. [ASSUMPTION: our choice;
+    /// phones outdoors usually report 3–10 m.]
+    /// </summary>
+    public const double GpsMaxErrorM = 25;
+
+    /// <summary>Consumer GPS: more than 10 s without a fix is a pause (watches stop recording when you stop). [ASSUMPTION]</summary>
+    public const double GpsPauseGapS = 10;
+
+    /// <summary>Consumer GPS: positions are averaged over 2 s either side, to calm the 1 Hz jitter. [ASSUMPTION]</summary>
+    public const double GpsSmoothingReachS = 2;
+
+    /// <summary>Consumer GPS: slower than 0.5 m/s counts as standing, so GPS wander isn't added up as distance. [ASSUMPTION]</summary>
+    public const double GpsStandingSpeedMs = 0.5;
+
+    /// <summary>
+    /// Consumer GPS: top speed is the mean of the fastest 5 s, because one second is mostly error at one fix a second
+    /// (10 m sprints at 1 Hz: CV 77%; Jennings et al. 2010, IJSPP 5(3):328–341). The 5 s length is our choice.
+    /// </summary>
+    public const double GpsFastestWindowS = 5;
+
+    /// <summary>
+    /// Fixes per second needed before single sprints are reported. 10 Hz units are the validated ones, 1 Hz and 5 Hz were
+    /// limited (Scott, Scott &amp; Kelly 2016, J Strength Cond Res 30(5):1470–1490); 8 leaves room for dropped fixes at 10 Hz.
+    /// </summary>
+    public const double GpsSprintMinRateHz = 8;
+
+    /// <summary>
     /// Savitzky–Golay smoothing window for positions, in seconds (Savitzky &amp; Golay 1964, Anal Chem 36:1627). Defined in
     /// seconds so 10 Hz and 25 Hz data get the same smoothing: 0.7 s = 7 samples at 10 Hz, 17 at 25 Hz. The 0.7 s length
     /// is our choice (no consensus value in the literature); it is long enough to stop frame-to-frame jitter reading as speed.

@@ -599,10 +599,14 @@ public static class OnboardingEndpoints
     };
 
     /// <summary>The card from the latest completed tests; nothing is rated without GPS &amp; performance consent.</summary>
-    private static async Task<MintCardDto> CardAsync(Link link, RedlineDbContext db, CancellationToken ct)
+    private static Task<MintCardDto> CardAsync(Link link, RedlineDbContext db, CancellationToken ct) =>
+        CardAsync(db, link.Athlete.Id, link.IsMinor, link.Data.Club.Name, link.Now, ct);
+
+    /// <summary>The Athlete Card from the latest completed tests (also shown in the athlete app).</summary>
+    internal static async Task<MintCardDto> CardAsync(RedlineDbContext db, int athleteId, bool isMinor, string clubName, DateTime now, CancellationToken ct)
     {
-        var athlete = await db.Athletes.AsNoTracking().FirstAsync(a => a.Id == link.Athlete.Id, ct);
-        bool performance = await ActiveAsync(db, link, ConsentType.GpsPerformance, ct);
+        var athlete = await db.Athletes.AsNoTracking().FirstAsync(a => a.Id == athleteId, ct);
+        bool performance = await ConsentService.IsActiveAsync(db, athleteId, isMinor, ConsentType.GpsPerformance, now, ct);
         var tests = performance
             ? (await db.BaselineTests.AsNoTracking().Where(b => b.AthleteId == athlete.Id && b.State == BaselineTestState.Completed && b.Value != null).ToListAsync(ct))
                 .Where(b => CardTests.ContainsKey(b.TestType))
@@ -612,10 +616,10 @@ public static class OnboardingEndpoints
         bool minted = await db.OnboardingProgress.AnyAsync(o => o.AthleteId == athlete.Id && o.Step == OnboardingStep.CardMint && o.State == OnboardingState.Complete, ct);
         string note = !performance
             ? "Your card needs GPS & performance consent: without it, no test results are used."
-            : link.IsMinor
+            : isMinor
                 ? "Compared with senior professional players. You're still growing, so these numbers will move as you develop. Only you and staff see this card."
                 : "Compared with senior professional players; each quality shows its reference and source.";
-        return new MintCardDto(athlete.FullName, athlete.ShirtNumber, athlete.PositionLabel, link.Data.Club.Name, card.Overall,
+        return new MintCardDto(athlete.FullName, athlete.ShirtNumber, athlete.PositionLabel, clubName, card.Overall,
             [.. card.Qualities.Select(q => new CardQualityDto(q.Quality.ToString(), q.Rating, q.Test?.ToString(), q.Value, q.Reference?.Unit,
                 q.Percentile is { } p ? Math.Round(p, 1) : null, q.Reference?.Source, q.Reference?.Verified, q.Missing))],
             note, minted);
