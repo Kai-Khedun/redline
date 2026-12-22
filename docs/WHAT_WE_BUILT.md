@@ -180,9 +180,11 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 | Web tests | 64 pass |
 | Browser tests: every main page, plus the whole demo clicked through | 14 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
-| Page speed (Lighthouse) | 90 or higher on every main page |
+| Page speed (Lighthouse, 0–100) | 90–100 on eight of nine pages; The Pulse 77 (see below) |
 
-An automated accessibility check catches common problems, not all of them. The app also works by keyboard and honours the "reduce motion" setting.
+An automated accessibility check catches common problems, not all of them. The app also honours the "reduce motion" setting.
+
+The speed scores were measured on a laptop with other apps open. The Pulse loads a 3D stadium, so its score depends on how busy the graphics card is: the same page has scored between 74 and 99 on this machine. Once it's running it's smooth, at well over 60 frames a second.
 
 To run them:
 

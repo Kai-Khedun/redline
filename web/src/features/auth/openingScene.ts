@@ -94,7 +94,8 @@ function mixColour(a: string, b: string, k: number): string {
 }
 
 /** Where the drawing may go: beside the words on a wide screen, below them on a phone. */
-export interface Stage { width: number; height: number; wide: boolean }
+/** `light` is for slow machines: a third of the crowd is drawn. */
+export interface Stage { width: number; height: number; wide: boolean; light?: boolean }
 
 function chartBox({ width, height, wide }: Stage) {
   return wide
@@ -205,11 +206,11 @@ function drawPitch(ctx: CanvasRenderingContext2D, m: Movement, project: Projecto
 }
 
 /** The crowd: points of light on the stands around the pitch, a few of them twinkling. Fixed seats (no randomness). */
-function drawStands(ctx: CanvasRenderingContext2D, project: Projector, timeS: number, fade: number) {
+function drawStands(ctx: CanvasRenderingContext2D, project: Projector, timeS: number, fade: number, every: number) {
   ctx.fillStyle = "#b9cbe0";
   for (let row = 0; row < 15; row++) {
     const seats = 300 + row * 12;
-    for (let i = 0; i < seats; i++) {
+    for (let i = row % every; i < seats; i += every) {
       const hash = Math.abs(Math.sin(i * 127.1 + row * 311.7) * 43758.5453) % 1;
       if (hash < 0.45) continue;
       const angle = (i / seats) * Math.PI * 2;
@@ -377,7 +378,7 @@ export function drawOpening(ctx: CanvasRenderingContext2D, m: Movement, stage: S
   const matchFade = 1 - ease(clamp(chapter * 1.3));
 
   if (matchFade > 0.01) {
-    drawStands(ctx, project, timeS, matchFade);
+    drawStands(ctx, project, timeS, matchFade, stage.light ? 3 : 1);
     drawPitch(ctx, m, project, matchFade);
     drawFloodlights(ctx, stage, project, matchFade);
   }

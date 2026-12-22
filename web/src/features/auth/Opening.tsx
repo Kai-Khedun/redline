@@ -5,6 +5,9 @@ import { drawOpening, readClip, type Movement, type OpeningClip } from "./openin
 const STILL_S = 9;
 /** Below this width the words sit above the drawing instead of beside it. */
 const WIDE_PX = 900;
+/** If frames take longer than this on average, the machine is struggling: draw less (see `light`). */
+const SLOW_FRAME_MS = 32;
+const FRAMES_TO_JUDGE = 45;
 
 /** Loads the match clip once (13 kB compressed). The page works without it: it is only the picture behind the words. */
 export function useMovement(): Movement | null {
@@ -41,6 +44,10 @@ export function OpeningCanvas({ movement }: { movement: Movement | null }) {
     let pointer = 0;
     let shown = 0;
     let request = 0;
+    let light = false;
+    let frames = 0;
+    let averageMs = 16;
+    let previous = started;
 
     /** 0 at the first section, 1 when the second fills the screen, and so on. */
     const chapterNow = () => {
@@ -56,7 +63,11 @@ export function OpeningCanvas({ movement }: { movement: Movement | null }) {
     const draw = () => {
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const now = performance.now();
+      averageMs = averageMs * 0.93 + Math.min(200, now - previous) * 0.07;
+      previous = now;
+      if (++frames > FRAMES_TO_JUDGE && averageMs > SLOW_FRAME_MS) light = true; // stays light: no flicker back and forth
+      const ratio = light ? 1 : Math.min(2, window.devicePixelRatio || 1);
       if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
@@ -66,7 +77,7 @@ export function OpeningCanvas({ movement }: { movement: Movement | null }) {
       // Glide to the scroll position, so a mouse wheel's jumps don't show.
       shown = still.matches ? Math.round(target) : shown + (target - shown) * 0.14;
       if (Math.abs(target - shown) < 0.001) shown = target;
-      drawOpening(ctx, movement, { width, height, wide: width >= WIDE_PX }, shown, still.matches ? STILL_S : STILL_S + (performance.now() - started) / 1000, still.matches ? 0 : pointer);
+      drawOpening(ctx, movement, { width, height, wide: width >= WIDE_PX, light }, shown, still.matches ? STILL_S : STILL_S + (performance.now() - started) / 1000, still.matches ? 0 : pointer);
       if (!still.matches) request = requestAnimationFrame(draw);
     };
     const redraw = () => {

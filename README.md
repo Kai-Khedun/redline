@@ -29,7 +29,8 @@ All six phases of the brief are built:
   - **Weekly report:** one printable page per week.
   - **Return to play:** a sign-off now records the player's own view, and the athlete sees their own return to play.
   - **Consent at 18:** a guardian's consent stops counting once the athlete turns 18.
-  - **Reduced motion, accessibility and speed:** axe checks on every main route, Lighthouse ≥ 90 (see [Quality](#quality)).
+  - **Reduced motion, accessibility and speed:** checked on every main page (see [Quality](#quality)).
+  - **Opening page and design pass:** a real match plays behind the sign-in, The Pulse became a floodlit stadium, and one thing leads on every screen.
   - **Demo:** the [3-minute demo script](docs/DEMO_SCRIPT.md).
 
 ## Run it
@@ -86,7 +87,7 @@ cd web; npm test
 
 - **Tests:** 273 .NET tests and 64 web tests. 14 browser tests cover every main page and click through the whole demo.
 - **Accessibility:** no automated WCAG 2.1 AA violations (axe) on the main pages; reduced motion is honoured and tested.
-- **Speed:** Lighthouse 90 or higher for performance and accessibility on every main view.
+- **Speed:** Lighthouse performance is 90–100 on eight of nine main pages. The Pulse, which loads a 3D stadium, scored 77 on a busy laptop. Accessibility scores 100 on all nine.
 
 ```powershell
 cd web; npm run e2e

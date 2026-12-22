@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // It proves every step works on the running stack and reports how long each one took without pauses for talking.
 // Note: step 6 mints Kayden's card, so on a second run his card is already minted (the step accepts both).
 
-test.setTimeout(90_000);
+test.setTimeout(process.env.CI ? 240_000 : 90_000); // software graphics on CI are several times slower
 
 const timings: { step: string; seconds: number }[] = [];
 let stepStarted = 0;
