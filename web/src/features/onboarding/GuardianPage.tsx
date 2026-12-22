@@ -20,14 +20,14 @@ export default function GuardianPage() {
   if (decide.isSuccess) {
     return (
       <PhoneShell>
-        <h1 className="display text-4xl uppercase">Thank you</h1>
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Thank you</h1>
         <p className="mt-2 text-muted">Your choices are saved, and this link has now been used. {decide.data.athleteFirstName} can switch anything off at any time in the app.</p>
         <p className="mt-2 text-muted">{NOTICE.guardianChanges}</p>
       </PhoneShell>
     );
   }
   if (view.isError) {
-    return <PhoneShell><h1 className="display text-4xl uppercase">Link not valid</h1><p className="mt-2 text-muted">{view.error.message}</p></PhoneShell>;
+    return <PhoneShell><h1 className="display text-5xl leading-none font-extrabold uppercase">Link not valid</h1><p className="mt-2 text-muted">{view.error.message}</p></PhoneShell>;
   }
   const v = view.data;
   const name = v.athleteFirstName;
@@ -42,7 +42,7 @@ export default function GuardianPage() {
     <PhoneShell>
       <div className="space-y-5">
         <p className="text-sm uppercase tracking-widest text-muted">{v.clubName}</p>
-        <h1 className="display text-4xl uppercase leading-none">Hello {v.guardianName}</h1>
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Hello {v.guardianName}</h1>
         <p className="text-muted">
           {name} is under 18, so the club needs your consent before collecting health, wellness or performance data. You can confirm or refuse what {name} asked for, and switch off anything that is on.
         </p>

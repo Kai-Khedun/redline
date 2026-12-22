@@ -56,12 +56,14 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
   return (
     // Respect prefers-reduced-motion for the fade-in (brief §9).
     <MotionConfig reducedMotion="user">
-    <div className="relative aspect-[100/64] w-full overflow-visible rounded-xl border border-line bg-surface">
+    <div className="relative aspect-[100/64] w-full overflow-visible rounded-xl bg-[radial-gradient(ellipse_at_50%_38%,#11261d,#0a130f_78%)]">
       <Pitch />
       {placed.map(({ player, x, y }, i) => {
         const meta = statusMeta(player.displayStatus);
         const ring = 1 + player.acuteRing * 4;
         const modified = player.availability === "Modified";
+        // Light goes to the players who need a look; everyone who is fine stays quiet.
+        const lit = player.displayStatus === "Flag" ? 2 : player.displayStatus === "Caution" ? 1 : 0;
         // Screen readers hear the visible shirt number and surname first, then the rest (WCAG 2.5.3: the name contains the visible label).
         const rest = `: ${player.firstName} ${player.lastName}, ${player.positionLabel}: ${meta.label}${modified ? ", limited availability" : ""}${player.readinessIndex !== null ? `, index ${fmt(player.readinessIndex)}` : ""}${player.loadFlags.length ? ", load badge" : ""}`;
         return (
@@ -76,11 +78,16 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
             onMouseLeave={() => setHover(null)}
           >
             <Link to={`/players/${player.id}`} onFocus={() => setHover(player.id)} onBlur={() => setHover(null)} className="group relative flex flex-col items-center rounded-full">
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-full" style={{ boxShadow: `0 0 0 ${ring}px color-mix(in srgb, var(--color-tracking) 35%, transparent), 0 0 18px color-mix(in srgb, ${meta.color} 45%, transparent)`, background: `color-mix(in srgb, ${meta.color} 22%, var(--color-surface))`, border: `1.5px solid ${meta.color}` }}>
+              <span className={`relative flex items-center justify-center rounded-full ${lit === 2 ? "h-14 w-14" : "h-11 w-11"}`}
+                style={{
+                  boxShadow: `0 0 0 ${ring}px color-mix(in srgb, var(--color-tracking) ${lit ? 40 : 22}%, transparent)${lit ? `, 0 0 ${lit === 2 ? 46 : 22}px color-mix(in srgb, ${meta.color} ${lit === 2 ? 75 : 45}%, transparent)` : ""}`,
+                  background: `color-mix(in srgb, ${meta.color} ${lit === 2 ? 88 : lit ? 26 : 9}%, var(--color-surface))`,
+                  border: `1.5px solid color-mix(in srgb, ${meta.color} ${lit ? 100 : 48}%, var(--color-surface))`,
+                }}>
                 {player.displayStatus === "Flag" && (
                   <span aria-hidden="true" className="orb-pulse absolute inset-[-10px] rounded-full" style={{ border: `2px solid ${meta.color}` }} />
                 )}
-                <span className="num text-sm text-text">{player.shirtNumber}</span>
+                <span className={`num ${lit === 2 ? "text-lg font-semibold text-bg" : "text-sm text-text"}`}>{player.shirtNumber}</span>
                 <span aria-hidden="true" className="absolute -right-1 -top-1 text-[11px]" style={{ color: meta.color }}>{meta.glyph}</span>
                 {player.loadFlags.length > 0 && (
                   <span aria-hidden="true" className="absolute -bottom-1 -right-2 rounded bg-raised px-1 text-[9px] uppercase text-caution">load</span>
@@ -89,7 +96,7 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
                   <span aria-hidden="true" className="absolute -bottom-1 -left-2 rounded bg-raised px-1 text-[9px] uppercase text-muted">mod</span>
                 )}
               </span>
-              <span className="mt-1 whitespace-nowrap text-[11px] text-muted group-hover:text-text">{player.lastName}</span>
+              <span className={`mt-1 whitespace-nowrap group-hover:text-text ${lit === 2 ? "text-sm font-medium text-text" : lit ? "text-[11px] text-text" : "text-[11px] text-muted"}`}>{player.lastName}</span>
               <span className="sr-only">{rest}</span>
             </Link>
             {hover === player.id && (

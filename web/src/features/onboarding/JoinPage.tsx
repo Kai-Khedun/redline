@@ -58,7 +58,7 @@ export default function JoinPage() {
   if (onboarding.isError) {
     return (
       <PhoneShell>
-        <h1 className="display text-4xl uppercase">Link not valid</h1>
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Link not valid</h1>
         <p className="mt-2 text-muted">{onboarding.error.message}</p>
       </PhoneShell>
     );

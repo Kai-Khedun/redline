@@ -5,7 +5,7 @@ import type { AthleteSummary } from "../../api/types";
 import { CountUp } from "../../ui/CountUp";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
-import { LevelBadge, StatusBadge } from "../../ui/Status";
+import { LevelBadge, StatusBadge, statusMeta } from "../../ui/Status";
 import { useSession } from "../../state/session";
 import { GrowthTab } from "./GrowthTab";
 import { LoadTab } from "./LoadTab";
@@ -22,19 +22,27 @@ function Header({ summary }: { summary: AthleteSummary }) {
   const a = summary.athlete;
   return (
     <div className="flex flex-wrap items-end gap-6">
-      <div className="relative flex h-28 w-24 flex-col items-center justify-center rounded-xl border border-line bg-gradient-to-b from-raised to-surface">
-        <span className="display text-5xl leading-none text-text">{a.shirtNumber}</span>
+      <div className="flex h-28 w-24 flex-col items-center justify-center rounded-xl bg-raised">
+        <span className="display text-6xl leading-none font-extrabold text-text">{a.shirtNumber}</span>
         <span className="mt-1 text-xs text-muted">{a.positionLabel}</span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted">{a.positionGroup} · age {a.age}{a.isMinor ? " · under 18" : ""} · {a.daysOfHistory} days of history</p>
-        <h1 className="display text-5xl uppercase leading-none tracking-wide">{a.firstName} {a.lastName}</h1>
+        <p className="mb-2 text-sm text-muted">{a.positionGroup} · age {a.age}{a.isMinor ? " · under 18" : ""} · {a.daysOfHistory} days of history</p>
+        <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase md:text-7xl">{a.firstName} {a.lastName}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusBadge status={summary.displayStatus} />
           {summary.availabilityNote && <span className="rounded-md border border-line px-2 py-1 text-sm text-muted">{summary.availabilityNote}</span>}
           {summary.loadFlags.length > 0 && <span className="rounded-md border border-caution/50 px-2 py-1 text-sm text-caution">Load badge</span>}
         </div>
       </div>
+      {summary.index && (
+        <div className="text-right">
+          <p className="display text-8xl leading-[0.8] font-extrabold" style={{ color: statusMeta(summary.displayStatus).color }}>
+            <CountUp value={summary.index.index} digits={1} className="tabular-nums" />
+          </p>
+          <p className="mt-2 text-sm text-muted">readiness index, out of 100</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -104,7 +112,7 @@ export function Player360() {
           <Signals summary={s} />
           {s.reasons.length > 0 && s.readinessStatus === "Flag" && <p className="mt-4 text-xs text-muted">Flag = a reason to talk to the player, never "do not train".</p>}
         </Panel>
-        <Panel title={<span className="flex items-baseline gap-3">Readiness index {s.index && <span className="display text-4xl text-volt"><CountUp value={s.index.index} digits={1} /></span>}</span>} action={<InfoChip metricKey="readiness-index" />}>
+        <Panel title={s.index ? "Where the index comes from" : "Readiness index"} action={<InfoChip metricKey="readiness-index" />}>
           {s.index ? <Waterfall index={s.index} /> : <EmptyState title={noIndexTitle(s)}>{noIndexDetail(s)}</EmptyState>}
         </Panel>
       </div>

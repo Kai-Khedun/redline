@@ -9,10 +9,15 @@ import type { PulseController } from "./usePulseStream";
 
 // Pitch metres (x along the length, y across) map to three.js as (x, height, −y).
 
-// Far enough back that the whole 105 m length fits a 16:10 view at a 38° vertical field of view.
-const HOME_CAMERA = new THREE.Vector3(0, 74, 86);
-const FLY_FROM = new THREE.Vector3(-55, 175, 205);
-const FLY_S = 2.6;
+// A seat high in the main stand: the whole 105 m length fits the wide stage at a 34° vertical field of view.
+const HOME_CAMERA = new THREE.Vector3(0, 56, 96);
+const FLY_FROM = new THREE.Vector3(-120, 96, 210);
+const FLY_S = 3.2;
+/** How far the camera sits from a followed player, and how long it takes to move in after a selection. */
+const FOLLOW_DISTANCE_M = 58;
+const FOLLOW_MOVE_S = 1.6;
+const TRAIL_WIDTH_M = { low: 0.34, hsr: 0.75, sprint: 1.05 };
+const STRIPE_M = 5.25;
 const FLASH_S = 0.45;
 const MAX_TRAIL_POINTS = 64;
 const BOLT_POINTS = 32;
@@ -32,11 +37,12 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
   const [frameloop, setFrameloop] = useState<"never" | "always">("never");
   return (
     <div className="h-full w-full" role="img" aria-label={`3D replay of ${manifest.homeTeam} against ${manifest.awayTeam}. The meters table lists every player's values.`}>
-      <Canvas frameloop={frameloop} camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 38, near: 0.5, far: 900 }} dpr={[1, 2]} gl={createRenderer}>
-        <color attach="background" args={["#07090b"]} />
-        <fog attach="fog" args={["#07090b", 140, 320]} />
-        <ambientLight intensity={0.7} />
-        <directionalLight position={[30, 90, 40]} intensity={0.9} />
+      <Canvas frameloop={frameloop} camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 34, near: 0.5, far: 900 }} dpr={[1, 2]} gl={createRenderer}>
+        <color attach="background" args={["#05070a"]} />
+        <fog attach="fog" args={["#05070a", 170, 420]} />
+        <ambientLight intensity={0.85} />
+        <directionalLight position={[30, 90, 40]} intensity={1.1} />
+        <Stadium />
         <PitchModel lengthM={manifest.pitchLengthM} widthM={manifest.pitchWidthM} />
         <Actors manifest={manifest} controller={controller} selectedId={selectedId} reducedMotion={reducedMotion} />
         <CameraRig controller={controller} followId={follow ? selectedId : null} reducedMotion={reducedMotion} />
@@ -79,16 +85,152 @@ function WarmUp({ onReady }: { onReady: () => void }) {
   return null;
 }
 
+const TURF_MARGIN_M = 9;
+
+/** Mown stripes, brightest where the floodlights cross and fading out past the touchlines, painted once on a canvas. */
+function turfTexture(lengthM: number, widthM: number): THREE.CanvasTexture {
+  const perM = 8;
+  const canvas = document.createElement("canvas");
+  canvas.width = (lengthM + TURF_MARGIN_M * 2) * perM;
+  canvas.height = (widthM + TURF_MARGIN_M * 2) * perM;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const { width, height } = canvas;
+    const margin = TURF_MARGIN_M * perM;
+    ctx.fillStyle = "#0d221a";
+    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < lengthM / STRIPE_M; i++) {
+      ctx.fillStyle = i % 2 ? "#123326" : "#173f2f";
+      ctx.fillRect(margin + i * STRIPE_M * perM, margin, STRIPE_M * perM + 1, height - margin * 2);
+    }
+    // Mowing across as well gives the faint checks of a real pitch.
+    for (let j = 0; j < widthM / STRIPE_M; j += 2) {
+      ctx.fillStyle = "rgba(255,255,255,0.022)";
+      ctx.fillRect(margin, margin + j * STRIPE_M * perM, width - margin * 2, STRIPE_M * perM);
+    }
+    // Light: bright in the middle, dark at the corners.
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(1, height / width);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, width * 0.62);
+    light.addColorStop(0, "rgba(190,240,215,0.16)");
+    light.addColorStop(0.55, "rgba(0,0,0,0.05)");
+    light.addColorStop(1, "rgba(3,6,8,0.86)");
+    ctx.fillStyle = light;
+    ctx.fillRect(-width, -width, width * 2, width * 2);
+    ctx.restore();
+    // Fade the outside edge to nothing.
+    ctx.globalCompositeOperation = "destination-in";
+    for (const [x1, y1] of [[width, 0], [0, height]] as const) {
+      const fade = ctx.createLinearGradient(0, 0, x1, y1);
+      const edge = margin / (x1 || y1);
+      fade.addColorStop(0, "rgba(0,0,0,0)");
+      fade.addColorStop(edge * 0.8, "#000");
+      fade.addColorStop(1 - edge * 0.8, "#000");
+      fade.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+const SEAT_ROWS = 20;
+const LAMPS = [[-70, -58], [70, -58], [-78, 58], [78, 58]] as const;
+
+/**
+ * The stadium at night: the crowd as points of light on an oval bowl (one draw call, fixed seats) and four floodlights
+ * with soft beams. It is scenery, so it stays dim: the brightest things on screen are always the players' data.
+ */
+function Stadium() {
+  const { crowd, glow, beam } = useMemo(() => {
+    const positions: number[] = [];
+    const colours: number[] = [];
+    for (let row = 0; row < SEAT_ROWS; row++) {
+      const seats = 340 + row * 16;
+      for (let i = 0; i < seats; i++) {
+        const hash = Math.abs(Math.sin(i * 127.1 + row * 311.7) * 43758.5453) % 1;
+        if (hash < 0.3) continue;
+        const angle = (i / seats) * Math.PI * 2;
+        positions.push(Math.cos(angle) * (76 + row * 2.6), 5 + row * 1.75, Math.sin(angle) * (56 + row * 2.6));
+        const light = hash > 0.985 ? 1 : 0.1 + (hash - 0.3) * 0.34;
+        colours.push(light * 0.8, light * 0.9, light);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    return { crowd: geometry, glow: glowTexture(), beam: beamTexture() };
+  }, []);
+  useEffect(() => () => { crowd.dispose(); glow.dispose(); beam.dispose(); }, [crowd, glow, beam]);
+  return (
+    <group>
+      <points geometry={crowd}>
+        <pointsMaterial vertexColors size={0.62} sizeAttenuation transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </points>
+      {LAMPS.map(([x, z]) => (
+        <group key={`${x},${z}`}>
+          <sprite position={[x, 45, z]} scale={[20, 20, 1]}>
+            <spriteMaterial map={glow} color="#dfeaff" transparent opacity={0.75} depthWrite={false} blending={THREE.AdditiveBlending} />
+          </sprite>
+          <Beam texture={beam} from={[x, 45, z]} to={[x * 0.25, 0, z * 0.2]} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** A soft cone of light from a lamp to the pitch. */
+function Beam({ texture, from, to }: { texture: THREE.Texture; from: [number, number, number]; to: [number, number, number] }) {
+  const { position, quaternion, length } = useMemo(() => {
+    const a = new THREE.Vector3(...from);
+    const b = new THREE.Vector3(...to);
+    const axis = a.clone().sub(b);
+    return {
+      position: a.clone().add(b).multiplyScalar(0.5), length: axis.length(),
+      quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize()),
+    };
+  }, [from, to]);
+  return (
+    <mesh position={position} quaternion={quaternion}>
+      <cylinderGeometry args={[0.6, 17, length, 28, 1, true]} />
+      <meshBasicMaterial map={texture} transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} fog={false} />
+    </mesh>
+  );
+}
+
+/** White at the lamp end, nothing at the pitch end. */
+function beamTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const fade = ctx.createLinearGradient(0, 0, 0, 128);
+    fade.addColorStop(0, "rgba(220,235,255,1)");
+    fade.addColorStop(0.5, "rgba(220,235,255,0.3)");
+    fade.addColorStop(1, "rgba(220,235,255,0)");
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 4, 128);
+  }
+  return new THREE.CanvasTexture(canvas);
+}
+
 function PitchModel({ lengthM, widthM }: { lengthM: number; widthM: number }) {
   const lines = useMemo(
     () => pitchMarkings(lengthM, widthM).map((line) => line.map(([x, y]) => new THREE.Vector3(x, 0.03, -y))),
     [lengthM, widthM],
   );
+  const turf = useMemo(() => turfTexture(lengthM, widthM), [lengthM, widthM]);
+  useEffect(() => () => turf.dispose(), [turf]);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.02}>
-        <planeGeometry args={[lengthM + 8, widthM + 8]} />
-        <meshStandardMaterial color="#0b1310" roughness={0.95} />
+        <planeGeometry args={[lengthM + TURF_MARGIN_M * 2, widthM + TURF_MARGIN_M * 2]} />
+        <meshBasicMaterial map={turf} transparent />
       </mesh>
       {lines.map((points, i) => (
         <group key={i}>
@@ -106,7 +248,8 @@ interface Actor {
   disc: THREE.MeshStandardMaterial;
   number: THREE.SpriteMaterial;
   ring: THREE.Mesh;
-  trail: THREE.Line;
+  halo: THREE.MeshBasicMaterial;
+  trail: THREE.Mesh;
   bolt: THREE.Line;
   flash: THREE.Sprite;
   wasSprinting: boolean;
@@ -169,21 +312,31 @@ class ActorRig {
       const opacity = p.detected ? 1 : OFF_CAMERA_OPACITY;
       a.disc.opacity = opacity;
       a.number.opacity = opacity;
+      a.halo.opacity = 0.42 * opacity;
       a.ring.visible = a.id === selectedId;
 
-      // Speed-coloured trail, fading towards the tail.
+      // Speed-coloured trail: a flat ribbon that widens with the speed zone and fades towards the tail.
       const trail = controller.buffer.trail(a.id, index, this.trailFrames).slice(-MAX_TRAIL_POINTS);
       const positions = a.trail.geometry.getAttribute("position") as THREE.BufferAttribute;
       const colours = a.trail.geometry.getAttribute("color") as THREE.BufferAttribute;
       trail.forEach((q, k) => {
-        positions.setXYZ(k, q.x, 0.12, -q.y);
         const zone = speedZone(q.speed, thresholds);
+        const before = trail[Math.max(0, k - 1)]!;
+        const after = trail[Math.min(trail.length - 1, k + 1)]!;
+        const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+        const half = (TRAIL_WIDTH_M[zone] * (0.25 + 0.75 * (k / trail.length))) / 2;
+        const nx = (-(after.y - before.y) / length) * half;
+        const ny = ((after.x - before.x) / length) * half;
+        positions.setXYZ(k * 2, q.x + nx, 0.12, -(q.y + ny));
+        positions.setXYZ(k * 2 + 1, q.x - nx, 0.12, -(q.y - ny));
         this.colour.copy(zone === "low" ? a.disc.color : this.zoneColour[zone]);
-        colours.setXYZW(k, this.colour.r, this.colour.g, this.colour.b, (k / trail.length) * (p.detected ? 0.9 : 0.3));
+        const alpha = Math.pow(k / trail.length, 1.6) * (p.detected ? 0.95 : 0.3);
+        colours.setXYZW(k * 2, this.colour.r, this.colour.g, this.colour.b, alpha);
+        colours.setXYZW(k * 2 + 1, this.colour.r, this.colour.g, this.colour.b, alpha);
       });
       positions.needsUpdate = true;
       colours.needsUpdate = true;
-      a.trail.geometry.setDrawRange(0, trail.length);
+      a.trail.geometry.setDrawRange(0, Math.max(0, trail.length - 1) * 6);
 
       // Sprint lightning: once a camera-seen sprint has lasted the sprint dwell (the same rule as the sprint meter), an
       // electric bolt along that stretch of trail and a short flash.
@@ -226,15 +379,21 @@ class ActorRig {
 
 function createActor(player: PulsePlayer, glow: THREE.Texture): Actor {
   const colour = TEAM_COLOUR[player.team === "Away" ? "Away" : "Home"];
-  const disc = new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.45, transparent: true });
-  const discMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.35, 28), disc);
-  discMesh.position.y = 0.18;
+  const disc = new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.55, transparent: true });
+  const discMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.8, 32), disc);
+  discMesh.position.y = 0.4;
+
+  // The player's light on the grass.
+  const halo = new THREE.MeshBasicMaterial({ map: glow, color: colour, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
+  const haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 7.5), halo);
+  haloMesh.rotation.x = -Math.PI / 2;
+  haloMesh.position.y = 0.03;
 
   const numberTexture = shirtTexture(player.shirtNumber);
   const number = new THREE.SpriteMaterial({ map: numberTexture, transparent: true, depthWrite: false });
   const numberSprite = new THREE.Sprite(number);
-  numberSprite.position.y = 2.4;
-  numberSprite.scale.set(2.4, 2.4, 1);
+  numberSprite.position.y = 3;
+  numberSprite.scale.set(3, 3, 1);
 
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.8, 40), new THREE.MeshBasicMaterial({ color: "#d4ff3a", side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2;
@@ -242,12 +401,14 @@ function createActor(player: PulsePlayer, glow: THREE.Texture): Actor {
   ring.visible = false;
 
   const root = new THREE.Group();
-  root.add(discMesh, numberSprite, ring);
+  root.add(haloMesh, discMesh, numberSprite, ring);
 
   const trailGeometry = new THREE.BufferGeometry();
-  trailGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 3), 3));
-  trailGeometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 4), 4));
-  const trail = new THREE.Line(trailGeometry, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+  // A ribbon: two edge points per trail position, two triangles between neighbours.
+  trailGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 2 * 3), 3));
+  trailGeometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 2 * 4), 4));
+  trailGeometry.setIndex(Array.from({ length: MAX_TRAIL_POINTS - 1 }, (_, k) => [k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2]).flat());
+  const trail = new THREE.Mesh(trailGeometry, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   trail.frustumCulled = false;
 
   const boltGeometry = new THREE.BufferGeometry();
@@ -260,12 +421,14 @@ function createActor(player: PulsePlayer, glow: THREE.Texture): Actor {
   flash.visible = false;
 
   return {
-    id: player.objectId, root, disc, number, ring, trail, bolt, flash, wasSprinting: false, flashStartMs: -Infinity,
+    id: player.objectId, root, disc, number, ring, halo, trail, bolt, flash, wasSprinting: false, flashStartMs: -Infinity,
     dispose: () => {
       discMesh.geometry.dispose();
       disc.dispose();
       numberTexture.dispose();
       number.dispose();
+      haloMesh.geometry.dispose();
+      halo.dispose();
       ring.geometry.dispose();
       (ring.material as THREE.Material).dispose();
       trailGeometry.dispose();
@@ -322,6 +485,7 @@ function CameraRig({ controller, followId, reducedMotion }: { controller: PulseC
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const fly = useRef<{ startMs: number | null; done: boolean }>({ startMs: null, done: reducedMotion });
   const goal = useMemo(() => new THREE.Vector3(), []);
+  const moveIn = useRef<{ id: number | null; untilMs: number }>({ id: null, untilMs: 0 });
 
   useFrame(({ camera }, delta) => {
     const c = controls.current;
@@ -340,12 +504,22 @@ function CameraRig({ controller, followId, reducedMotion }: { controller: PulseC
       }
       return;
     }
+    if (moveIn.current.id !== followId) {
+      moveIn.current = { id: followId, untilMs: now + FOLLOW_MOVE_S * 1000 };
+    }
     if (followId === null) return;
     const p = controller.buffer.sample(controller.frameIndex(now))?.players.get(followId);
     if (!p) return;
     goal.set(p.x, 0, -p.y).sub(c.target).multiplyScalar(Math.min(1, delta * 3));
     c.target.add(goal);
     camera.position.add(goal);
+    // Move in once after a selection; from then on the viewer's own zoom is left alone.
+    if (now < moveIn.current.untilMs) {
+      const offset = camera.position.clone().sub(c.target);
+      const length = offset.length();
+      const wanted = reducedMotion ? FOLLOW_DISTANCE_M : length + (FOLLOW_DISTANCE_M - length) * Math.min(1, delta * 2.6);
+      camera.position.copy(c.target).add(offset.multiplyScalar(wanted / length));
+    }
     c.update();
   });
 

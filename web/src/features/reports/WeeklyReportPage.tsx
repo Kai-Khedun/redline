@@ -192,7 +192,7 @@ export default function WeeklyReportPage() {
     <article className="mx-auto max-w-5xl space-y-6 print:max-w-none">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display text-4xl uppercase">Weekly report</h1>
+          <h1 className="display text-5xl leading-none font-extrabold uppercase">Weekly report</h1>
           <p className="text-muted">
             {r.clubName} · {r.squadName} · {formatDate(r.weekStart)} to {formatDate(r.weekEnd)}{r.isPartial && " (week so far)"}
           </p>

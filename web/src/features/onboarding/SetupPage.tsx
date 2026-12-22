@@ -179,7 +179,7 @@ export default function SetupPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="display text-4xl uppercase">Setup</h1>
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Setup</h1>
         <nav aria-label="Setup" className="mt-2 flex flex-wrap gap-2" role="tablist">
           {tabs.map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={t.key === tab?.key} onClick={() => setPicked(t.key)}

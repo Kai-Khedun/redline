@@ -81,7 +81,7 @@ export default function DataTrustPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="display text-4xl uppercase">Data trust</h1>
+          <h1 className="display text-5xl leading-none font-extrabold uppercase">Data trust</h1>
           <p className="text-sm text-muted">{formatDate(t.from)} – {formatDate(t.to)} ({t.windowDays} days). A share below {t.lowCutoffPct}% is marked low. Days before an athlete's current consent was given are not counted.</p>
         </div>
         <div className="text-right">

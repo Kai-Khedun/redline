@@ -142,7 +142,7 @@ test("reduced motion: nothing keeps moving and numbers show straight away", asyn
   await expect(page.getByRole("heading", { name: "Command centre" })).toBeVisible();
   // The KPI shows its real value at once (no count-up from 0).
   await expect(page.getByText("23 of 25 available")).toBeVisible();
-  const availability = page.locator("div.rounded-xl", { hasText: "23 of 25 available" });
+  const availability = page.locator("dl > div", { hasText: "23 of 25 available" });
   await expect(availability).toContainText("92%", { timeout: 500 });
   // No endless animation (the flagged orbs' pulse, the card's sheen) runs.
   const endless = await page.evaluate(() =>

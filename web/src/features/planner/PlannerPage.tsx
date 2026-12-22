@@ -109,7 +109,7 @@ function Planner({ setup }: { setup: PlannerSetup }) {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display text-4xl uppercase">What-If Planner</h1>
+          <h1 className="display text-5xl leading-none font-extrabold uppercase">What-If Planner</h1>
           <p className="text-sm text-muted">
             Next 7 days{first && last ? `: ${formatShortDate(first)} – ${formatShortDate(last)}` : ""}. Drag a template onto a day, for the squad or one player, and the projections redraw with the same maths as the Load tab.
           </p>
@@ -145,7 +145,7 @@ function Planner({ setup }: { setup: PlannerSetup }) {
                     return (
                       <tr key={a.athleteId} onClick={() => a.days.length > 0 && setSelected(a.athleteId)}
                         className={`border-t border-line ${a.days.length > 0 ? "cursor-pointer hover:bg-raised/60" : "text-muted"} ${chosen?.athleteId === a.athleteId ? "bg-raised" : ""} ${a.aboveTypicalDays > 0 ? "border-l-2 border-l-caution" : ""}`}>
-                        <td className="py-1.5 pr-2">
+                        <td className="py-1.5 pr-2 pl-2">
                           <button type="button" disabled={a.days.length === 0} onClick={() => setSelected(a.athleteId)} className="text-left">
                             <span className="num mr-1 text-muted">{a.shirtNumber}</span>{a.name}
                           </button>

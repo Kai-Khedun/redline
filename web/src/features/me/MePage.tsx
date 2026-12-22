@@ -236,7 +236,7 @@ export default function MePage() {
     <div className="mx-auto max-w-md">
       <MeTabs athleteId={data.athleteId} />
       <header className="mb-4">
-        <h1 className="display text-4xl uppercase">Hi {data.firstName}</h1>
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Hi {data.firstName}</h1>
         <p className="num text-xs text-muted">{formatDate(data.today)}{data.reminder && ` · check-in reminder ${data.reminder}`}</p>
       </header>
       <div className="space-y-4">

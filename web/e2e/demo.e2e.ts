@@ -31,14 +31,13 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /Head of Performance/ }).click();
   await expect(page.getByRole("heading", { name: "Command centre" })).toBeVisible();
-  const brief = page.locator("section", { has: page.getByText("Today's brief") });
-  for (const name of ["Sipho", "Thabo", "Liam"]) await expect(brief.getByText(new RegExp(name)).first()).toBeVisible();
+  for (const name of ["Sipho", "Thabo", "Liam"]) await expect(page.getByRole("main").getByText(new RegExp(name)).first()).toBeVisible();
 
   // 2. The Why (40 s): Sipho's waterfall, his load spike, and the ⓘ drawer on acute vs chronic load.
   step("2. The Why (Sipho)");
   await page.getByRole("link", { name: /Sipho Ndlovu, CM: Flag/ }).click();
   await expect(page.getByRole("heading", { name: "Sipho Ndlovu" })).toBeVisible();
-  await expect(page.getByText(/Readiness index/).first()).toBeVisible();
+  await expect(page.getByText(/readiness index/i).first()).toBeVisible();
   await page.getByRole("tab", { name: "Load" }).click();
   await page.getByRole("button", { name: "How is this calculated?" }).first().click();
   const drawer = page.getByRole("dialog");

@@ -20,7 +20,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-md">
       {me.data && <MeTabs athleteId={me.data.athleteId} />}
-      <h1 className="display mb-1 text-4xl uppercase">My privacy</h1>
+      <h1 className="display mb-1 text-5xl leading-none font-extrabold uppercase">My privacy</h1>
       <p className="mb-4 text-sm text-muted">Change any choice at any time. Switching something off takes effect straight away.</p>
       {c.turnedEighteen && (
         <div role="status" className="mb-4 rounded-xl border border-caution/50 bg-caution/10 p-4 text-sm">

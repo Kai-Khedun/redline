@@ -7,7 +7,7 @@ import { fmt } from "./format";
  * (browsers pause animation frames in background tabs), it shows the real value straight away: a number on screen
  * must never be a half-finished animation.
  */
-export function CountUp({ value, digits = 0, suffix = "" }: { value: number | null | undefined; digits?: number; suffix?: string }) {
+export function CountUp({ value, digits = 0, suffix = "", className = "num" }: { value: number | null | undefined; digits?: number; suffix?: string; className?: string }) {
   const reduce = useReducedMotion();
   // Start from 0 only if an animation will actually run, so a visible page doesn't flash the final value first.
   const [animated, setAnimated] = useState<number | null>(() =>
@@ -28,6 +28,6 @@ export function CountUp({ value, digits = 0, suffix = "" }: { value: number | nu
       document.removeEventListener("visibilitychange", finish);
     };
   }, [value, reduce]);
-  if (value === null || value === undefined) return <span className="num">—</span>;
-  return <span className="num">{fmt(animated ?? value, digits)}{suffix}</span>;
+  if (value === null || value === undefined) return <span className={className}>—</span>;
+  return <span className={className}>{fmt(animated ?? value, digits)}{suffix}</span>;
 }

@@ -182,9 +182,9 @@ function CaseCard({ card, board, actions }: { card: RtpCard; board: RtpBoard; ac
           {card.injury && <ChronicCurve points={card.chronicCurve} preInjury={card.preInjuryChronicAu} injuryDate={card.injury.dateOfInjury} />}
           {card.stage === "ReturnToSport" && !card.closed && <SignOff card={card} signOffAs={board.signOffAs} actions={actions} />}
           {draggable && (
-            <label className="mt-2 flex items-center gap-2 text-xs text-muted">Move to
+            <label className="mt-2 flex items-center gap-2 text-xs whitespace-nowrap text-muted">Move to
               <select value={card.stage} onChange={(e) => actions.move.mutate({ caseId: card.caseId, stage: e.target.value })}
-                className="flex-1 rounded border border-line bg-bg px-1.5 py-1 text-text">
+                className="min-w-0 flex-1 rounded border border-line bg-bg px-1.5 py-1 text-text">
                 {board.stages.filter((s) => s.key !== "ReturnToPerformance").map((s) => <option key={s.key} value={s.key}>{s.title}</option>)}
               </select>
             </label>
@@ -199,9 +199,9 @@ function Column({ stage, cards, board, actions }: { stage: RtpBoard["stages"][nu
   const { setNodeRef, isOver } = useDroppable({ id: `stage:${stage.key}` });
   return (
     <section ref={setNodeRef} aria-label={stage.title}
-      className={`flex min-h-48 w-64 shrink-0 flex-col gap-2 rounded-xl border p-2 xl:w-auto xl:min-w-0 xl:flex-1 ${isOver ? "border-volt bg-volt/5" : "border-line/60"}`}>
+      className={`flex min-h-48 w-64 shrink-0 flex-col gap-2 rounded-xl border p-2 xl:w-auto xl:min-w-0 ${cards.length > 0 ? "xl:flex-[1.7]" : "xl:flex-1"} ${isOver ? "border-volt bg-volt/5" : "border-line/60"}`}>
       <header className="px-1">
-        <h2 className="display text-lg uppercase">{stage.title} <span className="num text-sm text-muted">{cards.length}</span></h2>
+        <h2 className="text-sm font-medium">{stage.title} <span className="num text-sm text-muted">{cards.length}</span></h2>
         <p className="text-[11px] text-muted">{stage.description}</p>
       </header>
       {cards.map((c) => <CaseCard key={c.caseId} card={c} board={board} actions={actions} />)}
@@ -226,7 +226,7 @@ export default function RtpPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="display text-4xl uppercase">Return to play</h1>
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Return to play</h1>
         <p className="max-w-3xl text-sm text-muted">{board.criteriaNote} Stages follow the return-to-sport continuum (Ardern et al. 2016) and control → chaos running (Taberner et al. 2019).</p>
       </header>
       {error && <p role="alert" className="rounded-lg border border-caution/50 bg-caution/10 px-3 py-2 text-sm">{error.message}</p>}
