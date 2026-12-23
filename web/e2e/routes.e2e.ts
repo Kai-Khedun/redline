@@ -6,26 +6,109 @@ import { apiGet, expectAccessible, signIn, watchErrors } from "./support";
 
 const SIPHO = "Sipho Ndlovu";
 
-test("sign-in page", async ({ page }) => {
+test("landing page: every scene, and the way in", async ({ page }) => {
   const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: "reduce" }); // words fade with the scroll otherwise, which axe reads as low contrast
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { level: 1, name: /know who to talk to/i })).toBeVisible();
+  for (const scene of [/every dot is a person/i, /metres|m in 36 seconds/i, /a lot, for him/i, /two people to talk to/i, /some things stay private/i, /now be the dot/i]) {
+    const heading = page.getByRole("heading", { level: 2, name: scene });
+    await heading.scrollIntoViewIfNeeded();
+    await expect(heading).toBeVisible();
+  }
+  // Who sees what: the coach never gets the morning answers, the physio does.
+  const answers = page.getByRole("listitem").filter({ hasText: "His answers each morning" });
+  await expect(answers).toContainText("private");
+  await page.getByRole("button", { name: "Physio" }).click();
+  await expect(answers).toContainText("visible");
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Sign in" }).first().click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
 
-test("command centre (head of performance)", async ({ page }) => {
+test("a page that needs a sign-in asks for one, then opens", async ({ page }) => {
+  await page.goto("/planner");
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("button", { name: /Head of Performance/ }).click();
+  await expect(page).toHaveURL(/\/planner$/);
+});
+
+test("your run: the sample plays in the stadium without an account", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/run");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Try the sample run" }).click();
+  await expect(page.getByRole("heading", { name: "Sample run" })).toBeVisible();
+  await page.getByRole("button", { name: "Your fastest 5 seconds" }).click();
+  await expect(page.getByRole("button", { name: "Follow" })).toHaveAttribute("aria-pressed", "true");
+  await expectAccessible(page);
+  expect(errors.filter((e) => !/WebGL|GPU/i.test(e))).toEqual([]);
+});
+
+test("live: a phone scans in, moves, and shows up on the big screen", async ({ page, browser }) => {
+  await signIn(page, "Coach");
+  await page.goto("/live");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Start a live session" }).click();
+  const link = await page.getByText(/\/track\/[A-Z0-9]{6}/).textContent();
+  const code = link!.match(/track\/([A-Z0-9]{6})/)![1]!;
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, permissions: ["geolocation"], geolocation: { latitude: -29.8285, longitude: 31.0304, accuracy: 5 },
+    ...(test.info().project.use.baseURL ? { baseURL: test.info().project.use.baseURL } : {}),
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/track/${code}`);
+  await phone.getByLabel("Name on the screen").fill("Kai");
+  await expectAccessible(phone);
+  await expect(page.getByText("Kai")).toHaveCount(0); // nothing is shared before Start
+  await phone.getByRole("button", { name: /Share my location/ }).click();
+  for (let i = 1; i <= 6; i++) {
+    await phone.waitForTimeout(700);
+    await context.setGeolocation({ latitude: -29.8285 + i * 0.00003, longitude: 31.0304, accuracy: 5 });
+  }
+  const row = page.getByRole("list", { name: "Runners" }).getByRole("button", { name: /Kai/ });
+  await expect(row).toContainText("±5 m");
+  await expect(row).toContainText(/[1-9]\d* m/);
+  await expectAccessible(page);
+  await phone.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(row).toHaveCount(0); // gone from the screen at once
+  await expect(phone.getByText(/what your phone sent has been deleted/)).toBeVisible();
+  await context.close();
+  await page.getByRole("button", { name: "End session" }).click();
+  await expect(page.getByRole("button", { name: "Start a live session" })).toBeVisible();
+});
+
+test("plain words first, science one switch away", async ({ page }) => {
+  await signIn(page, "HeadOfPerformance");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Talk to Thabo and Sipho" })).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText(/EWMA|AU\b|z-score/);
+  await page.getByRole("button", { name: "Science" }).click();
+  await expect(page.getByRole("main")).toContainText("EWMA");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Plain" }).click();
+  // The player's dot carries over to their page.
+  await page.getByRole("link", { name: /Sipho Ndlovu/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Sipho Ndlovu" })).toBeVisible();
+  await expect(page.getByText("Talk to Sipho today")).toBeVisible();
+  await page.getByRole("button", { name: /Jumping 4.5% lower than usual/ }).click();
+  await expect(page.getByRole("tab", { name: "Jump tests" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("today (head of performance)", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "HeadOfPerformance");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Command centre" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Talk to/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sipho Ndlovu, CM: Flag/ })).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
 
-test("command centre (coach) shows no readiness index", async ({ page }) => {
+test("today (coach) shows no readiness index", async ({ page }) => {
   await signIn(page, "Coach");
   await page.goto("/");
   await expect(page.getByRole("link", { name: /Sipho Ndlovu, CM: Flag/ })).toBeVisible();
@@ -139,8 +222,9 @@ test("reduced motion: nothing keeps moving and numbers show straight away", asyn
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page, "HeadOfPerformance");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Command centre" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Talk to/ })).toBeVisible();
   // The KPI shows its real value at once (no count-up from 0).
+  await page.getByRole("button", { name: "Science" }).click();
   await expect(page.getByText("23 of 25 available")).toBeVisible();
   const availability = page.locator("dl > div", { hasText: "23 of 25 available" });
   await expect(availability).toContainText("92%", { timeout: 500 });

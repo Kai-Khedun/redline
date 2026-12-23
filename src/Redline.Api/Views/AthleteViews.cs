@@ -41,7 +41,13 @@ public static class AthleteViews
             RoleText.Index(day.Readiness, full, unavailable: a.Status == AvailabilityStatus.Unavailable),
             tabs,
             a.Status == AvailabilityStatus.Available ? null : TodaysBrief.AvailabilityText(data, a, user),
-            a.Status == AvailabilityStatus.Unavailable ? $"{a.FirstName} isn't available right now" : PlainWords.Verdict(day.Readiness.Status, a.FirstName));
+            (a.Status == AvailabilityStatus.Unavailable, IsSelf: user.Role == UserRole.Athlete) switch
+            {
+                (true, IsSelf: true) => "You're marked as unavailable right now",
+                (true, _) => $"{a.FirstName} isn't available right now",
+                (_, IsSelf: true) => PlainWords.VerdictForPlayer(day.Readiness.Status),
+                _ => PlainWords.Verdict(day.Readiness.Status, a.FirstName),
+            });
     }
 
     // ------------------------------------------------------------ Load

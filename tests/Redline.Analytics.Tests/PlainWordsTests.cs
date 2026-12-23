@@ -50,7 +50,8 @@ public class PlainWordsTests
     public void Verdicts_start_a_conversation_and_efforts_follow_the_published_scale()
     {
         Assert.Equal("Talk to Sipho today", PlainWords.Verdict(ReadinessStatus.Flag, "Sipho"));
-        Assert.All(Enum.GetValues<ReadinessStatus>(), s => Assert.DoesNotMatch(new Regex("rest|injur|risk|don't|do not", RegexOptions.IgnoreCase), PlainWords.Verdict(s, "Sipho")));
+        Assert.All(Enum.GetValues<ReadinessStatus>(), s => Assert.DoesNotMatch(new Regex("rest|injur|risk|don't|do not", RegexOptions.IgnoreCase), PlainWords.Verdict(s, "Sipho") + PlainWords.VerdictForPlayer(s)));
+        Assert.Equal("Worth a chat with the staff today", PlainWords.VerdictForPlayer(ReadinessStatus.Flag));
         // Foster et al. 2001: 2 easy, 3 moderate, 4 somewhat hard, 5 hard, 7 very hard.
         Assert.Equal(["rest", "easy", "moderate", "somewhat hard", "hard", "very hard"], new[] { 0, 2, 3, 4, 5, 7 }.Select(PlainWords.Effort));
         Assert.Equal(["Not enough history yet", "Less than usual", "About normal", "More than usual"],

@@ -1,12 +1,15 @@
 import { TEAM_COLOUR, ZONE_COLOUR, pitchMarkings } from "../pulse/geometry";
 
-// The moving picture behind the sign-in page: 22 dots that start as the players of a real match and, as the visitor
-// scrolls, become three other pictures made of the same dots:
+// The landing page's film: 22 dots that start as the players of a real match and, as the visitor scrolls, become other
+// pictures made of the same dots:
 //   0 the match        positions from open tracking data, seen from the stand
-//   1 the metres       one column per player: how far he ran in the clip
-//   2 the load         22 days of one player's acute load against his chronic load
-//   3 the conversation the squad in formation, only the two players to talk to lit
-// Everything here is plain maths and canvas drawing; Opening.tsx owns React, scrolling and the animation frame.
+//   1 the star         the camera dives in behind one player and shows their speed
+//   2 the metres       one column per player: how far each ran in the clip
+//   3 the load         22 days of one player's recent training against what he's used to
+//   4 the conversation the squad in formation, only the two players to talk to lit
+//   5 who sees what    the same squad, quieter: the words are the picture
+//   6 you              everyone gone but one dot, waiting to be the visitor
+// Everything here is plain maths and canvas drawing; Film.tsx owns React, scrolling and the animation frame.
 
 /** The clip written by scripts/make-opening-clip.mjs. Positions are whole decimetres: [x0, y0, x1, y1, …]. */
 export interface OpeningClip {
@@ -15,6 +18,8 @@ export interface OpeningClip {
   widthM: number;
   players: { home: number; path: number[] }[];
   ball: number[];
+  /** The fastest player over one second the camera really saw, and when. */
+  star: { player: number; atS: number };
 }
 
 /** Same speed zones as the rest of the app (19.8 and 25.2 km/h). */
@@ -31,12 +36,37 @@ export const LOAD_STORY: readonly (readonly [acute: number, chronic: number])[] 
 ];
 
 const COLOUR = { volt: "#d4ff3a", flag: "#ff4d4f", line: "#e8edf2", dim: "#3a4653", ready: "#3ddc97" };
+const KMH_PER_MS = 3.6;
 const TRAIL_S = 2.4;
-const LOOP_FADE_S = 0.7;
+/** The followed player's trail is longer: it is the story of the sprint. */
+const STAR_TRAIL_S = 6;
+const CUT_S = 0.6;
 const STRIPE_M = 10.5;
+const STRIPE_PIECES = 8;
+/** Pieces overlap by this much so no hairline shows between them. */
+const SEAM_M = 0.12;
+const LINE_PIECE_M = 4;
+/** How far the camera slides after the ball, as a share of the ball's own distance from halfway. */
+const PAN_SHARE = 0.55;
+/** How visible everyone else stays while the camera follows one player. */
+const OTHERS_ALPHA = 0.4;
 
 export interface Mover { home: boolean; xy: [number, number][]; speed: number[]; metres: number; fastMetres: number }
-export interface Movement { fps: number; frames: number; lengthM: number; widthM: number; movers: Mover[]; ball: [number, number][]; totalM: number; fastM: number }
+export interface Movement { fps: number; frames: number; lengthM: number; widthM: number; movers: Mover[]; ball: [number, number][]; action: number[]; totalM: number; fastM: number; star: { player: number; atS: number; peakKmh: number } }
+
+/**
+ * Where along the pitch the play is, smoothed over a few seconds like a TV camera panning after the ball. It starts and
+ * ends at the halfway line, so the picture doesn't jump when the clip loops.
+ */
+function smoothAction(ball: [number, number][], fps: number): number[] {
+  const reach = Math.round(PAN_S * fps);
+  return ball.map((_, i) => {
+    const near = ball.slice(Math.max(0, i - reach), i + reach + 1);
+    const mean = near.reduce((sum, [x]) => sum + x, 0) / near.length;
+    return mean * ease(clamp(Math.min(i, ball.length - 1 - i) / (reach * 1.5)));
+  });
+}
+const PAN_S = 3;
 
 /** Turns the clip into metres, speeds (over 0.8 s, so jitter doesn't read as running) and distance totals. */
 export function readClip(clip: OpeningClip): Movement {
@@ -54,10 +84,41 @@ export function readClip(clip: OpeningClip): Movement {
     return { home: p.home === 1, xy, speed, metres, fastMetres };
   });
   return {
-    fps: clip.fps, frames: movers[0]?.xy.length ?? 0, lengthM: clip.lengthM, widthM: clip.widthM, movers, ball: pairs(clip.ball),
+    fps: clip.fps, frames: movers[0]?.xy.length ?? 0, lengthM: clip.lengthM, widthM: clip.widthM, movers, ball: pairs(clip.ball), action: smoothAction(pairs(clip.ball), clip.fps),
     totalM: movers.reduce((s, m) => s + m.metres, 0), fastM: movers.reduce((s, m) => s + m.fastMetres, 0),
+    star: { ...clip.star, peakKmh: (movers[clip.star.player]?.speed[Math.round(clip.star.atS * clip.fps)] ?? 0) * KMH_PER_MS },
   };
 }
+
+/**
+ * Which moment of the clip is showing. The match loops; while the camera follows the star, only the seconds around the
+ * sprint play. Every jump in time is hidden by a short fade (`veil`, 0 to 1), like a cut in a film.
+ */
+export class ClipClock {
+  veil = 1;
+  private cutTo: number | null = null;
+
+  constructor(public clipS: number, private readonly lengthS: number, private readonly starAtS: number) {}
+
+  advance(dtS: number, onStar: boolean) {
+    const from = onStar ? Math.max(0, this.starAtS - STAR_LEAD_S) : 0;
+    const to = onStar ? Math.min(this.lengthS, this.starAtS + STAR_AFTER_S) : this.lengthS;
+    if (this.cutTo === null && (this.clipS > to - CUT_S || this.clipS < from)) this.cutTo = from;
+    this.clipS = Math.min(this.lengthS, this.clipS + dtS);
+    if (this.cutTo === null) {
+      this.veil = Math.min(1, this.veil + dtS / CUT_S);
+      return;
+    }
+    this.veil -= dtS / CUT_S;
+    if (this.veil <= 0) {
+      this.veil = 0;
+      this.clipS = this.cutTo;
+      this.cutTo = null;
+    }
+  }
+}
+const STAR_LEAD_S = 7;
+const STAR_AFTER_S = 4;
 
 // ---------------------------------------------------------------- camera
 
@@ -80,7 +141,7 @@ export function camera(eye: [number, number, number], target: [number, number, n
   };
 }
 
-// ---------------------------------------------------------------- the four pictures
+// ---------------------------------------------------------------- the pictures
 
 interface Dot { x: number; y: number; r: number; colour: string; alpha: number }
 
@@ -93,10 +154,10 @@ function mixColour(a: string, b: string, k: number): string {
   return `rgb(${[0, 1, 2].map((i) => Math.round(mix(part(a, i), part(b, i), k))).join(",")})`;
 }
 
-/** Where the drawing may go: beside the words on a wide screen, below them on a phone. */
 /** `light` is for slow machines: a third of the crowd is drawn. */
 export interface Stage { width: number; height: number; wide: boolean; light?: boolean }
 
+/** Where the drawing may go: beside the words on a wide screen, below them on a phone. */
 function chartBox({ width, height, wide }: Stage) {
   return wide
     ? { left: width * 0.46, right: width * 0.94, top: height * 0.2, bottom: height * 0.8 }
@@ -131,14 +192,18 @@ function loadDots(stage: Stage): Dot[] {
 const FORMATION = [7, 6, 8, 1];
 const LIT = [2, 9];
 
-function squadDots(stage: Stage): Dot[] {
+/** One player's shirt number on each lit dot, and why they are lit. */
+const LIT_NUMBER = ["9", "8"];
+const LIT_WHY = ["training normal, mornings down", "training up, jumps down"];
+
+function squadDots(stage: Stage, quiet = false): Dot[] {
   const box = chartBox(stage);
   return FORMATION.flatMap((count, row) => Array.from({ length: count }, (_, i) => ({ row, x: count === 1 ? 0.5 : i / (count - 1) })))
     .map(({ row, x }, i) => {
       const lit = LIT.includes(i);
       return {
         x: mix(box.left, box.right, x), y: mix(box.top, box.bottom, row / (FORMATION.length - 1)),
-        r: lit ? 15 : stage.wide ? 9 : 6, colour: lit ? COLOUR.flag : COLOUR.dim, alpha: lit ? 1 : 0.75,
+        r: lit ? (stage.wide ? 24 : 16) : stage.wide ? 9 : 6, colour: lit ? COLOUR.flag : COLOUR.dim, alpha: (lit ? 1 : 0.75) * (quiet ? 0 : 1),
       };
     });
 }
@@ -159,28 +224,32 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 function drawPitch(ctx: CanvasRenderingContext2D, m: Movement, project: Projector, fade: number) {
   const L = m.lengthM / 2;
   const W = m.widthM / 2;
-  const quad = (x0: number, x1: number, w: number) => {
-    const corners = [project(x0, -w, 0), project(x1, -w, 0), project(x1, w, 0), project(x0, w, 0)];
-    if (corners.some((c) => !c)) return false;
+  // Drawn in short pieces, so the parts behind the camera can be left out when it is down on the grass.
+  const quad = (x0: number, x1: number, y0: number, y1: number) => {
+    const corners = [project(x0, y0, 0), project(x1, y0, 0), project(x1, y1, 0), project(x0, y1, 0)];
+    if (corners.some((c) => !c)) return;
     ctx.beginPath();
     corners.forEach((c, i) => (i ? ctx.lineTo(c!.x, c!.y) : ctx.moveTo(c!.x, c!.y)));
     ctx.closePath();
-    return true;
+    ctx.fill();
   };
   ctx.globalAlpha = fade;
   // The grass outside the lines fades into the dark towards the camera.
   const near = project(0, -W, 0);
   const edge = project(0, -W - 13, 0);
-  if (near && edge && quad(-L - 14, L + 14, W + 13)) {
+  if (near && edge && edge.y > near.y) {
     const apron = ctx.createLinearGradient(0, near.y, 0, edge.y);
     apron.addColorStop(0, "#0b1a14");
     apron.addColorStop(1, "rgba(11,26,20,0)");
     ctx.fillStyle = apron;
-    ctx.fill();
+    quad(-L - 14, L + 14, -W - 13, W + 13);
   }
   for (let i = 0; i < m.lengthM / STRIPE_M; i++) {
     ctx.fillStyle = i % 2 ? "#0d2019" : "#0f271e";
-    if (quad(-L + i * STRIPE_M, Math.min(L, -L + (i + 1) * STRIPE_M), W)) ctx.fill();
+    for (let j = 0; j < STRIPE_PIECES; j++) {
+      const y0 = -W + (j / STRIPE_PIECES) * 2 * W;
+      quad(-L + i * STRIPE_M, Math.min(L, -L + (i + 1) * STRIPE_M), y0, y0 + (2 * W) / STRIPE_PIECES + SEAM_M);
+    }
   }
   // Light pools: the pitch is brightest where the floodlights cross.
   const centre = project(0, 0, 0);
@@ -196,9 +265,17 @@ function drawPitch(ctx: CanvasRenderingContext2D, m: Movement, project: Projecto
   ctx.globalAlpha = 0.4 * fade;
   for (const line of pitchMarkings(m.lengthM, m.widthM)) {
     ctx.beginPath();
-    line.forEach(([x, y], i) => {
+    let drawing = false;
+    const to = (x: number, y: number) => {
       const p = project(x, y, 0);
-      if (p) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+      if (p) { if (drawing) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+      drawing = !!p;
+    };
+    line.forEach(([x, y], i) => {
+      if (i === 0) { to(x, y); return; }
+      const [px, py] = line[i - 1]!;
+      const pieces = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / LINE_PIECE_M));
+      for (let k = 1; k <= pieces; k++) to(px + ((x - px) * k) / pieces, py + ((y - py) * k) / pieces);
     });
     ctx.stroke();
   }
@@ -255,23 +332,26 @@ function drawFloodlights(ctx: CanvasRenderingContext2D, stage: Stage, project: P
 }
 
 /** Speed-coloured trails of the last few seconds, wide and faint under thin and bright so they glow without blur. */
-function drawTrails(ctx: CanvasRenderingContext2D, m: Movement, project: Projector, frame: number, fade: number) {
-  const length = Math.round(TRAIL_S * m.fps);
+function drawTrails(ctx: CanvasRenderingContext2D, m: Movement, project: Projector, frame: number, fade: number, dive: number, where: (i: number) => [number, number]) {
   const end = Math.floor(frame);
-  ctx.lineCap = "round";
-  for (const mover of m.movers) {
-    for (let f = Math.max(1, end - length); f <= end; f++) {
+  ctx.lineCap = "butt"; // round ends would overlap and show as beads
+  for (const [i, mover] of m.movers.entries()) {
+    const star = i === m.star.player;
+    const length = Math.round((star ? mix(TRAIL_S, STAR_TRAIL_S, dive) : TRAIL_S) * m.fps);
+    const wide = star ? mix(1, 3.4, dive) : 1;
+    const seen = star ? 1 : mix(1, OTHERS_ALPHA, dive);
+    for (let f = Math.max(1, end - length); f <= end + 1; f++) {
       const a = project(...mover.xy[f - 1]!, 0.1);
-      const b = project(...mover.xy[f]!, 0.1);
+      const b = project(...(f > end ? where(i) : mover.xy[f]!), 0.1); // the last piece reaches the dot itself
       if (!a || !b) continue;
-      const age = 1 - (end - f) / length;
-      const v = mover.speed[f]!;
+      const age = Math.min(1, 1 - (end - f) / length);
+      const v = mover.speed[Math.min(f, end)]!;
       const fast = v > HSR_MS;
       ctx.strokeStyle = v > SPRINT_MS ? ZONE_COLOUR.sprint : fast ? ZONE_COLOUR.hsr : mover.home ? TEAM_COLOUR.Home : TEAM_COLOUR.Away;
       const passes: [number, number][] = fast ? [[9, 0.14], [2.6, 0.95]] : [[1.8, 0.5]];
       for (const [width, alpha] of passes) {
-        ctx.lineWidth = width;
-        ctx.globalAlpha = alpha * age * age * fade;
+        ctx.lineWidth = width * wide;
+        ctx.globalAlpha = alpha * age * age * fade * seen;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -287,6 +367,15 @@ function text(ctx: CanvasRenderingContext2D, words: string, x: number, y: number
   ctx.fillStyle = colour;
   ctx.textAlign = align;
   ctx.font = "500 13px 'Geist Sans', system-ui, sans-serif";
+  ctx.fillText(words, x, y);
+  ctx.globalAlpha = 1;
+}
+
+function bigNumber(ctx: CanvasRenderingContext2D, words: string, x: number, y: number, sizePx: number, colour: string, alpha: number, align: CanvasTextAlign = "left") {
+  ctx.globalAlpha = clamp(alpha);
+  ctx.fillStyle = colour;
+  ctx.textAlign = align;
+  ctx.font = `800 ${sizePx}px 'Big Shoulders Display', 'Arial Narrow', sans-serif`;
   ctx.fillText(words, x, y);
   ctx.globalAlpha = 1;
 }
@@ -330,8 +419,8 @@ function drawLoad(ctx: CanvasRenderingContext2D, stage: Stage, alpha: number) {
     ctx.beginPath(); ctx.moveTo(loadX(day, box), loadY(chronic, box)); ctx.lineTo(loadX(day, box), loadY(acute, box)); ctx.stroke();
   });
   const [lastAcute] = LOAD_STORY[LOAD_STORY.length - 1]!;
-  text(ctx, `${lastAcute} AU a day, 7-day weighted average`, box.right - 48, loadY(lastAcute, box) + 4, "#e8edf2", alpha, "right");
-  text(ctx, "what he is used to, 28-day weighted average", box.left, loadY(LOAD_STORY[0]![1], box) - 34, "#8a96a3", alpha);
+  text(ctx, "recent training (the past week counts most)", box.right - 48, loadY(lastAcute, box) + 4, "#e8edf2", alpha, "right");
+  text(ctx, "what he's used to (about a month)", box.left, loadY(LOAD_STORY[0]![1], box) - 34, "#8a96a3", alpha);
   text(ctx, "18 Nov", box.left, box.bottom + 24, "#8a96a3", alpha);
   text(ctx, "9 Dec", box.right, box.bottom + 24, "#8a96a3", alpha, "right");
 }
@@ -352,90 +441,159 @@ function drawSquad(ctx: CanvasRenderingContext2D, stage: Stage, dots: Dot[], alp
   ctx.strokeRect(left + w * 0.27, top + h * 0.84, w * 0.46, h * 0.16);
   ctx.beginPath(); ctx.moveTo(left, top + h / 2); ctx.lineTo(left + w, top + h / 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(left + w / 2, top + h / 2, h * 0.11, 0, Math.PI * 2); ctx.stroke();
-  ["wellness and HRV down", "load up, jump down"].forEach((why, i) => {
+  LIT_WHY.forEach((why, i) => {
     const d = dots[LIT[i]!]!;
-    text(ctx, why, d.x, d.y + d.r + 26, "#e8edf2", alpha, "center");
+    // Beside a chart edge the words would run off the screen, so they stay inside it.
+    text(ctx, why, clamp(d.x, left + 100, left + w - 100), d.y + d.r + 26, "#e8edf2", alpha, "center");
   });
 }
 
+/** One dot running a figure of eight, waiting to be someone. Time in seconds to metres on the pitch. */
+function yourRun(timeS: number): [number, number] {
+  return [34 * Math.sin(timeS * 0.42), 19 * Math.sin(timeS * 0.84)];
+}
+
+const YOUR_TRAIL_S = 6;
+
+function drawYourTrail(ctx: CanvasRenderingContext2D, project: Projector, timeS: number, alpha: number) {
+  ctx.strokeStyle = COLOUR.volt;
+  ctx.lineCap = "round";
+  for (let age = YOUR_TRAIL_S; age > 0; age -= 0.08) {
+    const a = project(...yourRun(timeS - age), 0.1);
+    const b = project(...yourRun(timeS - age + 0.08), 0.1);
+    if (!a || !b) continue;
+    const near = 1 - age / YOUR_TRAIL_S;
+    ctx.lineWidth = 1.5 + near * 4;
+    ctx.globalAlpha = alpha * near * near;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** What to draw: `ambientS` moves the camera and the crowd, `clipS` and `veil` come from the ClipClock. */
+export interface Moment { ambientS: number; clipS: number; veil: number; pointer: number }
+
+/** 1 around chapters `from` to `to`, falling to 0 before the next picture's still parts arrive. */
+const presence = (chapter: number, from: number, to = from) => ease(clamp(1 - Math.max(from - chapter, chapter - to, 0) * 2.6));
+
 /**
  * Draws one frame.
- * @param chapter 0 to 3, fractional while scrolling between two pictures.
- * @param timeS seconds since the page opened (moves the match, the camera and the crowd); pass a fixed value to freeze it.
- * @param pointer −1…1 from the pointer, for a slight parallax.
+ * @param chapter 0 to 6, fractional while scrolling between two pictures.
  */
-export function drawOpening(ctx: CanvasRenderingContext2D, m: Movement, stage: Stage, chapter: number, timeS: number, pointer: number) {
+export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stage, chapter: number, { ambientS, clipS, veil, pointer }: Moment) {
   const { width, height, wide } = stage;
   ctx.clearRect(0, 0, width, height);
 
-  // The camera stands high behind one touchline and drifts slowly. It pulls back as the dots leave the pitch.
-  const away = ease(clamp(chapter));
-  const yaw = Math.sin(timeS * 0.07) * 0.16 + pointer * 0.05 - 0.12;
-  const distance = (wide ? 128 : 126) + away * 40;
-  const eye: [number, number, number] = [Math.sin(yaw) * distance, -Math.cos(yaw) * distance, (wide ? 52 : 60) + away * 24];
-  const focal = wide ? Math.min(width * 1.02, height * 1.55) : width * 1.05;
-  const project = camera(eye, [0, wide ? 2 : 0, 0], focal, wide ? width * 0.42 : width * 0.5, wide ? height * 0.62 : height * 0.54);
-  const matchFade = 1 - ease(clamp(chapter * 1.3));
-
-  if (matchFade > 0.01) {
-    drawStands(ctx, project, timeS, matchFade, stage.light ? 3 : 1);
-    drawPitch(ctx, m, project, matchFade);
-    drawFloodlights(ctx, stage, project, matchFade);
-  }
-
-  // The clip loops. Players fade out at the end and in again at the start, so the jump back never shows.
   const span = m.frames - 1;
-  const frame = (timeS * m.fps) % span;
-  const loopFade = clamp(Math.min(frame, span - frame) / (LOOP_FADE_S * m.fps));
-  if (matchFade > 0.01) drawTrails(ctx, m, project, frame, matchFade * loopFade);
-
-  const from = Math.floor(clamp(frame, 0, span));
+  const frame = clamp(clipS * m.fps, 0, span);
+  const from = Math.floor(frame);
   const to = Math.min(span, from + 1);
   const k = frame - from;
-  const onPitch: Dot[] = m.movers.map((mover) => {
-    const x = mix(mover.xy[from]![0], mover.xy[to]![0], k);
-    const y = mix(mover.xy[from]![1], mover.xy[to]![1], k);
-    const p = project(x, y, 0.9) ?? { x: -99, y: -99, scale: 0 };
-    return { x: p.x, y: p.y, r: Math.max(2.5, p.scale * 0.78), colour: mover.home ? TEAM_COLOUR.Home : TEAM_COLOUR.Away, alpha: loopFade };
-  });
+  const where = (i: number): [number, number] => {
+    const { xy } = m.movers[i]!;
+    return [mix(xy[from]![0], xy[to]![0], k), mix(xy[from]![1], xy[to]![1], k)];
+  };
 
-  const pictures = [() => onPitch, () => metresDots(m, stage), () => loadDots(stage), () => squadDots(stage)];
-  const step = Math.min(2, Math.floor(clamp(chapter, 0, 3)));
-  const part = clamp(chapter, 0, 3) - step;
+  // The camera stands high behind one touchline and drifts slowly. It dives in behind the star, then pulls back as the
+  // dots leave the pitch; for the last picture it is back in the stand.
+  const you = ease(clamp((chapter - 5.1) * 1.2));
+  const dive = chapter <= 1 ? ease(clamp(chapter)) : 1 - ease(clamp(chapter - 1));
+  const away = chapter > 5 ? 0 : ease(clamp(chapter - 1));
+  const yaw = Math.sin(ambientS * 0.07) * 0.16 + pointer * 0.05 - 0.12;
+  const distance = (wide ? 128 : 126) + away * 40;
+  const height0 = (wide ? 52 : 60) + away * 24;
+  const [starX, starY] = where(m.star.player);
+  const close = wide ? 34 : 46;
+  const spin = yaw * 2.2;
+  const eye: [number, number, number] = [
+    mix(Math.sin(yaw) * distance, starX + Math.sin(spin) * close, dive),
+    mix(-Math.cos(yaw) * distance, starY - Math.cos(spin) * close, dive),
+    mix(height0, close * 0.46, dive),
+  ];
+  const target: [number, number, number] = [mix(0, starX, dive), mix(wide ? 2 : 0, starY, dive), 0];
+  const pan = mix(m.action[from]!, m.action[to]!, k) * PAN_SHARE * (1 - dive) * (1 - you) * (1 - away);
+  target[0] += pan;
+  eye[0] += pan;
+  const focal = wide ? Math.min(width * 1.02, height * 1.55) : width * 1.05;
+  const aside = Math.max(dive, you);
+  const project = camera(eye, target, focal, width * (wide ? mix(0.56, 0.66, aside) : 0.5), height * (wide ? mix(0.47, 0.55, aside) : mix(0.4, 0.68, aside)));
+  const pitchFade = Math.max(1 - ease(clamp((chapter - 1) * 1.3)), you) * mix(1, veil, dive);
+  const matchFade = chapter > 5 ? 0 : pitchFade;
+
+  if (pitchFade > 0.01) {
+    drawStands(ctx, project, ambientS, pitchFade, stage.light ? 3 : 1);
+    drawPitch(ctx, m, project, pitchFade);
+    drawFloodlights(ctx, stage, project, pitchFade * (1 - dive));
+  }
+  if (matchFade > 0.01) drawTrails(ctx, m, project, frame, matchFade * veil, dive, where);
+  if (you > 0.01) drawYourTrail(ctx, project, ambientS, you);
+
+  const onPitch = (): Dot[] => m.movers.map((mover, i) => {
+    const p = project(...where(i), 0.9) ?? { x: -999, y: -999, scale: 0 };
+    const star = i === m.star.player;
+    return { x: p.x, y: p.y, r: Math.max(2.5, p.scale * mix(0.78, star ? 0.5 : 0.36, dive)), colour: mover.home ? TEAM_COLOUR.Home : TEAM_COLOUR.Away, alpha: veil * (star ? 1 : mix(1, OTHERS_ALPHA, dive)) };
+  });
+  const oneDot = (): Dot[] => {
+    const p = project(...yourRun(ambientS), 0.9) ?? { x: -999, y: -999, scale: 0 };
+    return m.movers.map((_, i) => ({ x: p.x, y: p.y, r: Math.max(6, p.scale * 1.1), colour: COLOUR.volt, alpha: i === 0 ? 1 : 0 }));
+  };
+
+  const pictures = [onPitch, onPitch, () => metresDots(m, stage), () => loadDots(stage), () => squadDots(stage), () => squadDots(stage, true), oneDot];
+  const last = pictures.length - 1;
+  const step = Math.min(last - 1, Math.floor(clamp(chapter, 0, last)));
+  const part = clamp(chapter, 0, last) - step;
   const a = pictures[step]!();
   const b = pictures[step + 1]!();
+  const leap = step === 0 || step === 4 ? 0 : height * 0.05; // the same picture twice: nobody has to leap
 
   // The still parts of each chart appear once most dots have arrived, and leave first.
-  const presence = (index: number) => ease(clamp(1 - Math.abs(chapter - index) * 2.6));
-  if (presence(1) > 0.01) drawMetres(ctx, m, stage, metresDots(m, stage), presence(1));
-  if (presence(2) > 0.01) drawLoad(ctx, stage, presence(2));
-  if (presence(3) > 0.01) drawSquad(ctx, stage, squadDots(stage), presence(3));
+  const metres = presence(chapter, 2);
+  const load = presence(chapter, 3);
+  const squad = presence(chapter, 4);
+  if (metres > 0.01) drawMetres(ctx, m, stage, metresDots(m, stage), metres);
+  if (load > 0.01) drawLoad(ctx, stage, load);
+  if (squad > 0.01) drawSquad(ctx, stage, squadDots(stage), squad);
 
   a.forEach((dotA, i) => {
     const dotB = b[i]!;
     const t = ease(clamp(part * 1.35 - (i / a.length) * 0.35)); // the dots leave one after another
     const x = mix(dotA.x, dotB.x, t);
-    const y = mix(dotA.y, dotB.y, t) - Math.sin(t * Math.PI) * height * 0.05;
+    const y = mix(dotA.y, dotB.y, t) - Math.sin(t * Math.PI) * leap;
     const r = mix(dotA.r, dotB.r, t);
+    const alpha = mix(dotA.alpha, dotB.alpha, t);
+    if (alpha < 0.004) return;
     const colour = t < 0.001 ? dotA.colour : mixColour(dotA.colour, dotB.colour, t);
-    const lit = (dotA.colour === COLOUR.flag ? 1 - t : 0) + (dotB.colour === COLOUR.flag ? t : 0); // 0 to 1
-    glow(ctx, x, y, r * mix(3.2, 5, lit), colour, mix(dotA.alpha, dotB.alpha, t) * mix(0.3, 0.6, lit));
-    ctx.globalAlpha = mix(dotA.alpha, dotB.alpha, t);
+    const star = step < 2 && i === m.star.player ? dive : 0;
+    const lit = Math.max(star, (dotA.colour === COLOUR.flag ? 1 - t : 0) + (dotB.colour === COLOUR.flag ? t : 0)); // 0 to 1
+    glow(ctx, x, y, r * mix(3.2, 5, lit), colour, alpha * mix(0.3, 0.6, lit));
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = colour;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
+    if (star > 0.5) {
+      const kmh = mix(m.movers[i]!.speed[from]!, m.movers[i]!.speed[to]!, k) * KMH_PER_MS;
+      bigNumber(ctx, kmh.toFixed(0), x + r + 22, y + (wide ? 26 : 16), wide ? 96 : 60, "#e8edf2", (star - 0.5) * 2 * veil);
+      text(ctx, "km/h", x + r + 24, y + (wide ? 48 : 34), "#e8edf2", (star - 0.5) * 2 * veil * 0.8);
+    }
   });
+  if (squad > 0.01) {
+    LIT.forEach((index, i) => { const d = squadDots(stage)[index]!; bigNumber(ctx, LIT_NUMBER[i]!, d.x, d.y + d.r * 0.42, d.r * 1.25, "#07090b", squad, "center"); });
+  }
+  if (you > 0.5) {
+    const d = oneDot()[0]!;
+    text(ctx, "you", d.x, d.y - d.r - 14, "#e8edf2", (you - 0.5) * 2, "center");
+  }
 
   if (matchFade > 0.01) {
     const [bx, by] = m.ball[from]!;
     const ball = project(bx, by, 0.4);
     if (ball) {
-      ctx.globalAlpha = matchFade * loopFade;
+      ctx.globalAlpha = matchFade * veil * mix(1, 0.7, dive);
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(ball.x, ball.y, Math.max(1.8, ball.scale * 0.34), 0, Math.PI * 2);
+      ctx.arc(ball.x, ball.y, Math.max(1.8, ball.scale * mix(0.34, 0.2, dive)), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }

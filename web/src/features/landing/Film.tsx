@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { drawOpening, readClip, type Movement, type OpeningClip } from "./openingScene";
+import { ClipClock, drawFilm, readClip, type Movement, type OpeningClip } from "./filmScene";
 
-/** With reduced motion the match is a still photo from this second of the clip. */
+/** The match opens here, and with reduced motion it is a still photo of this second. */
 const STILL_S = 9;
+/** Within half a chapter of the star, only the seconds around the sprint play. */
+const STAR = 1;
 /** Below this width the words sit above the drawing instead of beside it. */
 const WIDE_PX = 900;
 /** If frames take longer than this on average, the machine is struggling: draw less (see `light`). */
@@ -28,11 +30,11 @@ export function useMovement(): Movement | null {
 }
 
 /**
- * The full-screen canvas behind the sign-in page. It reads the scroll position itself: each chapter section marked with
+ * The full-screen canvas behind the landing and sign-in pages. It reads the scroll position itself: each chapter section marked with
  * data-chapter is one picture, and scrolling from one to the next moves the dots between them. With reduced motion
  * nothing plays and the pictures switch without the journey in between.
  */
-export function OpeningCanvas({ movement }: { movement: Movement | null }) {
+export function FilmCanvas({ movement }: { movement: Movement | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function OpeningCanvas({ movement }: { movement: Movement | null }) {
     let frames = 0;
     let averageMs = 16;
     let previous = started;
+    const clock = new ClipClock(STILL_S, (movement.frames - 1) / movement.fps, movement.star.atS);
 
     /** 0 at the first section, 1 when the second fills the screen, and so on. */
     const chapterNow = () => {
@@ -64,7 +67,8 @@ export function OpeningCanvas({ movement }: { movement: Movement | null }) {
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       const now = performance.now();
-      averageMs = averageMs * 0.93 + Math.min(200, now - previous) * 0.07;
+      const passedMs = now - previous;
+      averageMs = averageMs * 0.93 + Math.min(200, passedMs) * 0.07;
       previous = now;
       if (++frames > FRAMES_TO_JUDGE && averageMs > SLOW_FRAME_MS) light = true; // stays light: no flicker back and forth
       const ratio = light ? 1 : Math.min(2, window.devicePixelRatio || 1);
@@ -77,7 +81,13 @@ export function OpeningCanvas({ movement }: { movement: Movement | null }) {
       // Glide to the scroll position, so a mouse wheel's jumps don't show.
       shown = still.matches ? Math.round(target) : shown + (target - shown) * 0.14;
       if (Math.abs(target - shown) < 0.001) shown = target;
-      drawOpening(ctx, movement, { width, height, wide: width >= WIDE_PX, light }, shown, still.matches ? STILL_S : STILL_S + (performance.now() - started) / 1000, still.matches ? 0 : pointer);
+      const stage = { width, height, wide: width >= WIDE_PX, light };
+      if (still.matches) {
+        drawFilm(ctx, movement, stage, shown, { ambientS: STILL_S, clipS: shown === STAR ? movement.star.atS : STILL_S, veil: 1, pointer: 0 });
+      } else {
+        clock.advance(Math.min(0.1, passedMs / 1000), Math.abs(shown - STAR) < 0.5);
+        drawFilm(ctx, movement, stage, shown, { ambientS: STILL_S + (now - started) / 1000, clipS: clock.clipS, veil: clock.veil, pointer });
+      }
       if (!still.matches) request = requestAnimationFrame(draw);
     };
     const redraw = () => {

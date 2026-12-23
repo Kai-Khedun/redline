@@ -20,17 +20,19 @@ const MePage = lazy(() => import("../features/me/MePage"));
 const RtpPage = lazy(() => import("../features/rtp/RtpPage"));
 const DataTrustPage = lazy(() => import("../features/trust/DataTrustPage"));
 const PrivacyPage = lazy(() => import("../features/me/PrivacyPage"));
+const LandingPage = lazy(() => import("../features/landing/LandingPage"));
 const SignInPage = lazy(() => import("../features/auth/SignInPage"));
 const RunPage = lazy(() => import("../features/runs/RunPage"));
 const LivePage = lazy(() => import("../features/live/LivePage"));
 const TrackPage = lazy(() => import("../features/live/TrackPage"));
 const WeeklyReportPage = lazy(() => import("../features/reports/WeeklyReportPage"));
 
-/** Every staff and athlete page needs a sign-in; without one (or once it expires) the sign-in page opens. */
+/** Every staff and athlete page needs a sign-in. Without one, the front door shows what Redline is and the rest asks you to sign in. */
 function RequireSignIn() {
   const session = useSession();
   const location = useLocation();
   if (!isSignedIn(session)) {
+    if (location.pathname === "/") return <Suspense fallback={<div className="min-h-screen bg-bg" data-loading="" />}><LandingPage /></Suspense>;
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
   return <Layout />;

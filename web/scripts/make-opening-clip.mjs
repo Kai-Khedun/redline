@@ -1,10 +1,12 @@
-// Cuts the short piece of open tracking data that plays behind the sign-in page into public/opening-clip.json.
+// Cuts the short piece of open tracking data that plays on the landing page into public/opening-clip.json.
 //
 // Usage: node scripts/make-opening-clip.mjs      (reads ../data/tracking/skillcorner-2017461, SkillCorner open data, MIT)
 //
 // It looks for the 36 s window where all 22 players are tracked throughout, scored by how many positions the camera
 // really saw plus how much sprinting there is, and keeps every second frame (10 fps to 5 fps). Positions are whole
 // decimetres from the centre spot. No names or ids are written: only team and position on the pitch.
+//
+// It also picks the player the camera follows: the fastest over one second, counting only seconds the camera saw throughout.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -71,7 +73,17 @@ for (let f = best.start; f < best.start + length; f += STEP) {
   last = frames.get(f).objects.get("0") ?? last;
   ball.push(Math.round(last[0] * 10), Math.round(last[1] * 10));
 }
-const clip = { fps: SOURCE_FPS / STEP, lengthM: manifest.pitchLengthM ?? 105, widthM: manifest.pitchWidthM ?? 68, source: "SkillCorner open data (MIT licence)", players, ball };
+
+let star = null;
+best.ids.forEach((id, player) => {
+  for (let f = best.start; f + SOURCE_FPS < best.start + length; f++) {
+    const second = Array.from({ length: SOURCE_FPS + 1 }, (_, k) => frames.get(f + k).objects.get(id));
+    if (!second.every((p) => p[2])) continue;
+    const speedMs = Math.hypot(second[SOURCE_FPS][0] - second[0][0], second[SOURCE_FPS][1] - second[0][1]);
+    if (!star || speedMs > star.speedMs) star = { player, atS: (f - best.start) / SOURCE_FPS + 0.5, speedMs };
+  }
+});
+const clip = { fps: SOURCE_FPS / STEP, lengthM: manifest.pitchLengthM ?? 105, widthM: manifest.pitchWidthM ?? 68, source: "SkillCorner open data (MIT licence)", star: { player: star.player, atS: star.atS }, players, ball };
 const json = JSON.stringify(clip);
 writeFileSync("public/opening-clip.json", json);
-console.log({ start: best.start, detectedShare: best.share.toFixed(2), sprintSamples: best.sprinting, homePlayers: players.filter((p) => p.home).length, kB: Math.round(json.length / 1024) });
+console.log({ start: best.start, detectedShare: best.share.toFixed(2), sprintSamples: best.sprinting, star: `${(star.speedMs * 3.6).toFixed(1)} km/h at ${star.atS} s`, homePlayers: players.filter((p) => p.home).length, kB: Math.round(json.length / 1024) });

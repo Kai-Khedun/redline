@@ -21,16 +21,16 @@ function step(name: string) {
 }
 
 async function openPlayer(page: Page, name: RegExp) {
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Command Centre" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
   await page.getByRole("link", { name }).click();
 }
 
 test("the demo script runs end to end", async ({ page, browser }) => {
-  // 1. Command Centre (20 s): sign in as the Head of Performance; the brief names Sipho, Thabo and Liam.
-  step("1. Command Centre");
-  await page.goto("/login");
-  await page.getByRole("button", { name: /Head of Performance/ }).click();
-  await expect(page.getByRole("heading", { name: "Command centre" })).toBeVisible();
+  // 1. Landing page, then Today (30 s): "Open the demo" signs in; the headline names Thabo and Sipho.
+  step("1. Landing page and Today");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open the demo" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Talk to/ })).toBeVisible();
   for (const name of ["Sipho", "Thabo", "Liam"]) await expect(page.getByRole("main").getByText(new RegExp(name)).first()).toBeVisible();
 
   // 2. The Why (40 s): Sipho's waterfall, his load spike, and the ⓘ drawer on acute vs chronic load.
@@ -38,7 +38,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   await page.getByRole("link", { name: /Sipho Ndlovu, CM: Flag/ }).click();
   await expect(page.getByRole("heading", { name: "Sipho Ndlovu" })).toBeVisible();
   await expect(page.getByText(/readiness index/i).first()).toBeVisible();
-  await page.getByRole("tab", { name: "Load" }).click();
+  await page.getByRole("tab", { name: "Training" }).click();
   await page.getByRole("button", { name: "How is this calculated?" }).first().click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("What this doesn't mean")).toBeVisible();
@@ -48,12 +48,12 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   step("3. Wellness matters (Thabo)");
   await openPlayer(page, /Thabo Mkhize, ST: Flag/);
   await expect(page.getByRole("heading", { name: "Thabo Mkhize" })).toBeVisible();
-  await page.getByRole("tab", { name: "Wellness & HRV" }).click();
+  await page.getByRole("tab", { name: "Mornings" }).click();
   await expect(page.getByRole("tabpanel").or(page.locator("main")).getByText(/below/i).first()).toBeVisible();
 
   // 4. What-If Planner (30 s): the suggested lighter session for Sipho brings his projection back.
   step("4. What-If Planner");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Planner" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Week planner" }).click();
   await page.getByRole("table").getByRole("button", { name: /Sipho Ndlovu/ }).first().click();
   const apply = page.getByRole("button", { name: /Apply suggestion to Sipho Ndlovu/ });
   await expect(apply).toBeEnabled({ timeout: 15_000 });
@@ -62,7 +62,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
 
   // 5. The Pulse (40 s): fly-in, play at 4×, jump to a sprint, sort by sprint distance, follow a player.
   step("5. The Pulse");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "The Pulse" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Match replay" }).click();
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({ timeout: 20_000 });
   await page.getByRole("button", { name: "4×" }).click();
   await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -99,7 +99,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   // 7. Privacy flip (10 s): switch to Coach; the medical tab is gone and the API says 403.
   step("7. Privacy flip");
   await page.getByLabel("Demo role").selectOption("Coach");
-  await expect(page.getByRole("heading", { name: "Command centre" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Talk to/ })).toBeVisible();
   await openPlayer(page, /Liam Petersen, RB/);
   await expect(page.getByRole("heading", { name: "Liam Petersen" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Medical" })).toHaveCount(0);

@@ -74,7 +74,16 @@ public static class PlainWords
     {
         ReadinessStatus.Flag => $"Talk to {firstName} today",
         ReadinessStatus.Caution => $"Keep an eye on {firstName}",
-        ReadinessStatus.Ready => $"Nothing is below {firstName}'s normal today",
+        ReadinessStatus.Ready => $"Nothing measured is below {firstName}'s normal today",
         _ => $"Not enough data yet to say how {firstName} is doing",
+    };
+
+    /// <summary>The same line for the player reading about themselves.</summary>
+    public static string VerdictForPlayer(ReadinessStatus status) => status switch
+    {
+        ReadinessStatus.Flag => "Worth a chat with the staff today",
+        ReadinessStatus.Caution => "A bit below your usual today",
+        ReadinessStatus.Ready => "Nothing measured is below your normal today",
+        _ => "Not enough data yet to compare with your normal",
     };
 }

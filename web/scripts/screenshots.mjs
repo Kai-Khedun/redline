@@ -53,8 +53,29 @@ async function openPage(role, url, { athleteId, width = 1440, height = 900, scal
 
 const phone = { width: 390, height: 844, scale: 2 };
 const shots = [
+  { name: "landing", role: null, url: "/", wait: 5000 },
+  { name: "landing-sprint", role: null, url: "/", wait: 2000,
+    before: async (page) => {
+      // The middle of the second scene, once the camera has settled behind the player.
+      await page.evaluate(() => { const b = document.querySelector('[data-chapter="1"]').getBoundingClientRect(); scrollTo(0, scrollY + b.top + b.height / 2 - innerHeight / 2); });
+      await page.waitForTimeout(6500);
+    } },
   { name: "sign-in", role: null, url: "/login", wait: 3500 },
-  { name: "command-centre", role: "HeadOfPerformance", url: "/", wait: 3000 },
+  { name: "today", role: "HeadOfPerformance", url: "/", wait: 3000 },
+  { name: "today-science", role: "HeadOfPerformance", url: "/", wait: 2000,
+    before: async (page) => { await page.getByRole("button", { name: "Science" }).click(); await page.waitForTimeout(1500); } },
+  { name: "your-run", role: null, url: "/run", wait: 1500,
+    before: async (page) => {
+      await page.getByRole("button", { name: "Try the sample run" }).click();
+      await page.getByRole("button", { name: "Your fastest 5 seconds" }).click();
+      await page.waitForTimeout(4500);
+    } },
+  { name: "live", role: "Coach", url: "/live", wait: 1500,
+    before: async (page) => {
+      await page.getByRole("button", { name: "Start a live session" }).click();
+      await page.getByRole("button", { name: /test runner/i }).click();
+      await page.waitForTimeout(6000);
+    } },
   { name: "player-360", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 3000 },
   { name: "planner", role: "HeadOfPerformance", url: "/planner", wait: 2500,
     before: async (page) => { await page.getByRole("table").getByRole("button", { name: /Sipho Ndlovu/ }).first().click(); await page.waitForTimeout(1500); } },

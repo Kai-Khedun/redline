@@ -59,6 +59,26 @@
 @keyframes live-dot { 50% { opacity: 0.35; } }
 .live-dot { animation: live-dot 1.6s ease-in-out infinite; }
 
+/* The landing film (features/landing). Headline lines rise from behind an edge; the words of each scene follow the scroll. */
+.film-line { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+.film-line > span { display: block; animation: film-line 1s cubic-bezier(0.16, 0.9, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes film-line { from { transform: translateY(105%); } }
+.film-rail { display: none; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .film-scene { view-timeline-name: --scene; }
+    .film-words { animation: film-words linear both; animation-timeline: --scene; animation-range: cover 0% cover 100%; }
+    .film-rail-dot { animation: film-rail linear both; animation-timeline: scroll(root); }
+    @media (min-width: 48rem) { .film-rail { display: block; } }
+  }
+}
+@keyframes film-words {
+  0%, 24% { opacity: 0; transform: translateY(12vh); }
+  38%, 66% { opacity: 1; transform: none; }
+  78%, 100% { opacity: 0; transform: translateY(-9vh); }
+}
+@keyframes film-rail { from { top: 0; } to { top: calc(100% - 11px); } }
+
 /* Moving between screens (app/transition.tsx): the page changes quickly while the player's dot travels across it. */
 .vt-nav { view-transition-name: app-nav; }
 .vt-header { view-transition-name: app-header; }

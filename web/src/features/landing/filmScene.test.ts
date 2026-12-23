@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { LOAD_STORY, camera, readClip } from "./openingScene";
+import { ClipClock, LOAD_STORY, camera, readClip } from "./filmScene";
 
-describe("opening scene", () => {
+describe("landing film", () => {
   it("measures distance and fast distance from the clip's positions", () => {
     // 11 frames at 5 fps = 2.2 s. One player at a steady 6 m/s (12 dm a frame), one standing still.
     // Every frame's speed is 6 m/s, so distance = 11 × 6 ÷ 5 = 13.2 m, all of it above 5.5 m/s.
     const run = Array.from({ length: 11 }, (_, i) => [i * 12, 0]).flat();
     const still = Array.from({ length: 11 }, () => [50, 50]).flat();
-    const m = readClip({ fps: 5, lengthM: 105, widthM: 68, players: [{ home: 1, path: run }, { home: 0, path: still }], ball: run });
+    const m = readClip({ fps: 5, lengthM: 105, widthM: 68, players: [{ home: 1, path: run }, { home: 0, path: still }], ball: run, star: { player: 0, atS: 1 } });
     expect(m.movers[0]!.metres).toBeCloseTo(13.2, 6);
     expect(m.movers[0]!.fastMetres).toBeCloseTo(13.2, 6);
     expect(m.movers[1]!.metres).toBe(0);
     expect(m.totalM).toBeCloseTo(13.2, 6);
+    expect(m.star.peakKmh).toBeCloseTo(21.6, 6); // 6 m/s × 3.6
   });
 
   it("puts the point the camera looks at in the centre, and nearer things bigger", () => {
@@ -27,5 +28,27 @@ describe("opening scene", () => {
     expect(LOAD_STORY).toHaveLength(22);
     const [acute, chronic] = LOAD_STORY[21]!;
     expect(acute / chronic).toBeCloseTo(1.59, 2);
+  });
+
+  it("plays only the seconds around the sprint while the camera follows the star, and cuts there behind a fade", () => {
+    const clock = new ClipClock(30, 36, 18);
+    clock.advance(0.1, true); // 30 s is past the sprint: start fading out
+    expect(clock.veil).toBeLessThan(1);
+    for (let i = 0; i < 10; i++) clock.advance(0.1, true);
+    expect(clock.clipS).toBeGreaterThanOrEqual(11); // 7 s before the sprint
+    expect(clock.clipS).toBeLessThan(13);
+    let latest = 0;
+    for (let i = 0; i < 600; i++) { clock.advance(0.1, true); latest = Math.max(latest, clock.clipS); }
+    expect(latest).toBeLessThanOrEqual(22.05); // 4 s after it
+    expect(clock.veil).toBeGreaterThanOrEqual(0);
+  });
+
+  it("never shows a moment outside the clip", () => {
+    const clock = new ClipClock(9, 36, 18);
+    for (let i = 0; i < 1000; i++) {
+      clock.advance(0.1, i % 200 > 100);
+      expect(clock.clipS).toBeGreaterThanOrEqual(0);
+      expect(clock.clipS).toBeLessThanOrEqual(36);
+    }
   });
 });

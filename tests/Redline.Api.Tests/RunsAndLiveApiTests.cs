@@ -181,6 +181,9 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         var dylan = (await api.Client("Coach").GetFromJsonAsync<AthleteSummaryDto>($"/api/athletes/{api.Id("Dylan September")}/summary"))!;
         Assert.Equal("Morning answers: not available", dylan.Domains.Single(d => d.Domain == "Wellness").Plain);
 
+        // Sipho reading about himself is spoken to, not about.
+        Assert.Equal("Worth a chat with the staff today", (await api.Client("Athlete", sipho).GetFromJsonAsync<AthleteSummaryDto>($"/api/athletes/{sipho}/summary"))!.PlainVerdict);
+
         var card = (await api.Client("Athlete", sipho).GetFromJsonAsync<MintCardDto>("/api/me/card"))!;
         Assert.Equal("Sipho Ndlovu", card.Name);
     }

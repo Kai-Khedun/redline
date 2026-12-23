@@ -17,6 +17,8 @@ export interface GoOptions {
   /** Loads the next screen's code and data first, so it arrives whole. */
   prepare?: () => Promise<unknown>;
   replace?: boolean;
+  /** Runs together with the move, e.g. storing a new sign-in, so the old screen never reacts to it. */
+  before?: () => void;
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -28,8 +30,11 @@ async function until(found: () => boolean) {
 
 export function useGo() {
   const navigate = useNavigate();
-  return useCallback(async (to: string, { dot, from, prepare, replace }: GoOptions = {}) => {
-    const go = () => void navigate(to, { replace: replace ?? false });
+  return useCallback(async (to: string, { dot, from, prepare, replace, before }: GoOptions = {}) => {
+    const go = () => {
+      before?.();
+      void navigate(to, { replace: replace ?? false });
+    };
     if (typeof document.startViewTransition !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       go();
       return;
@@ -42,10 +47,15 @@ export function useGo() {
     const find = () => (dot === undefined ? null : document.querySelector(`[data-dot="${dot}"]`));
     const leaving = mark(from ?? find());
     const path = to.split(/[?#]/)[0]!;
+    // Signing in replaces the whole page, and may stay on the same path ("/" is the landing page, then Today).
+    const signedOutPage = before ? document.querySelector("[data-page]") : null;
     let arriving: Element | null | undefined;
     const transition = document.startViewTransition(async () => {
       go();
-      await until(() => document.querySelector(`[data-page="${path}"]`) !== null && document.querySelector("[data-loading]") === null);
+      await until(() => {
+        const page = document.querySelector(`[data-page="${path}"]`);
+        return page !== null && page !== signedOutPage && document.querySelector("[data-loading]") === null;
+      });
       if (leaving instanceof HTMLElement) leaving.style.removeProperty("view-transition-name");
       arriving = mark(find());
     });

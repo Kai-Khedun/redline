@@ -117,6 +117,13 @@ const HOW_TO_READ: Partial<Record<TabKey, string>> = {
   neuromuscular: "How high this player jumps in a short test, compared with their own recent tests. Lower than usual can mean tired legs, so it's a reason to ask.",
 };
 
+/** The same, for a player reading about themselves. */
+const HOW_TO_READ_MINE: typeof HOW_TO_READ = {
+  load: "Each bar is one day of training: minutes, times how hard you said it felt. The blue line is your recent training, where the past week counts most. The dotted line is what you're used to, over about a month.",
+  wellness: "Your answers every morning, compared only with your own normal. Heart-rate variability is one sign of how your body is recovering. Single days jump around, so watch the seven-day average.",
+  neuromuscular: "How high you jump in a short test, compared with your own recent tests.",
+};
+
 function noIndexTitle(s: AthleteSummary) {
   if (s.athlete.availability === "Unavailable") return "No readiness index while unavailable";
   if (!s.tabs.wellness) return "Readiness index detail is for performance and medical staff";
@@ -149,6 +156,8 @@ export function Player360() {
     { key: "medical", label: "Medical", allowed: s.tabs.medical },
     { key: "growth", label: "Growth", allowed: s.tabs.growth },
   ];
+  const mine = role === "Athlete";
+  const howToRead = mine ? HOW_TO_READ_MINE : HOW_TO_READ;
   const visible = tabs.filter((t) => t.allowed);
   const active = visible.some((t) => t.key === tab) ? tab : "load";
 
@@ -159,14 +168,14 @@ export function Player360() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-10">
-      {role !== "Athlete" && <Go to="/" options={{ dot: id }} className="text-sm text-muted hover:text-text">← Today</Go>}
+      {!mine && <Go to="/" options={{ dot: id }} className="text-sm text-muted hover:text-text">← Today</Go>}
       <Header summary={s} science={science} />
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section aria-labelledby="signals">
           <h2 id="signals" className="mb-2 flex items-center justify-between text-base font-medium">What today's data says {science && <InfoChip metricKey="readiness-status" />}</h2>
           {science ? <Signals summary={s} /> : <PlainSignals summary={s} onOpen={open} />}
-          {s.readinessStatus === "Flag" && <p className="mt-4 text-xs text-muted">A flag is a reason to talk to the player, never "do not train".</p>}
+          {s.readinessStatus === "Flag" && <p className="mt-4 text-xs text-muted">{mine ? "A flag is a reason for a chat, never \"do not train\"." : "A flag is a reason to talk to the player, never \"do not train\"."}</p>}
         </section>
         <Panel title={s.index ? `How the ${Math.round(s.index.index)} adds up` : "Readiness index"} action={<InfoChip metricKey="readiness-index" />}>
           {s.index ? <Waterfall index={s.index} colour={indexColour(s)} plain={!science} /> : <EmptyState title={noIndexTitle(s)}>{noIndexDetail(s)}</EmptyState>}
@@ -183,7 +192,7 @@ export function Player360() {
           ))}
         </div>
         {!s.tabs.wellness && <p className="mb-4 text-xs text-muted">Medical notes and raw wellness answers are not available for your role. You see the composite status only.</p>}
-        {!science && HOW_TO_READ[active] && <p className="mb-5 max-w-3xl text-muted">{HOW_TO_READ[active]}</p>}
+        {!science && howToRead[active] && <p className="mb-5 max-w-3xl text-muted">{howToRead[active]}</p>}
         <div role="tabpanel">
           {active === "load" && <LoadTab athleteId={id} />}
           {active === "wellness" && <WellnessTab athleteId={id} />}
