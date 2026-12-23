@@ -8,6 +8,8 @@ import { FilmCanvas, useMovement } from "./Film";
 /** The player the story is about. On a demo stack his dot leaves this page and lands on the Today screen. */
 const HERO = "Sipho Ndlovu";
 
+const AUTHOR = { name: "Kai Khedun", github: "https://github.com/Kai-Khedun" };
+
 const PRIMARY = "inline-block rounded-full bg-volt px-7 py-4 text-base font-medium text-bg transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:opacity-60";
 const SECONDARY = "inline-block rounded-full bg-text/10 px-7 py-4 text-base text-text backdrop-blur-sm transition-colors hover:bg-text/20";
 
@@ -142,7 +144,13 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className="relative bg-bg/80 px-5 py-6 text-xs leading-relaxed text-muted md:px-14">
+      <footer className="relative bg-linear-to-b from-transparent via-bg/75 via-55% to-bg/90 px-5 pt-10 pb-6 text-xs leading-relaxed text-muted md:px-14">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <p className="text-base text-text/85">
+            Built by <span className="display block text-5xl leading-none font-extrabold text-text uppercase md:text-6xl">{AUTHOR.name}</span>
+          </p>
+          <a href={AUTHOR.github} target="_blank" rel="noreferrer" className={SECONDARY}>Kai-Khedun on GitHub</a>
+        </div>
         {meta.data?.credits.map((c) => <p key={c}>{c}</p>)}
         {meta.data && <p>{meta.data.hostingNotice}</p>}
       </footer>

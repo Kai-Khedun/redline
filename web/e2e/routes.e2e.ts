@@ -21,6 +21,8 @@ test("landing page: every scene, and the way in", async ({ page }) => {
   await expect(answers).toContainText("private");
   await page.getByRole("button", { name: "Physio" }).click();
   await expect(answers).toContainText("visible");
+  await expect(page.getByRole("contentinfo")).toContainText("Built by Kai Khedun");
+  await expect(page.getByRole("link", { name: "Kai-Khedun on GitHub" })).toHaveAttribute("href", "https://github.com/Kai-Khedun");
   await expectAccessible(page);
   await page.getByRole("link", { name: "Sign in" }).first().click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
