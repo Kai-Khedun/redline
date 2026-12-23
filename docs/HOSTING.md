@@ -57,7 +57,7 @@ Then, with Docker Desktop running, from the project folder:
 
 It builds the app on your computer for the server's kind of processor, copies it over, installs Docker there, makes the server's own passwords, creates the fictional season, and checks the page answers. At the end it prints the link.
 
-Run the same command again to update it. Add `-Fresh` when the season's generator has changed.
+Run the same command again to update it: the season and the server's passwords stay. Each time it copies about 140 MB, so how long it takes depends mostly on your upload speed. Add `-Fresh` when the season's generator has changed.
 
 ## If something is wrong
 

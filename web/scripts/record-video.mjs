@@ -1,4 +1,4 @@
-// Films a one-minute tour of the running demo for a portfolio: node scripts/record-video.mjs [out.mp4] [only]
+// Films a tour of under two minutes, from the running demo, for a portfolio: node scripts/record-video.mjs [out.mp4] [only]
 //
 // 1. A real browser is driven through the app while Chrome's screencast saves every frame with its time.
 // 2. A second page puts the frames on a canvas with captions and encodes them to H.264 (WebCodecs), so no video
@@ -21,6 +21,7 @@ const LIVE_HOST = "--host-resolver-rules=MAP redline.example:443 127.0.0.1:8443"
 const FPS = 60;
 const BITRATE = 9_000_000;
 const DESKTOP = { width: 1440, height: 810, scale: 4 / 3 }; // drawn at 1920 × 1080
+const WIDE = { width: 1680, height: 945, scale: 8 / 7 }; // the same size, zoomed out: room for the squad above the caption
 const PHONE = { width: 390, height: 844, scale: 1.1 };
 const frames = mkdtempSync(join(tmpdir(), "redline-video-"));
 
@@ -61,6 +62,24 @@ async function click(page, target, pauseMs = 250) {
   await page.mouse.click(x, y);
 }
 
+/** Takes hold of a planner day near the top of its bar and pulls it down, so the day gets easier. */
+async function pullDown(page, day, ms) {
+  const box = await day.boundingBox();
+  const [x, top, bottom] = [box.x + box.width / 2, box.y + box.height * 0.2, box.y + box.height * 0.85];
+  const point = (y, travel) => page.evaluate(([px, py, t]) => { const p = document.getElementById("video-pointer"); p.style.opacity = "1"; if (t) p.style.transitionDuration = t; p.style.transform = `translate(${px}px,${py}px)`; }, [x, y, travel]);
+  await point(top);
+  await wait(900);
+  await page.mouse.move(x, top);
+  await page.mouse.down();
+  const steps = 30;
+  for (let i = 1; i <= steps; i++) {
+    const y = top + (bottom - top) * (i / steps);
+    await Promise.all([page.mouse.move(x, y), point(y, "0s"), wait(ms / steps)]);
+  }
+  await page.mouse.up();
+  await page.evaluate(() => { const p = document.getElementById("video-pointer"); p.style.transitionDuration = ""; p.style.opacity = "0"; });
+}
+
 /** Scrolls so that a landing scene sits in the middle of the screen, over `ms`. */
 const scrollToScene = (page, scene, ms) => page.evaluate(([n, duration]) => new Promise((done) => {
   const box = document.querySelector(`[data-chapter="${n}"]`).getBoundingClientRect();
@@ -97,6 +116,16 @@ const scenes = [
     await wait(500);
     say("The science is one switch away");
     await wait(3400);
+  } },
+  { name: "planner", role: "HeadOfPerformance", url: "/planner", view: WIDE, ready: (page) => page.getByRole("button", { name: "Play the week" }).waitFor(), act: async (page, say) => {
+    say("Plan the week, and the whole squad moves with it");
+    await wait(600);
+    await click(page, page.getByRole("button", { name: "Play the week" }));
+    await page.getByRole("button", { name: "Pause" }).waitFor({ state: "detached" });
+    await wait(900);
+    say("Make one day easier, and see who it helps");
+    await pullDown(page, page.getByRole("slider", { name: "Wednesday's session" }), 1100);
+    await wait(4200);
   } },
   { name: "replay", role: "Coach", url: "/pulse", act: async (page, say) => {
     say("A real match, replayed in the stadium");

@@ -69,6 +69,8 @@ The coach's morning screen answers three questions in plain words:
 
 The squad stands in formation below. Players who need attention are lit and the rest stay quiet. Status is always a shape as well as a colour.
 
+**On a phone** the menu moves to the bottom of the screen, and the squad stands in lines of four.
+
 **Plain and Science.** A switch at the top changes the whole app. Plain is the default and uses everyday words. Science brings back the index, the ratios and the units for the people who work with them. It's the same data either way.
 
 ### The player page
@@ -109,9 +111,11 @@ Phones only share location with a secure page, so this uses the demo's own certi
 
 A real A-League match replayed in a 3D stadium. The server streams raw player positions ten times a second, and distance, high-speed running, sprints, accelerations and speed are computed from them as it plays.
 
+- It starts by itself, like any video, with the controls under the picture. Dots on the timeline are the sprints.
 - Trails change colour with speed. A bolt of lightning marks a sprint that lasted at least a second.
-- Click a player and the camera follows him with his speed on screen.
-- A 2D view adds team shape, heatmaps and the nearest opponent.
+- Tap a player and the camera follows them with their speed on screen.
+- Below the pitch the players race each other: most ground, most fast running or top speed, overtaking as the match plays. Science shows the full table instead.
+- The view from above adds team shape, heatmaps and the nearest opponent.
 
 Broadcast cameras don't see everyone. Players off camera are faded and their numbers marked with "~". Stretches with no tracking are skipped and shown as gaps on the timeline.
 
@@ -119,13 +123,15 @@ Broadcast cameras don't see everyone. Players off camera are faded and their num
 
 ![The What-If Planner](images/planner.png)
 
-Drag a session onto next week and every player's projected load redraws, using the same maths as the history. For a player who goes above the typical range it can suggest one lighter session. It never touches the match, and it shows its rule. The coach decides.
+Next week is seven bars. Drag one up or down to make that day harder or easier, and all the players' dots slide along a line to where the week would leave them: less than they're used to, about the same, or more. The headline names whoever goes well over. Each player is only ever compared with their own past month.
+
+For a player who goes over, it can suggest one lighter session. It never touches the match, and the coach decides. Science adds the session-by-session calendar, the projected ratios for everyone, and the rule behind the suggestion.
 
 ### Return to play
 
-![The return-to-play board](images/return-to-play.png)
+![The way back, one step at a time](images/return-to-play.png)
 
-Injured players move through five stages. Each criterion is a percentage of the player's own level before the injury. Going back to matches needs two signatures, from the physio and the head of performance, and both have to ask the player first:
+Each injured player stands on a staircase of five steps, from injured to back to playing. Underneath is how much has come back, always as a percentage of the player's own level before the injury. Science shows the same cases as a board, with the formulas. Going back to matches needs two signatures, from the physio and the head of performance, and both have to ask the player first:
 
 - If he says he doesn't feel ready, neither can sign.
 - If he's unsure, or a criterion isn't met, they must write down why they're signing.
@@ -144,7 +150,7 @@ An installable phone app with the morning check-in, a rating after each session,
 
 ### Data trust, weekly report and setup
 
-- **Data trust** shows how much of each player's data actually arrived, because bad data makes false flags.
+- **Data trust** shows how much of the data actually arrived, who has gaps, and what Redline won't show because of them. Bad data makes false flags.
 - **Weekly report** is one printable page: availability, flags, load, check-ins and return-to-play progress. The coach's copy leaves out the health parts.
 - **Setup** covers invite links, importing a squad from a spreadsheet file (with every problem shown on its row), and the thresholds behind every flag.
 
@@ -209,23 +215,26 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 
 **Nothing derived is stored.** Statuses and ratios are worked out when they're asked for. Change a threshold in Setup and the whole season updates.
 
+**One command puts it online.** `scripts/deploy.ps1` builds the app for the server's kind of processor, copies it over, and starts it behind a web server that fetches its own https certificate. Only that web server can be reached from outside.
+
 **The season is a simulation.** Each player has a hidden fitness and fatigue that respond to training, and the check-ins, HRV and jumps follow from them. That's why the data tells believable stories: 205 sessions and about 2,700 GPS records. Four storylines are built in: a player whose load jumped, one coming back from a hamstring injury, one training normally but sleeping badly, and a 17-year-old joining mid-season.
 
 ## How we know it works
 
 | Check | Result |
 |---|---|
-| Formula tests, with hand-worked answers | 162 pass |
+| Formula tests, with hand-worked answers | 163 pass |
 | Season generator tests | 56 pass |
-| API tests against a real database, including who may see what | 82 pass |
-| Web tests | 75 pass |
-| Browser tests: every main page, plus the whole demo clicked through | 19 pass |
+| API tests against a real database, including who may see what | 89 pass |
+| Web tests | 87 pass |
+| Browser tests: every main page, plus the whole demo clicked through | 23 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
 | Page speed (Lighthouse, 0–100) | 97–100 on all twelve pages measured |
+| Putting it on a server | Practised on a stand-in server: first time, update, and a fresh season. Not yet on a real one |
 
 An automated accessibility check catches common problems, not all of them. The app also honours the "reduce motion" setting.
 
-The speed scores are one run each on a quiet laptop. Match replay loads a 3D stadium, so its score depends on how busy the machine is: the same page has scored between 74 and 99 here. Once it's running it's smooth, at well over 60 frames a second.
+The speed scores are the middle of three runs each, on a quiet laptop. Match replay loads a 3D stadium, so its score depends on how busy the machine is: the same page has scored between 74 and 99 here. Once it's running it's smooth, at well over 60 frames a second.
 
 To run them:
 
@@ -245,7 +254,7 @@ The browser tests need the demo running.
 
 ## Limits
 
-- **It's a demo.** One-click demo sign-in is for a local machine only. Switch it off and set a signing key before anyone else can reach the server (see the [README](../README.md#run-it)).
+- **It's a demo.** On the internet it runs in a public mode: anyone can sign in as any role with one click, and the server refuses to save anything. [HOSTING.md](HOSTING.md) explains how to put it online.
 - **Phones work, vests don't yet.** You can replay a file from any watch or vest and track phones live. Pairing a vest or heart-rate strap during onboarding is simulated. Invite links are shown on screen, not emailed.
 - **Phone GPS is only good to a few metres.** On a small pitch, expect the dot to wander.
 - **One squad.** There's no support for several clubs yet.

@@ -24,7 +24,7 @@ All six phases of the brief are built, plus a redesign:
 - **3. API + Command Centre + Player 360:** role-gated API with an audit log, and the React app.
 - **4. The Pulse:** a real match of open tracking data replayed over SignalR onto a 3D and a 2D pitch, with live meters computed from positions.
 - **5. Onboarding, athlete app, planner and RTP:**
-  - **What-If Planner:** drag sessions onto next week and see each player's projected load (the same engine as history).
+  - **What-If Planner:** change next week and see each player's projected load (the same engine as history).
   - **Athlete onboarding:** a mobile magic-link flow with POPIA consent, a guardian gate for under-18s, a health screen, baseline tests and the Athlete Card.
   - **Athlete app:** an installable `/me` with the morning check-in, session RPE and a Consent Centre.
   - **Return-to-play board:** live criteria against each player's own pre-injury values, and a shared sign-off.
@@ -45,6 +45,10 @@ All six phases of the brief are built, plus a redesign:
   - **One dot per player:** the dot you click travels to that player on the next screen.
   - **Your run:** GPX, TCX and CSV files replayed in the stadium.
   - **Live:** phones on the big screen over SignalR.
+- **8. Ready for the internet:**
+  - **Public mode:** anyone can try every role, and the server refuses to save anything. Limits per visitor, no open database, its own https certificate.
+  - **One-command deploy:** `scripts/deploy.ps1` puts it on a small ARM or Intel server ([how](docs/HOSTING.md)).
+  - **Planner, return to play, replay and data trust in plain words,** and a proper menu on phones.
 
 ## Run it
 
@@ -61,12 +65,12 @@ This starts PostgreSQL, runs the seeder once (migrations, data and a printed san
 - **Live phones.** With phones on the same Wi-Fi, run `.\scripts\live.ps1`. It opens the secure page (port 8443) that phones need to share location. The certificate is the demo's own, so the phone shows a warning the first time.
 - **Onboarding.** As Head of Performance, open Setup and create an invite link for Kayden (17). Open the link at phone size: consent, the guardian's page, baseline tests and his Athlete Card.
 - **Athlete app.** Switch to Athlete to see `/me`: the morning check-in, session ratings and My privacy. Switching a consent off takes effect for staff at once.
-- **Return to play.** Liam's card shows which criteria are met. He returns to performance only after the Physio and the Head of Performance have both signed off (switch roles to sign as each).
-- **Planner.** Use the What-If Planner to try a lighter week for Sipho.
+- **Return to play.** Liam stands on the fourth of five steps, with how much has come back underneath. He returns to performance only after the Physio and the Head of Performance have both signed off (switch roles to sign as each).
+- **Planner.** Drag a day down and watch the squad's dots move, or try the lighter week it suggests for Sipho.
 
-**Match replay** (`/pulse`) replays one A-League match of SkillCorner open tracking data with fictional names. Press Play, try 4× or 16×, jump to a sprint, and click a player to follow them. The live meters (distance, HSR, sprint, accels/decels, speed) are computed from the positions as the replay plays, and at the end they match the backend's post-session summary. Broadcast tracking covers 69% of the match: the cut-aways are skipped and shown on the timeline, and off-camera players are faded.
+**Match replay** (`/pulse`) replays one A-League match of SkillCorner open tracking data with fictional names. It plays by itself: try 4× or 16×, jump to a sprint, and tap a player to follow them. The live meters (distance, HSR, sprint, accels/decels, speed; the full table is under Science) are computed from the positions as the replay plays, and at the end they match the backend's post-session summary. Broadcast tracking covers 69% of the match: the cut-aways are skipped and shown on the timeline, and off-camera players are faded.
 
-**Signing in.** Every page needs a sign-in (ASP.NET Core Identity accounts, JWT bearer tokens checked by the API on every request). On the local demo stack the sign-in page also offers **demo sign-in**: one click signs you in as a role, and the role menu at the top right switches role the same way, so you can watch health data disappear for the Coach. Three demo staff accounts (`performance@`, `coach@` and `physio@durbanbreakers.example`) can also sign in with email and password; the password is `REDLINE_DEMO_STAFF_PASSWORD` in `.env.example`. A player creates their own login at the end of onboarding. Demo sign-in is for a local demo only: switch it off (`REDLINE_DEMO_SIGNIN=false`) and set `REDLINE_JWT_SIGNING_KEY` anywhere other people can reach.
+**Signing in.** Every page needs a sign-in (ASP.NET Core Identity accounts, JWT bearer tokens checked by the API on every request). On the local demo stack the sign-in page also offers **demo sign-in**: one click signs you in as a role, and the role menu at the top right switches role the same way, so you can watch health data disappear for the Coach. Three demo staff accounts (`performance@`, `coach@` and `physio@durbanbreakers.example`) can also sign in with email and password; the password is `REDLINE_DEMO_STAFF_PASSWORD` in `.env.example`. A player creates their own login at the end of onboarding. This setup is for your own computer. To put Redline on the internet, use the public mode in [docs/HOSTING.md](docs/HOSTING.md): it keeps the one-click sign-in, and saves nothing.
 - **Head of Performance:** everything except clinical notes and health-screen answers. Configures thresholds, imports the roster, invites athletes, and gives the performance sign-off.
 - **Coach:** readiness status, availability, load and jump tests. No readiness index, wellness or HRV values, medical data, RTP board or Data Trust (the API returns 403), and never the reason data is missing.
 - **Physio:** everything, including clinical injury notes and health screens. Moves RTP cases, records a doctor's clearance, and gives the physio sign-off.
@@ -100,9 +104,9 @@ cd web; npm test
 
 ## Quality
 
-- **Tests:** 300 .NET tests and 75 web tests. 19 browser tests cover every main page and click through the whole demo.
+- **Tests:** 308 .NET tests and 87 web tests. 23 browser tests cover every main page and click through the whole demo.
 - **Accessibility:** no automated WCAG 2.1 AA violations (axe) on the main pages; reduced motion is honoured and tested.
-- **Speed:** Lighthouse performance is 97–100 on all twelve pages measured (one run each on a quiet laptop). The 3D match replay drops when the machine is busy: 77 in an earlier run. Accessibility scores 100 on all twelve.
+- **Speed:** Lighthouse performance is 97–100 on all twelve pages measured (the middle of three runs each, on a quiet laptop). The 3D match replay drops when the machine is busy: 77 in an earlier run. Accessibility scores 100, except 96 on the planner and sometimes the replay: while their dots and names slide past each other, some are briefly too close together to tap.
 
 ```powershell
 cd web; npm run e2e
@@ -112,7 +116,7 @@ cd web; npm run e2e
 cd web; node scripts/lighthouse.mjs
 ```
 
-Both need the demo running, and use the installed Edge. `node scripts/screenshots.mjs` retakes the pictures in `docs/images`, and `node scripts/record-video.mjs` films a one-minute tour to `docs/video/redline-demo.mp4` (not kept in the repository).
+Both need the demo running, and use the installed Edge. `node scripts/screenshots.mjs` retakes the pictures in `docs/images`, and `node scripts/record-video.mjs` films a tour of under two minutes to `docs/video/redline-demo.mp4` (not kept in the repository).
 
 ## Layout
 
@@ -121,7 +125,7 @@ src/   Redline.Domain · Redline.Analytics · Redline.Infrastructure · Redline.
 tests/ Redline.Analytics.Tests · Redline.Seeder.Tests · Redline.Api.Tests
 web/   React 19 + Vite + TypeScript (landing film, Today, player page, match replay, your run, live, planner, onboarding, /me, RTP, Data Trust, Setup)
 data/  tracking/ (normalised open tracking data for The Pulse; raw downloads in tracking/raw are git-ignored)
-docs/  WHAT_WE_BUILT.md · DEMO_SCRIPT.md · BUILD_BRIEF.md · research/sport-science-notes.md · images/
+docs/  WHAT_WE_BUILT.md · DEMO_SCRIPT.md · HOSTING.md · BUILD_BRIEF.md · research/sport-science-notes.md · images/
 ```
 
 ## The demo season
