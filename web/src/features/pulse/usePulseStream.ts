@@ -1,5 +1,7 @@
-import { HubConnectionBuilder, LogLevel, type HubConnection } from "@microsoft/signalr";
+import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { connectReplay } from "../../online/engine";
+import { ONLINE, type ReplayConnection } from "../../online/online";
 import { useSession } from "../../state/session";
 import { PlaybackClock, ReplayBuffer } from "./replayBuffer";
 import type { PulseBatch, PulseCutaway, PulseMeter } from "./types";
@@ -60,7 +62,7 @@ export class PulseController {
 /** Connects to /hubs/pulse, joins the replay and exposes the controls (brief §8: JoinSession, Play, Pause, Seek, Speed). */
 export function usePulseStream(sessionId: number, controller: PulseController) {
   const token = useSession((s) => s.token);
-  const connection = useRef<HubConnection | null>(null);
+  const connection = useRef<ReplayConnection | null>(null);
   const [status, setStatus] = useState<"connecting" | "ready" | "error">("connecting");
   const [hud, setHud] = useState<PulseHud>({ index: 0, clockS: 0, period: 1, playing: false, speed: 1, ended: false });
   const [meters, setMeters] = useState<PulseMeter[]>([]);
@@ -68,7 +70,7 @@ export function usePulseStream(sessionId: number, controller: PulseController) {
 
   useEffect(() => {
     // The SignalR client sends the sign-in token itself (as ?access_token=… on the WebSocket, where headers can't go).
-    const hub = new HubConnectionBuilder()
+    const hub: ReplayConnection = ONLINE ? connectReplay() : new HubConnectionBuilder()
       .withUrl("/hubs/pulse", { accessTokenFactory: () => token ?? "" })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)

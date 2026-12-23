@@ -1,0 +1,82 @@
+name: Online copy
+
+# Builds the online copy from scratch and publishes it on GitHub Pages (docs/ONLINE.md). Nothing in it is stored in the
+# repository: the season is generated, the API is asked every question, and its answers become the site.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: online
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Record, build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Generate the season
+        run: |
+          docker compose up -d --wait postgres
+          docker compose run --rm --build seeder
+
+      - name: Ask the API every question and write down its answers
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__Redline: Host=localhost;Port=5432;Database=redline;Username=redline;Password=redline_dev
+        run: dotnet run --project src/Redline.Api -c Release --no-launch-profile -- --record "$PWD/artifacts/answers"
+
+      - name: Build the site
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/online.mjs
+
+      - name: Test it as a visitor
+        working-directory: web
+        env:
+          E2E_ONLINE: "1"
+          E2E_BASE_URL: http://localhost:4173/redline/
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/serve-online.mjs 4173 &
+          npx playwright test online
+
+      - name: Keep the traces of a failed test
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: online-traces
+          path: web/test-results
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist-online
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

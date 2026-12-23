@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { request } from "../online/online";
 import { useSession } from "../state/session";
 import { ApiError, apiGet, apiPost } from "./client";
 import type {
@@ -22,11 +23,12 @@ export function useMeta() {
   return useQuery<Meta, ApiError>({
     queryKey: ["meta"],
     queryFn: async () => {
-      const response = await fetch("/api/meta");
+      const response = await request("/api/meta");
       if (!response.ok) throw new ApiError(response.status, response.statusText);
       return (await response.json()) as Meta;
     },
     staleTime: Infinity,
+    retryOnMount: false, // the layout waits for this one too: see useAuthOptions
   });
 }
 

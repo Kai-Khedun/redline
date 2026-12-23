@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { ApiError, apiDelete, apiPost } from "../../api/client";
 import type { LiveRunner, LiveSession } from "../../api/types";
 import { RUNNER_COLOURS, sizeNote } from "../stadium/track";
+import { pageAddress } from "../../online/online";
 import { useLiveWatch, useTestRunner } from "./useLive";
 
 const RunStage = lazy(() => import("../stadium/RunStage"));
@@ -13,7 +14,7 @@ const LOCAL = ["localhost", "127.0.0.1", "[::1]"];
 
 /** The code to scan, or why phones can't reach this address. */
 function Invite({ code }: { code: string }) {
-  const link = `${window.location.origin}/track/${code}`;
+  const link = pageAddress(`/track/${code}`);
   const [qr, setQr] = useState("");
   useEffect(() => {
     void QRCode.toDataURL(link, { margin: 1, width: 440, color: { dark: "#07090b", light: "#e8edf2" } }).then(setQr);

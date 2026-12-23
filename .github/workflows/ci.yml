@@ -132,6 +132,13 @@ jobs:
           npx playwright install --with-deps chromium
           E2E_BASE_URL=http://localhost:8090 npm run e2e
 
+      - name: Keep the traces of a failed browser test
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: web/test-results
+
       - name: Seeded row counts
         run: |
           docker compose exec -T postgres psql -U redline -d redline -c \

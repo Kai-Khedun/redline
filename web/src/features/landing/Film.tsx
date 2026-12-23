@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { publicFile } from "../../online/online";
 import { ClipClock, drawFilm, readClip, type Movement, type OpeningClip } from "./filmScene";
 
 /** The match opens here, and with reduced motion it is a still photo of this second. */
@@ -16,7 +17,7 @@ export function useMovement(): Movement | null {
   const [movement, setMovement] = useState<Movement | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch("/opening-clip.json")
+    fetch(publicFile("opening-clip.json"))
       .then((r) => (r.ok ? (r.json() as Promise<OpeningClip>) : null))
       .then((clip) => {
         if (clip?.players && !cancelled) setMovement(readClip(clip));

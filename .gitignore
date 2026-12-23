@@ -29,6 +29,7 @@ appsettings.*.local.json
 # ---------- Node / Vite ----------
 node_modules/
 web/dist/
+web/dist-online/
 web/dev-dist/
 .vite/
 *.tsbuildinfo

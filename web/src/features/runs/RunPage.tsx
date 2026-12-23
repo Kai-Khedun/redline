@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type DragEvent } from "rea
 import { ApiError, apiDelete, apiGet, apiPost } from "../../api/client";
 import type { Run, RunSummary } from "../../api/types";
 import { Go } from "../../app/transition";
+import { publicFile } from "../../online/online";
 import { isSignedIn, useSession } from "../../state/session";
 import { formatShortDate } from "../../ui/format";
 import { sizeNote } from "../stadium/track";
@@ -91,7 +92,7 @@ function PickFile({ onFile, busy, error }: { onFile: (name: string, content: str
     setOver(false);
     void read(e.dataTransfer.files[0]);
   };
-  const sample = async () => onFile("Sample run.gpx", await fetch("/sample-run.gpx").then((r) => r.text()));
+  const sample = async () => onFile("Sample run.gpx", await fetch(publicFile("sample-run.gpx")).then((r) => r.text()));
   return (
     <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
       className={`rounded-2xl border border-dashed px-6 py-12 text-center transition-colors ${over ? "border-volt bg-volt/5" : "border-line"}`}>

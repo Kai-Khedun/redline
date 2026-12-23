@@ -4,9 +4,13 @@ import type { AuthOptions } from "../../api/types";
 import { useGo } from "../../app/transition";
 import { useSession, type AuthSession } from "../../state/session";
 
-/** What the sign-in page can offer (demo sign-in on a local demo stack, the password rule). */
+/**
+ * What the sign-in page can offer (demo sign-in on a local demo stack, the password rule). The layout waits for it, and
+ * so do parts inside the layout: retryOnMount is off so that, after a failure, showing those parts doesn't ask again,
+ * which would hide the layout to wait, fail, show them, and go round for ever.
+ */
 export const useAuthOptions = () =>
-  useQuery<AuthOptions, ApiError>({ queryKey: ["auth-options"], queryFn: () => apiGet("/api/auth/options"), staleTime: Infinity, retry: false });
+  useQuery<AuthOptions, ApiError>({ queryKey: ["auth-options"], queryFn: () => apiGet("/api/auth/options"), staleTime: Infinity, retry: false, retryOnMount: false });
 
 /**
  * Stores a new sign-in, drops everything cached for the previous user (so nothing one role could see leaks to the
