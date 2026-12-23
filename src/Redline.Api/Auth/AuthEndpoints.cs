@@ -13,7 +13,7 @@ using Redline.Infrastructure.Identity;
 namespace Redline.Api.Auth;
 
 /// <summary>
-/// Sign-in (brief §12 Phase 6: ASP.NET Core Identity + JWT). Staff and athletes sign in with email and password and get
+/// Sign-in (ASP.NET Core Identity + JWT). Staff and athletes sign in with email and password and get
 /// a signed token that every other endpoint checks. On a local demo stack the presenter can also sign in as a role with
 /// one click (Demo:Enabled), which keeps the brief's "flip to Coach and watch health data disappear" moment.
 /// </summary>

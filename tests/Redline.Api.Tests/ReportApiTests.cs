@@ -8,7 +8,7 @@ using Redline.Domain;
 namespace Redline.Api.Tests;
 
 /// <summary>
-/// Phase 6: the weekly report (brief §4.9) per role, the athlete's own return-to-play view, and consent at 18.
+/// The weekly report (brief §4.9) per role, the athlete's own return-to-play view, and consent at 18.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class ReportApiTests(ApiFixture api) : IClassFixture<ApiFixture>
@@ -36,7 +36,7 @@ public sealed class ReportApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Contains(hop.Rtp!, c => c.Name == "Liam Petersen");
         Assert.Contains(hop.Players, p => p.Name == "Dylan September" && p.CheckInState == "NotConsented");
 
-        // The Coach: no check-ins, no RTP, no rater counts, and nothing in the raw JSON says who declined (rule 17, 24).
+        // The Coach: no check-ins, no RTP, no rater counts, and nothing in the raw JSON says who declined.
         string raw = await api.Client(Coach).GetStringAsync("/api/reports/weekly");
         Assert.DoesNotContain("NotConsented", raw);
         var coach = (await api.Client(Coach).GetFromJsonAsync<WeeklyReportDto>("/api/reports/weekly"))!;

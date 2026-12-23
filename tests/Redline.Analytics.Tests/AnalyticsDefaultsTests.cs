@@ -1,8 +1,8 @@
 namespace Redline.Analytics.Tests;
 
 /// <summary>
-/// Phase 1 only holds configuration defaults. These tests pin the unit conversions and the λ values
-/// so a later change cannot silently break them. Metric tests arrive with the Phase 2 engine.
+/// These tests pin the unit conversions and the λ values
+/// so a later change cannot silently break them.
 /// </summary>
 public class AnalyticsDefaultsTests
 {

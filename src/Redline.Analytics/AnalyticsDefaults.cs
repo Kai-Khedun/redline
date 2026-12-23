@@ -118,7 +118,7 @@ public static class AnalyticsDefaults
 
     /// <summary>
     /// A missing RPE is imputed (same-session squad median, else the athlete's own median RPE over the previous 28 days)
-    /// and multiplied by the athlete's duration; never treated as 0 (Benson et al. 2021; Phase 2 review).
+    /// and multiplied by the athlete's duration; never treated as 0 (Benson et al. 2021).
     /// </summary>
     public const int ImputationWindowDays = 28;
 
@@ -157,7 +157,7 @@ public static class AnalyticsDefaults
 
     /// <summary>
     /// Readiness CMJ baseline = mean of the athlete's previous 6 tests (today excluded). Never "best 2–3 of the season":
-    /// with ~20 weekly tests that reference sits ~1.5 SD high and flags most of the squad (Phase 1 review).
+    /// with ~20 weekly tests that reference sits ~1.5 SD high and flags most of the squad.
     /// </summary>
     public const int CmjBaselineWindowTests = 6;
 

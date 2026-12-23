@@ -38,7 +38,7 @@ public static class SquadOverview
 
     /// <summary>
     /// The readiness status in the JSON: "NotAssessed" for an unavailable player, so no client can read an injured player as
-    /// "Ready" (Phase 3 review). Readiness is about training today, and an unavailable player isn't training with the squad.
+    /// "Ready". Readiness is about training today, and an unavailable player isn't training with the squad.
     /// </summary>
     public static string RawStatus(Athlete athlete, ReadinessResult readiness) =>
         athlete.Status == AvailabilityStatus.Unavailable ? "NotAssessed" : readiness.Status.ToString();
@@ -69,7 +69,7 @@ public static class SquadOverview
             chronic is null ? null : Math.Round(chronic.Value, 1),
             acute is not null && chronic is > 0 ? Math.Round(acute.Value / chronic.Value, 2) : null,
             // A coach gets no check-in figure: "22 of 24 expected", or even 91.7% (only 22/24 gives that in a squad of 25),
-            // would tell them that one player has HRV & wellness consent off (Phase 3 and 5 reviews, rule 24).
+            // would tell them that one player has HRV & wellness consent off.
             fullCounts ? checkIns : null, fullCounts ? expected.Count : null,
             fullCounts ? (expected.Count == 0 ? 0 : Math.Round(checkIns * 100.0 / expected.Count, 1)) : null,
             nextMatch is null ? null : nextMatch.Date.DayNumber - today.DayNumber,

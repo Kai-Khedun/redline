@@ -2,7 +2,7 @@ namespace Redline.Analytics;
 
 /// <summary>
 /// Why a metric is (or is not) shown. Insufficient history is a state, never a zero (brief §14.3), and
-/// "not consented" is a different state from "not enough data" (review rule 17).
+/// "not consented" is a different state from "not enough data".
 /// </summary>
 public enum MetricAvailability
 {
@@ -33,7 +33,7 @@ public sealed record HistoryProgress(int Have, int Need, string Unit)
 
 /// <summary>
 /// Descriptive statistics used by every metric. One convention everywhere: the SAMPLE standard deviation (n − 1),
-/// as in a spreadsheet's STDEV.S (decided in Phase 2, an open question at review). Never returns NaN or Infinity.
+/// as in a spreadsheet's STDEV.S. Never returns NaN or Infinity.
 /// </summary>
 public static class Stats
 {

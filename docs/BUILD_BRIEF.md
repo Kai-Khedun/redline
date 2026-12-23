@@ -379,7 +379,7 @@ OpenAPI + Scalar UI enabled in Development. Use ProblemDetails for errors and Fl
 
 ## 10. Tech stack & architecture
 
-**Backend (Kai's home turf, show it off):**
+**Backend:**
 - **.NET 10 (LTS)**, ASP.NET Core minimal APIs, **SignalR** for The Pulse
 - **EF Core** + **PostgreSQL** (Npgsql); migrations checked in
 - Projects: `Redline.Domain` (entities), `Redline.Analytics` (pure maths), `Redline.Infrastructure` (EF, repositories, tracking file reader), `Redline.Api` (endpoints, hubs, auth/role policies), `Redline.Seeder`
@@ -395,7 +395,6 @@ OpenAPI + Scalar UI enabled in Development. Use ProblemDetails for errors and Fl
 **Ops:**
 - `docker-compose.yml`: postgres, api, web
 - **GitHub Actions CI:** build, test (`dotnet test` + `vitest`), lint, type-check; Testcontainers for API integration tests
-- Repo on Kai's **personal** GitHub (`Kai-Khedun`), not the school account
 
 ```
 redline/
@@ -412,7 +411,7 @@ redline/
 
 ## 11. Code conventions
 
-- Analytics code reads **top to bottom**: one method per metric, the formula in the doc comment, a citation, units in names (`SprintDistanceM`, `MaxSpeedMs`). Kai needs to be able to explain every line in a demo.
+- Analytics code reads **top to bottom**: one method per metric, the formula in the doc comment, a citation, units in names (`SprintDistanceM`, `MaxSpeedMs`). Every line should be easy to explain in a demo.
 - No magic numbers: all thresholds come from `ThresholdConfig` with defaults defined in one `AnalyticsDefaults.cs` with citations.
 - Dates are `DateOnly` for daily metrics; computations take an explicit "as of" date (never `DateTime.Now` inside analytics).
 - Frontend: feature folders (`features/squad`, `features/player`, `features/pulse`, `features/planner`, `features/onboarding`, `features/athlete`, `features/rtp`), shared `ui/` primitives, generated API types from OpenAPI.

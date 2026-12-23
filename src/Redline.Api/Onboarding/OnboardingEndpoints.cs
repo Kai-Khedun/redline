@@ -75,7 +75,7 @@ public static class OnboardingEndpoints
         var reviews = medical ? await db.HealthScreens.AsNoTracking().Where(h => h.MedicalReviewNeeded).ToListAsync(ct) : [];
         var rows = data.Athletes.OrderBy(a => a.ShirtNumber).Select(a =>
         {
-            // A step skipped because consent is off shows as done: staff never learn who said no (rule 17). Only the
+            // A step skipped because consent is off shows as done: staff never learn who said no. Only the
             // guardian step says "not applicable", and that is about age, not a choice.
             var steps = OnboardingRules.Order.ToDictionary(s => s, s =>
             {

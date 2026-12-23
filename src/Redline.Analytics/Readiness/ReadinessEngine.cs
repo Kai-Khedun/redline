@@ -44,7 +44,7 @@ public enum DomainLevel
     Unavailable,
     /// <summary>
     /// "Check context": shown with a reason, but not a bad direction, so it doesn't count towards Caution or Flag
-    /// (HRV above its band: not automatically good, not a warning either). Decided in the Phase 2 review.
+    /// (HRV above its band: not automatically good, not a warning either).
     /// </summary>
     Context,
 }
@@ -200,7 +200,7 @@ public static class ReadinessEngine
             .ToList();
         if (status == ReadinessStatus.InsufficientData)
         {
-            // If consent is part of the reason, say nothing that hints at it (review rule 17: consent stays voluntary).
+            // If consent is part of the reason, say nothing that hints at it (consent stays voluntary).
             bool consentInvolved = domains.Any(d => d.Availability == MetricAvailability.NotConsented);
             reasons.Insert(0, consentInvolved ? "Readiness status not available" : "Not enough data today for a readiness status");
         }

@@ -103,7 +103,7 @@ internal sealed class SeedDataset
     /// <summary>
     /// Daily sRPE load per date for one athlete (rest days are 0; days before joining are absent).
     /// REPORT/TEST HELPER ONLY: a participation with a missing RPE adds nothing here, so it reads as 0.
-    /// The Phase 2 engine must treat those days as missing, never as zero load.
+    /// The analytics must treat those days as missing, never as zero load.
     /// </summary>
     public SortedDictionary<DateOnly, int> DailyLoads(Athlete athlete)
     {

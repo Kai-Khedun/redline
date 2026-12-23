@@ -76,7 +76,7 @@ export function MedicalTab({ athleteId }: { athleteId: number }) {
                 <h3 className="mt-4 text-xs uppercase tracking-wider text-muted">Staff-set criteria</h3>
                 <ul className="mt-1 space-y-1 text-sm">
                   {injury.rtp.criteria.map((c) => (
-                    <li key={c.metric}>{METRIC_LABEL[c.metric] ?? c.metric} {c.operator === "GreaterOrEqual" ? "≥" : "≤"} <span className="num">{c.target}%</span> <span className="text-xs text-muted">· see where they are now on Return to play</span></li>
+                    <li key={c.metric}>{METRIC_LABEL[c.metric] ?? c.metric} {c.operator === "GreaterOrEqual" ? "≥" : "≤"} <span className="num">{c.target}%</span> <span className="text-xs text-muted">· today's value is on Return to play</span></li>
                   ))}
                 </ul>
               </>

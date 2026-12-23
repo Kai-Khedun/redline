@@ -241,7 +241,7 @@ Source: Bridgeman & Gill 2021, *Sports Med Open* 7:15 (no pooled meta-analysis; 
   - Max sprint speed (MSS) from testing or the match max → sprint zone at ≥ 90% MSS (or 80–85%). https://pmc.ncbi.nlm.nih.gov/articles/PMC9968809
   - V_IFT → running drill targets (V_IFT is **not** MAS: athletes keep accelerating beyond VO2max). https://www.scienceforsport.com/30-15-intermittent-fitness-test
   - CMJ readiness baseline = **mean of the athlete's previous k tests** (default k = 6, min 2, today excluded), each test = mean of the best 2 of 3 trials → weekly readiness check against the athlete's own SWC/TE. Averaged height is more sensitive than the highest jump (Claudino et al. 2017, *J Sci Med Sport* 20:397–402, https://pubmed.ncbi.nlm.nih.gov/27663764/). RTP reference = mean of the last 3–4 pre-injury tests (label it "pre-injury best" if a best is used instead).
-  - **Correction (2026-12-11, Phase 1 review):** an earlier version said "mean of the best 2–3 sessions". With ~20 weekly tests the season's best 2–3 sit ~1.5 SD above typical, so most of the squad would read as a CMJ drop. Don't use it for ongoing monitoring.
+  - **Correction (2026-12-11):** an earlier version said "mean of the best 2–3 sessions". With ~20 weekly tests the season's best 2–3 sit ~1.5 SD above typical, so most of the squad would read as a CMJ drop. Don't use it for ongoing monitoring.
   - Return-to-play running targets are set as % of the player's own pre-injury/match demands (see §11). https://pmc.ncbi.nlm.nih.gov/articles/PMC6818668
 
 ---

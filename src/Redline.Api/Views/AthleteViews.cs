@@ -113,7 +113,7 @@ public static class AthleteViews
             [.. today.Load.Flags.Select(RoleText.Flag)], gps, input.PerformanceConsented ? mss : null);
     }
 
-    /// <summary>The band edges and windows come from the squad's config, so the UI never hard-codes thresholds (rule 2).</summary>
+    /// <summary>The band edges and windows come from the squad's config, so the UI never hard-codes thresholds.</summary>
     private static AcwrDto Acwr(AcwrResult r, AnalyticsConfig config, bool fullDetail)
     {
         bool ewma = r.Method == AcwrMethod.Ewma;

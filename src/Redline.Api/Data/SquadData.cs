@@ -39,7 +39,7 @@ public sealed class SquadData
     public DateOnly Today => SeedRun.AsOfDate;
 
     /// <summary>
-    /// The day consent is checked on: request time (rule 20). That is the later of the demo's today and the real date
+    /// The day consent is checked on: request time. That is the later of the demo's today and the real date
     /// the data was loaded, so a consent change made now takes effect at once (the cache is dropped on every change).
     /// </summary>
     public required DateOnly ConsentDay { get; init; }

@@ -53,6 +53,10 @@ public static class OnlineRecorder
         await Save(folder, "open", open);
 
         var data = await app.Services.GetRequiredService<SquadDataCache>().GetAsync(CancellationToken.None);
+        if (!data.SeedRun.IsSynthetic || data.Athletes.Any(a => !a.IsSynthetic))
+        {
+            throw new InvalidOperationException("The online copy is public, so it can only be made from a generated season, never from real or imported players.");
+        }
         var replays = await app.Services.GetRequiredService<ReplayLibrary>().ListAsync(CancellationToken.None);
         var players = data.Athletes.Select(a => a.Id).ToList();
         foreach (string role in Staff)

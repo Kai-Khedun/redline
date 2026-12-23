@@ -16,7 +16,7 @@ internal sealed record PositionCheck(Position Position, int Appearances, IReadOn
 /// <summary>
 /// Observed per-90 average vs the literature prior. Fails beyond ±2 SD (a unit bug or broken generator);
 /// warns beyond ±1 SD. A ±1 SD hard gate would flip on unrelated RNG changes, because a position with one
-/// regular starter (the striker) averages a single player (Phase 1 review).
+/// regular starter (the striker) averages a single player.
 /// </summary>
 internal sealed record MetricCheck(string Name, double Observed, Prior Prior)
 {
@@ -25,8 +25,8 @@ internal sealed record MetricCheck(string Name, double Observed, Prior Prior)
 }
 
 /// <summary>
-/// The Phase 1 sanity report: per-position match averages vs the research priors, hard range checks,
-/// and raw storyline facts (plain sums and means: the real metrics arrive with Redline.Analytics in Phase 2).
+/// The sanity report: per-position match averages vs the research priors, hard range checks,
+/// and raw storyline facts (plain sums and means: the real metrics are in Redline.Analytics).
 /// </summary>
 internal sealed class SanityReport
 {

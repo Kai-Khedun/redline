@@ -59,7 +59,7 @@ public static class WeeklyReportEndpoints
         var players = squad.Select(a => Player(data, a, start, end, health)).ToList();
         List<ReportRtpDto>? rtp = health ? Rtp(data, user, start, end) : null;
 
-        // Return-to-play detail is medical data: every case shown is audited with the athlete's id (POPIA, rule 11).
+        // Return-to-play detail is medical data: every case shown is audited with the athlete's id (POPIA).
         foreach (var row in rtp ?? [])
         {
             db.AuditLogs.Add(new AuditLog
@@ -90,7 +90,7 @@ public static class WeeklyReportEndpoints
     /// <summary>
     /// Out of team training on a past day: an injury was open, unless the case was already in a modified-training stage
     /// (return to participation or sport) on that day. Earlier stages aren't stored, so before the current stage began
-    /// the day counts as out: the report never shows an injured player as ready (rule 22).
+    /// the day counts as out: the report never shows an injured player as ready.
     /// </summary>
     private static bool OutInjured(SquadData data, int athleteId, DateOnly day)
     {
@@ -114,7 +114,7 @@ public static class WeeklyReportEndpoints
 
     /// <summary>
     /// Each day's team sessions: planned (template RPE × planned duration) vs reported (median of the players who rated
-    /// it, consenting players only, rule 20). The Coach doesn't get the count of raters (it could reveal who declined).
+    /// it, consenting players only). The Coach doesn't get the count of raters (it could reveal who declined).
     /// </summary>
     private static List<ReportDayDto> Days(SquadData data, DateOnly start, DateOnly end, bool health)
     {
@@ -143,7 +143,7 @@ public static class WeeklyReportEndpoints
 
     private static ReportPlayerDto Player(SquadData data, Athlete a, DateOnly start, DateOnly end, bool health)
     {
-        // Readiness per day. Unavailable players are never shown as ready (rule 22): today uses today's availability,
+        // Readiness per day. Unavailable players are never shown as ready: today uses today's availability,
         // past days out with an injury are "not assessed".
         var statuses = new List<string>();
         for (var date = start; date < start.AddDays(DaysPerWeek); date = date.AddDays(1))
@@ -165,8 +165,8 @@ public static class WeeklyReportEndpoints
         var participations = data.Participations.Where(p => p.AthleteId == a.Id && p.Session.Date >= start && p.Session.Date <= end).ToList();
         int matchMinutes = participations.Where(p => p.Session.Type == SessionType.Match).Sum(p => p.DurationMin);
 
-        // Load comes from the same daily series as Player 360 (missing ratings imputed, rule 21), and needs GPS &
-        // performance consent (rule 20). The Coach never learns that consent is off: just "not available".
+        // Load comes from the same daily series as Player 360 (missing ratings imputed), and needs GPS &
+        // performance consent. The Coach never learns that consent is off: just "not available".
         var snapshot = data.Analyse(a, end);
         bool performance = data.HasConsent(a, ConsentType.GpsPerformance);
         double? Sum(DateOnly from, DateOnly to) => performance
@@ -205,7 +205,7 @@ public static class WeeklyReportEndpoints
             }
         }
 
-        // Today's availability next to the name for the current week, as on the Command Centre (rule 22).
+        // Today's availability next to the name for the current week, as on the Command Centre.
         string? availabilityNow = end == data.Today ? a.Status.ToString() : null;
         return new ReportPlayerDto(a.Id, a.FullName, a.ShirtNumber, a.PositionLabel, availabilityNow, statuses, participations.Count, matchMinutes,
             loadAvailability, Sum(start, end), previousWeek, hsr, hsrSessions, hsrExpected,

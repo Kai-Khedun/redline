@@ -2,6 +2,8 @@
 
 The brief's demo (§15), click by click, with what to say. Seven steps, 180 seconds. An automated walk-through of the same clicks lives in `web/e2e/demo.e2e.ts` (`npm run e2e -- demo` in `web/`): it proves every step works on the running stack and prints how long the clicks take without the talking.
 
+This script uses the full version, because step 6 saves things. To let someone explore on their own, send them the [online copy](https://kai-khedun.github.io/redline/) and [the guide](GUIDE.md).
+
 ## Before you start (5 minutes, once)
 
 1. Fresh demo data (rehearsals change state: Kayden's card gets minted, Liam may get signed off):

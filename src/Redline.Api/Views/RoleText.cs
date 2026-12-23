@@ -72,7 +72,7 @@ public static class RoleText
     /// <summary>
     /// The Readiness Index and its waterfall go to roles with health detail only. A Coach gets the status, not the index:
     /// the bars' penalties (penalty ÷ weight = z) and the index minus the visible bars would reveal the hidden wellness and
-    /// HRV numbers (Phase 3 review, rule 24). No index either while the athlete is unavailable (availability first).
+    /// HRV numbers. No index either while the athlete is unavailable (availability first).
     /// </summary>
     public static ReadinessIndexDto? Index(ReadinessResult readiness, bool fullDetail, bool unavailable)
     {

@@ -186,7 +186,7 @@ public class PlannerTests
     public void A_suggestion_uses_the_edited_templates_and_never_swaps_a_template_for_itself()
     {
         // Staff edited MD-2 to 90 min × RPE 7 = 630 AU, now heavier than MD-4. The suggestion must use those values:
-        // applying it has to reproduce exactly the score and peak it reports (review rule 27).
+        // applying it has to reproduce exactly the score and peak it reports.
         var edited = PlannerTemplates.All.Select(t => t.Key == "md-2-tactical" ? t with { DurationMin = 90, Rpe = 7 } : t).ToList();
         var md2 = edited.Single(t => t.Key == "md-2-tactical");
         PlannedSessionInput Use(int day, PlannerTemplate template) => new(Day(day), template.Key, template.DurationMin, template.Rpe);

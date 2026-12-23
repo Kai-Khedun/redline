@@ -66,6 +66,7 @@ const shots = [
     } },
   { name: "sign-in", role: null, url: "/login", wait: 3500 },
   { name: "today", role: "HeadOfPerformance", url: "/", wait: 3000 },
+  { name: "phone-today", role: "Coach", url: "/", wait: 2500, view: phone },
   { name: "today-science", role: "HeadOfPerformance", url: "/", wait: 2000,
     before: async (page) => { await page.getByRole("button", { name: "Science" }).click(); await page.waitForTimeout(1500); } },
   { name: "your-run", role: null, url: "/run", wait: 1500,
@@ -81,6 +82,8 @@ const shots = [
       await page.waitForTimeout(6000);
     } },
   { name: "player-360", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 3000 },
+  { name: "player-science", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 2000,
+    before: async (page) => { await page.getByRole("button", { name: "Science" }).click(); await page.waitForTimeout(1500); } },
   { name: "planner", role: "HeadOfPerformance", url: "/planner", wait: 2500,
     before: (page) => page.getByRole("button", { name: "Play the week" }).waitFor() }, // the week has played through
   { name: "return-to-play", role: "Physio", url: "/rtp", wait: 2500 },

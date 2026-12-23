@@ -307,7 +307,7 @@ internal sealed class SeasonBuilder
         {
             double loadAu = Train(sim, day, sheet, teamSessions);
             // Before joining, the athlete trained elsewhere (academy): keep the model at its steady state
-            // instead of letting it "detrain" on days with no data (Phase 1 review).
+            // instead of letting it "detrain" on days with no data.
             if (day.Index >= sim.JoinDay)
             {
                 sim.Model.Advance(loadAu);

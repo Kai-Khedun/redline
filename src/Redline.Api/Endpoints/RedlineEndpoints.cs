@@ -9,7 +9,7 @@ using Redline.Infrastructure;
 
 namespace Redline.Api.Endpoints;
 
-/// <summary>The Phase 3 API surface (brief §8). Every athlete endpoint checks the caller's role on the server.</summary>
+/// <summary>The main API surface (brief §8). Every athlete endpoint checks the caller's role on the server.</summary>
 public static class RedlineEndpoints
 {
     private const int DefaultRangeDays = 56;

@@ -312,7 +312,7 @@ public sealed class OnboardingApiTests(ApiFixture api) : IClassFixture<ApiFixtur
     [Fact]
     public async Task Steps_skipped_because_consent_is_off_look_done_to_staff_and_the_check_in_needs_wellness_consent()
     {
-        // Review rule 17: the tracker must not tell staff who said no.
+        // The tracker must not tell staff who said no.
         string token = await InviteToken("Siya Gumede");
         var state = await State(token);
         var none = state.Consent.Choices.ToDictionary(c => c.Type, _ => false);

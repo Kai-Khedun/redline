@@ -8,7 +8,7 @@ using Redline.Seeder.Model;
 namespace Redline.Seeder.Tests;
 
 /// <summary>
-/// Regression from the Phase 2 review: consent is checked at request time, not at the analysed day, and every consent
+/// Regression: consent is checked at request time, not at the analysed day, and every consent
 /// category gates its own data (POPIA s11: a withdrawal takes effect immediately, also for past days).
 /// </summary>
 public class ConsentGatingTests

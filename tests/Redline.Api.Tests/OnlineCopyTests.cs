@@ -54,7 +54,9 @@ public sealed class OnlineCopyTests(ApiFixture api) : IClassFixture<ApiFixture>
         var withoutConsent = Assert.Single(input.Athletes, a => !a.Consented);
         Assert.Equal(ruan, withoutConsent.AthleteId);
         Assert.Empty(withoutConsent.Sessions);
-        Assert.All(input.Athletes.Where(a => a.Consented), a => Assert.NotEmpty(a.Sessions));
+        // The medical team plans an injured player's week, so his training stays out of the file as well.
+        Assert.Empty(Assert.Single(input.Athletes, a => a.IsUnavailable).Sessions);
+        Assert.All(input.Athletes.Where(a => a.Consented && !a.IsUnavailable), a => Assert.NotEmpty(a.Sessions));
     }
 
     private static List<object> PlaySome(ReplayDataset dataset)

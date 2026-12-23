@@ -122,7 +122,7 @@ public class GeneratorTests
     [Fact]
     public void Every_athlete_starts_at_fitness_fatigue_steady_state_on_their_first_day()
     {
-        // Regression (Phase 1 review): Kayden's model used to "detrain" for 127 days before he joined.
+        // Regression: Kayden's model used to "detrain" for 127 days before he joined.
         Assert.Equal(Data.Athletes.Count, Data.FatigueBalanceOnJoinMorning.Count);
         Assert.All(Data.FatigueBalanceOnJoinMorning, kv => Assert.True(Math.Abs(kv.Value) < 0.01, $"{kv.Key}: {kv.Value:0.000}"));
     }

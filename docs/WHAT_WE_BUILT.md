@@ -2,7 +2,7 @@
 
 Redline is a sport-science platform for a professional football squad. It collects what players do and how they feel, works out how that compares with each player's own normal, and tells staff each morning who they should talk to and why.
 
-This document explains the whole thing: what each screen does, the science behind the numbers, how the code is put together, and what it doesn't do. To show it to someone, use the [3-minute demo script](DEMO_SCRIPT.md).
+This document explains the whole thing: what each screen does, the science behind the numbers, how the code is put together, and what it doesn't do. To find your way around the app, use [the guide](GUIDE.md). To show it to someone, use the [3-minute demo script](DEMO_SCRIPT.md).
 
 **Contents:** [Run it](#run-it) · [The idea](#the-idea) · [The screens](#the-screens) · [The science](#the-science) · [Privacy](#privacy) · [How it's built](#how-its-built) · [How we know it works](#how-we-know-it-works) · [Limits](#limits)
 
@@ -10,7 +10,9 @@ This document explains the whole thing: what each screen does, the science behin
 
 ## Run it
 
-You need Docker Desktop. From the project folder:
+The quickest way is the online copy: **[kai-khedun.github.io/redline](https://kai-khedun.github.io/redline/)**. It has every staff and athlete screen except Live and the onboarding link, and saves nothing.
+
+For the full version you need Docker Desktop. From the project folder:
 
 ```powershell
 docker compose up -d
@@ -85,7 +87,7 @@ One player in full. In plain words, each signal is a sentence, and clicking it o
 
 Drop in a run from Garmin, Strava or a phone app and watch yourself do it again in the stadium, with your distance, your speed and your fastest five seconds. It takes GPX, TCX and CSV files.
 
-- **Without an account** nothing is saved. The server reads the file, sends back the run and forgets it.
+- **Without an account** nothing is saved. The server reads the file, sends back the run and forgets it. In the online copy, the file never leaves your device.
 - **A signed-in player** can keep runs in his own app. Staff can't see them.
 - **It's honest about phone GPS.** Phones and most watches record once a second, which is fine for distance and poor for short sprints. So Redline shows the best five seconds, not a "top speed".
 
@@ -178,7 +180,7 @@ The full notes, including which numbers are assumptions, are in [research/sport-
 
 ## Privacy
 
-Health data is protected by law in South Africa (POPIA), so access is decided by the server, not by hiding things on the screen.
+Health data is protected by law in South Africa (POPIA), so access is decided by the server, not by hiding things on the screen. This describes the full version. The online copy has no server, and its files are public: see [ONLINE.md](ONLINE.md).
 
 | | Head of Performance | Coach | Physio | Athlete |
 |---|---|---|---|---|
@@ -209,13 +211,16 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 | `Redline.Infrastructure` | The database and its migrations; turns stored data into the analytics' input |
 | `Redline.Api` | 59 operations, sign-in, roles, the match replay and live phones |
 | `Redline.Seeder` | Generates the fictional season, the same every time |
+| `Redline.Browser` | The planner, the replay and the run reader compiled for the browser, for the online copy |
 | `web` | The React app: Tailwind for styling, three.js for the stadium |
 
 **One request, start to finish.** Someone opens Sipho's page. The browser sends its signed token. The API checks who that is and what they may see, loads his data, and drops any category he hasn't consented to. `Redline.Analytics` works out the numbers for that day. The API removes anything this role shouldn't get, writes the audit row, and sends the rest.
 
 **Nothing derived is stored.** Statuses and ratios are worked out when they're asked for. Change a threshold in Setup and the whole season updates.
 
-**One command puts it online.** `scripts/deploy.ps1` builds the app for the server's kind of processor, copies it over, and starts it behind a web server that fetches its own https certificate. Only that web server can be reached from outside.
+**The online copy has no server.** The API's answers are recorded, and the C# engine runs in the visitor's browser for anything that has to be worked out. [ONLINE.md](ONLINE.md) explains it.
+
+**One command puts the full version on a server.** `scripts/deploy.ps1` builds the app for the server's kind of processor, copies it over, and starts it behind a web server that fetches its own https certificate. Only that web server can be reached from outside.
 
 **The season is a simulation.** Each player has a hidden fitness and fatigue that respond to training, and the check-ins, HRV and jumps follow from them. That's why the data tells believable stories: 205 sessions and about 2,700 GPS records. Four storylines are built in: a player whose load jumped, one coming back from a hamstring injury, one training normally but sleeping badly, and a 17-year-old joining mid-season.
 
@@ -225,9 +230,10 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 |---|---|
 | Formula tests, with hand-worked answers | 163 pass |
 | Season generator tests | 56 pass |
-| API tests against a real database, including who may see what | 89 pass |
-| Web tests | 87 pass |
+| API tests against a real database, including who may see what | 91 pass |
+| Web tests | 88 pass |
 | Browser tests: every main page, plus the whole demo clicked through | 23 pass |
+| The online copy, opened as a visitor before it is published | 6 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
 | Page speed (Lighthouse, 0–100) | 97–100 on all twelve pages measured |
 | Putting it on a server | Practised on a stand-in server: first time, update, and a fresh season. Not yet on a real one |
@@ -254,7 +260,7 @@ The browser tests need the demo running.
 
 ## Limits
 
-- **It's a demo.** On the internet it runs in a public mode: anyone can sign in as any role with one click, and the server refuses to save anything. [HOSTING.md](HOSTING.md) explains how to put it online.
+- **It's a demo.** The online copy lets anyone be any role with one click, and saves nothing. On a server of its own it has a public mode with the same rules ([HOSTING.md](HOSTING.md)).
 - **Phones work, vests don't yet.** You can replay a file from any watch or vest and track phones live. Pairing a vest or heart-rate strap during onboarding is simulated. Invite links are shown on screen, not emailed.
 - **Phone GPS is only good to a few metres.** On a small pitch, expect the dot to wander.
 - **One squad.** There's no support for several clubs yet.

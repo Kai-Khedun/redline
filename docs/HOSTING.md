@@ -1,6 +1,8 @@
-# Putting Redline online
+# Putting the full version online
 
-How to get the demo onto the internet with a link you can send to anyone. It takes about 30 minutes the first time, most of it signing up. After that, one command updates it.
+There is already an online copy at [kai-khedun.github.io/redline](https://kai-khedun.github.io/redline/), and it needs no server ([how](ONLINE.md)). This page is for running the full version, with live phones, on a server of your own.
+
+How to get it onto the internet with a link you can send to anyone. It takes about 30 minutes the first time, most of it signing up. After that, one command updates it.
 
 **What it costs:** nothing on Oracle's free tier, or $12 a month on DigitalOcean if Oracle has no room.
 

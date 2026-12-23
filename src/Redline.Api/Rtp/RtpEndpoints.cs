@@ -190,7 +190,7 @@ public static class RtpEndpoints
             return Problem(StatusCodes.Status400BadRequest, "Ask the player first",
                 $"Record how {firstName} feels about returning (Ready, NotSure or NotReady): the player is part of this decision.");
         }
-        // A player who doesn't feel ready isn't overruled by two signatures: that answer starts a conversation (rule 9).
+        // A player who doesn't feel ready isn't overruled by two signatures: that answer starts a conversation.
         if (playerView == "NotReady")
         {
             return Problem(StatusCodes.Status409Conflict, $"Talk with {firstName} again first",

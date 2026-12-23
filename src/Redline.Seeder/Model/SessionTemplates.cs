@@ -32,7 +32,7 @@ internal sealed record SessionTemplate(
 /// <summary>
 /// ASSUMPTION — MOSTLY UNSOURCED (brief §7.3, review note "unsourced and needs tuning").
 /// The distance shares by match-day code come from the brief, except MD-2 (0.50 → 0.38) and MD+1 recovery
-/// (0.30 → 0.22), lowered after the Phase 1 review so intensity matches Coutinho et al. 2024
+/// (0.30 → 0.22), lowered so intensity matches Coutinho et al. 2024
 /// (Biol Sport 41(4):155–164: MD-2 ≈ 49–65 m/min; MD-3 ≈ 104 m/min in a 1st-division team).
 /// Durations, RPEs, accel shares and peak-speed shares are our own estimates. The sanity report prints the m/min.
 /// </summary>

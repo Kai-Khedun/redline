@@ -1,7 +1,7 @@
 // Athlete-facing privacy copy (POPIA s18). Shared by onboarding, the guardian page and the athlete's Consent Centre, so
 // they never drift. Plain language: what is collected and from where, who sees it, why, what's optional, what happens
 // if you say no, where it's stored and for how long, and your rights. Every "who sees what" line must match what the
-// API actually returns for that role (review rule 28): change the API and this file together.
+// API actually returns for that role: change the API and this file together.
 
 export type ConsentType = "GpsPerformance" | "HealthMedical" | "HrvWellness" | "ExternalSharing" | "Research";
 

@@ -70,7 +70,7 @@ public static class PlannerEndpoints
             : TypedResults.Ok(response);
     }
 
-    /// <summary>What the planner needs from the squad's data: load history only, and none for a player who hasn't agreed to it.</summary>
+    /// <summary>What the planner needs from the squad's data: load history only, and none for a player who hasn't agreed to it or whose week the medical team plans.</summary>
     public static PlannerInput InputFrom(SquadData data)
     {
         var hsrPer90 = HsrPer90ByAthlete(data);
@@ -78,7 +78,7 @@ public static class PlannerEndpoints
         {
             var input = data.InputFor(a, data.Today);
             return new PlannerAthleteInput(a.Id, a.FullName, a.ShirtNumber, a.Status.ToString(), a.Status == AvailabilityStatus.Unavailable,
-                input.PerformanceConsented, input.HistoryStart, input.PerformanceConsented ? input.Sessions : [],
+                input.PerformanceConsented, input.HistoryStart, input.PerformanceConsented && a.Status != AvailabilityStatus.Unavailable ? input.Sessions : [],
                 hsrPer90.TryGetValue(a.Id, out double own) ? own : null);
         })]);
     }
@@ -182,7 +182,7 @@ public static class PlannerEndpoints
             .ToDictionary(a => a.Id, a => per90.TryGetValue(a.Id, out var own) ? own : byPosition[a.Position]);
     }
 
-    /// <summary>Athletes whose GPS &amp; performance data may be used today (rule 20): only they feed squad averages.</summary>
+    /// <summary>Athletes whose GPS &amp; performance data may be used today: only they feed squad averages.</summary>
     private static HashSet<int> Consented(SquadData data) =>
         [.. data.Athletes.Where(a => data.HasConsent(a, ConsentType.GpsPerformance)).Select(a => a.Id)];
 

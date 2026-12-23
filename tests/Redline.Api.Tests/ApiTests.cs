@@ -6,7 +6,7 @@ using Redline.Api.Contracts;
 namespace Redline.Api.Tests;
 
 /// <summary>
-/// Phase 3 DoD (brief §12): the Coach role is blocked from medical and raw wellness IN THE API, and storylines 1, 3 and 4
+/// The Coach role is blocked from medical and raw wellness IN THE API, and storylines 1, 3 and 4
 /// come out of the real endpoints correctly.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -120,7 +120,7 @@ public sealed class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     [Fact]
     public async Task An_unavailable_player_is_never_read_as_ready()
     {
-        // Phase 3 review: Mandla is injured. His raw readiness status says "not assessed", and he isn't counted as flagged.
+        // Mandla is injured. His raw readiness status says "not assessed", and he isn't counted as flagged.
         var overview = await Get<SquadOverviewDto>(Hop, "/api/squad/overview");
         var mandla = overview.Players.Single(p => p.FirstName == "Mandla");
         Assert.Equal(("Unavailable", "NotAssessed"), (mandla.DisplayStatus, mandla.ReadinessStatus));

@@ -9,7 +9,7 @@ using Redline.Api.Contracts;
 namespace Redline.Api.Tests;
 
 /// <summary>
-/// Phase 6 sign-in (ASP.NET Core Identity + JWT): only a valid, signed, unexpired token from this server gets in, the
+/// Sign-in (ASP.NET Core Identity + JWT): only a valid, signed, unexpired token from this server gets in, the
 /// role inside it decides what the caller sees, the old demo header grants nothing, and demo sign-in can be switched off.
 /// </summary>
 [Trait("Category", "Integration")]

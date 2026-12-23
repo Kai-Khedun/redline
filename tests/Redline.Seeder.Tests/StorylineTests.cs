@@ -55,7 +55,7 @@ public class StorylineTests(ITestOutputHelper output)
     [Fact]
     public void Sipho_shows_an_acute_response_after_his_first_start_in_six_weeks()
     {
-        // Regression (Phase 1 review): soreness used to read 5/5 the morning after 94 unaccustomed minutes.
+        // Regression: soreness used to read 5/5 the morning after 94 unaccustomed minutes.
         var sipho = Get(Roster.Sipho);
         DateOnly firstStart = AsOf.AddDays(-4);
 
@@ -85,7 +85,7 @@ public class StorylineTests(ITestOutputHelper output)
         output.WriteLine($"Sipho: {readiness.Status}, index {readiness.Index?.Index}, {string.Join("; ", readiness.Reasons)}");
 
         // Both ambers keep ≥ 0.5 SD of margin past the amber line, so an unrelated RNG change can't silently turn the
-        // demo's red-flagged player into a caution (review rule 18). Neither crosses into red (2 SD).
+        // demo's red-flagged player into a caution. Neither crosses into red (2 SD).
         Assert.Equal(DomainLevel.Amber, wellness.Level);
         Assert.InRange(wellness.Deviation!.Value, -AnalyticsDefaults.RedDeviationSd, -AnalyticsDefaults.AmberDeviationSd - 0.5);
         Assert.Equal(DomainLevel.Amber, cmj.Level);
@@ -335,7 +335,7 @@ public class StorylineTests(ITestOutputHelper output)
     [Fact]
     public void Mandla_runs_in_a_controlled_way_early_in_rehab()
     {
-        // Phase 5 review: day 7 of a moderate calf strain, in "Rehab (control)", must not look like near-maximal running.
+        // Day 7 of a moderate calf strain, in "Rehab (control)", must not look like near-maximal running.
         // His open rehab stage runs to the planned return (day 21), so today's progress is 4/18 and peak speed
         // = MSS × (0.55 + 0.33 × 0.22) ≈ 62 % MSS.
         var mandla = Get(Roster.Mandla);
