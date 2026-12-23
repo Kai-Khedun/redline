@@ -7,6 +7,8 @@
 .vscode/
 .idea/
 web/dist/
+web/dist-online/
+artifacts/
 # Raw tracking downloads stay out of the images; the normalised datasets in data/tracking go in.
 data/tracking/raw/
 docs/

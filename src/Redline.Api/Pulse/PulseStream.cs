@@ -47,6 +47,31 @@ public static class PulseStream
     /// <summary>Upper bound on frames per batch, so a slow tick can't produce a huge message.</summary>
     public const int MaxFramesPerBatch = 64;
 
+    /// <summary>Starts playing. If the replay had ended it starts again, and the batch to show at once is returned.</summary>
+    public static PulseBatchDto? Play(PulsePlayback p)
+    {
+        var restart = p.LastSent >= p.Dataset.LastTrackedIndex ? JumpTo(p, 0) : null;
+        p.Playing = true;
+        p.ControlsChanged = true;
+        return restart is null ? null : restart with { Playing = true };
+    }
+
+    public static void Pause(PulsePlayback p)
+    {
+        p.Playing = false;
+        p.ControlsChanged = true;
+    }
+
+    /// <summary>Jumps to a point in the replay (seconds of playing time from kick-off).</summary>
+    public static PulseBatchDto Seek(PulsePlayback p, double replayTimeS) => JumpTo(p, (int)Math.Round(replayTimeS * p.Dataset.FrameRateHz));
+
+    /// <summary>Sets one of <see cref="Speeds"/>.</summary>
+    public static void SetSpeed(PulsePlayback p, int speed)
+    {
+        p.Speed = speed;
+        p.ControlsChanged = true;
+    }
+
     /// <summary>Moves to the nearest tracked frame at or after <paramref name="index"/> and returns a reset batch.</summary>
     public static PulseBatchDto JumpTo(PulsePlayback p, int index)
     {
@@ -157,6 +182,7 @@ public static class PulseStream
     /// <summary>Every player who has appeared by <paramref name="index"/>, with their running meters at that frame.</summary>
     public static IReadOnlyList<PulseMeterDto> Meters(ReplayDataset d, int index)
     {
+        d.Unpack?.Invoke(index);
         var meters = new List<PulseMeterDto>();
         foreach (var player in d.Players)
         {
@@ -191,6 +217,7 @@ public static class PulseStream
     /// <summary>One frame, packed (see <see cref="PulseFrameDto"/>).</summary>
     public static PulseFrameDto Frame(ReplayDataset d, int index)
     {
+        d.Unpack?.Invoke(index);
         double[]? ball = float.IsNaN(d.Ball[index * 3])
             ? null
             : [Math.Round(d.Ball[index * 3], 2), Math.Round(d.Ball[index * 3 + 1], 2), Math.Round(d.Ball[index * 3 + 2], 2), d.BallDetected[index] ? 1 : 0];

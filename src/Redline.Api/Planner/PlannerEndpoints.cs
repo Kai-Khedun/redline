@@ -17,15 +17,6 @@ namespace Redline.Api.Planner;
 /// </summary>
 public static class PlannerEndpoints
 {
-    /// <summary>The plan covers the next 7 days.</summary>
-    public const int PlanDays = 7;
-
-    /// <summary>Past days returned with each projection, for the chart.</summary>
-    private const int HistoryDaysShown = 21;
-
-    /// <summary>Longest session a plan may hold (min).</summary>
-    private const int MaxDurationMin = 240;
-
     /// <summary>A match appearance of at least this long counts as "started" (and feeds HSR per 90).</summary>
     private const int StartedMinutes = 45;
 
@@ -51,7 +42,7 @@ public static class PlannerEndpoints
         var data = await cache.GetAsync(ct);
         var c = data.Config;
         var templates = SeasonTemplates(data);
-        var days = Enumerable.Range(1, PlanDays).Select(i => data.Today.AddDays(i)).Select(date =>
+        var days = Enumerable.Range(1, PlannerEngine.PlanDays).Select(i => data.Today.AddDays(i)).Select(date =>
             new PlannerDayDto(date, data.Planned.Where(p => p.Date == date && p.AthleteId is null).Select(p => p.TemplateKey).FirstOrDefault() ?? PlannerTemplates.Off.Key)).ToList();
         return TypedResults.Ok(new PlannerSetupDto(
             data.Today,
@@ -73,73 +64,23 @@ public static class PlannerEndpoints
         }
         var user = CurrentUserFilter.Current(http);
         var data = await cache.GetAsync(ct);
-        if (Validate(request, data) is { } invalid)
-        {
-            return TypedResults.Problem(invalid, statusCode: StatusCodes.Status400BadRequest, title: "Invalid plan");
-        }
-        // The suggestion must use exactly the template values the planner shows (season-derived, then staff edits).
-        var edits = (request.Templates ?? []).ToDictionary(e => e.Key, e => e);
-        var templates = SeasonTemplates(data).Select(t => edits.TryGetValue(t.Template.Key, out var e)
-            ? t.Template with { DurationMin = e.DurationMin, Rpe = e.Rpe } : t.Template).ToList();
-        var byKey = templates.ToDictionary(t => t.Key);
-        var defaultMinutes = SeasonTemplates(data).ToDictionary(t => t.Template.Key, t => t.Template.DurationMin);
-        var hsrPer90 = HsrPer90ByAthlete(data);
-        // A template's HSR share is for its default duration; a longer or shorter session scales it.
-        double HsrShare(PlannedSessionInput p) => byKey.TryGetValue(p.TemplateKey, out var t) && defaultMinutes.GetValueOrDefault(p.TemplateKey) > 0
-            ? t.HsrShareOfMatch * p.DurationMin / defaultMinutes[p.TemplateKey] : 0;
+        var response = PlannerEngine.Project(InputFrom(data), request, data.Config, user.CanReadHealthDetail, out string? invalid);
+        return response is null
+            ? TypedResults.Problem(invalid, statusCode: StatusCodes.Status400BadRequest, title: "Invalid plan")
+            : TypedResults.Ok(response);
+    }
 
-        var results = new List<AthleteProjectionDto>();
-        foreach (var athlete in data.Athletes.OrderBy(a => a.ShirtNumber))
+    /// <summary>What the planner needs from the squad's data: load history only, and none for a player who hasn't agreed to it.</summary>
+    public static PlannerInput InputFrom(SquadData data)
+    {
+        var hsrPer90 = HsrPer90ByAthlete(data);
+        return new PlannerInput(data.Today, [.. SeasonTemplates(data).Select(t => t.Template)], [.. data.Athletes.OrderBy(a => a.ShirtNumber).Select(a =>
         {
-            if (athlete.Status == AvailabilityStatus.Unavailable)
-            {
-                results.Add(Empty(athlete, "Unavailable"));
-                continue;
-            }
-            var input = data.InputFor(athlete, data.Today);
-            var plan = PlanFor(athlete.Id, request);
-            var projection = LoadProjection.Project(input.Sessions, input.HistoryStart, data.Today, plan, data.Config, input.PerformanceConsented, HistoryDaysShown);
-            if (projection.Availability != Redline.Analytics.MetricAvailability.Available)
-            {
-                results.Add(Empty(athlete, RoleText.Availability(projection.Availability, user.CanReadHealthDetail(athlete.Id))));
-                continue;
-            }
-            var suggestion = PlannerSuggestion.Suggest(input.Sessions, input.HistoryStart, data.Today, plan, templates, data.Config);
-            var planned = projection.Days.Where(d => d.IsPlanned).ToList();
-            var today = projection.Days.LastOrDefault(d => !d.IsPlanned);
-            var end = planned.LastOrDefault();
-            double? per90 = hsrPer90.TryGetValue(athlete.Id, out var own) ? own : null;
-            double? plannedHsr = per90 is { } h ? Math.Round(plan.Sum(p => HsrShare(p) * h)) : null;
-            results.Add(new AthleteProjectionDto(
-                athlete.Id,
-                athlete.FullName,
-                athlete.ShirtNumber,
-                athlete.Status.ToString(),
-                Round(today?.AcwrEwma, 2),
-                Round(projection.PeakAcwrEwma, 2),
-                Round(end?.AcwrEwma, 2),
-                Round(end?.AcwrUncoupled, 2),
-                projection.PlannedLoadAu,
-                Round(end?.Monotony, 2),
-                Round(end?.StrainAu, 0),
-                projection.FlaggedPlannedDays,
-                projection.AboveTypicalPlannedDays,
-                projection.RapidIncreasePlannedDays,
-                projection.BelowTypicalPlannedDays,
-                planned.Count(d => d.Flags.Any(f => f.Kind is LoadFlagKind.WeekChange or LoadFlagKind.Monotony)),
-                projection.ChronicHistory.Remaining,
-                per90 is { } p90 ? Math.Round(p90) : null,
-                plannedHsr,
-                [.. planned.SelectMany(d => d.Flags.Select(f => new ProjectedFlagDto(d.Date, f.Kind.ToString(), Math.Round(f.Value, 2), f.Threshold, LoadText.Describe(f))))],
-                [.. projection.Days.Select(d => new ProjectedDayDto(d.Date, d.IsPlanned, d.TemplateKey, d.LoadAu,
-                    Round(d.AcuteEwmaAu, 1), Round(d.ChronicEwmaAu, 1), Round(d.AcwrEwma, 2), d.Band?.ToString(), Round(d.AcwrUncoupled, 2)))],
-                suggestion is null ? null : SuggestionDto(suggestion, byKey),
-                suggestion is null && projection.AboveTypicalPlannedDays > 0 ? NoSuggestionReason(planned, byKey) : null));
-        }
-        // Highlighted athletes first (days over the review marker, then above the typical range), then notes, then the peak.
-        return TypedResults.Ok(new PlannerResponseDto(
-            [.. results.OrderByDescending(r => r.RapidIncreaseDays).ThenByDescending(r => r.AboveTypicalDays).ThenByDescending(r => r.NoteDays)
-                .ThenByDescending(r => r.PeakAcwrEwma ?? 0).ThenBy(r => r.ShirtNumber)]));
+            var input = data.InputFor(a, data.Today);
+            return new PlannerAthleteInput(a.Id, a.FullName, a.ShirtNumber, a.Status.ToString(), a.Status == AvailabilityStatus.Unavailable,
+                input.PerformanceConsented, input.HistoryStart, input.PerformanceConsented ? input.Sessions : [],
+                hsrPer90.TryGetValue(a.Id, out double own) ? own : null);
+        })]);
     }
 
     /// <summary>
@@ -170,61 +111,6 @@ public static class PlannerEndpoints
             : (t, "Club template"))
             .OrderByDescending(t => t.Item1.ExpectedLoadAu)];
     }
-
-    /// <summary>The squad plan with this athlete's overrides applied (one session per day).</summary>
-    private static List<PlannedSessionInput> PlanFor(int athleteId, PlannerRequestDto request)
-    {
-        var byDay = request.SquadPlan.ToDictionary(p => p.Date, p => new PlannedSessionInput(p.Date, p.TemplateKey, p.DurationMin, p.Rpe));
-        foreach (var o in request.Overrides?.Where(o => o.AthleteId == athleteId) ?? [])
-        {
-            byDay[o.Date] = new PlannedSessionInput(o.Date, o.TemplateKey, o.DurationMin, o.Rpe);
-        }
-        return [.. byDay.Values.OrderBy(p => p.Date)];
-    }
-
-    private static string? Validate(PlannerRequestDto request, SquadData data)
-    {
-        if (request.SquadPlan is null || request.SquadPlan.Count == 0)
-        {
-            return "The plan needs at least one day.";
-        }
-        var first = data.Today.AddDays(1);
-        var last = data.Today.AddDays(PlanDays);
-        var sessions = request.SquadPlan.Select(p => (p.Date, p.TemplateKey, p.DurationMin, p.Rpe))
-            .Concat((request.Overrides ?? []).Select(o => (o.Date, o.TemplateKey, o.DurationMin, o.Rpe)));
-        foreach (var (date, key, duration, rpe) in sessions)
-        {
-            if (date < first || date > last)
-            {
-                return $"Planned dates must be between {first:yyyy-MM-dd} and {last:yyyy-MM-dd} ({date:yyyy-MM-dd} is not).";
-            }
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                return "Every planned session needs a template.";
-            }
-            if (!ValidSession(duration, rpe))
-            {
-                return $"Duration must be 0–{MaxDurationMin} min and RPE 0–10 (a session with minutes needs an RPE above 0).";
-            }
-        }
-        if (request.SquadPlan.GroupBy(p => p.Date).Any(g => g.Count() > 1))
-        {
-            return "One squad session per day.";
-        }
-        var known = PlannerTemplates.All.Select(t => t.Key).ToHashSet();
-        if ((request.Templates ?? []).FirstOrDefault(t => !known.Contains(t.Key) || t.DurationMin < 1 || !ValidSession(t.DurationMin, t.Rpe)) is { } badTemplate)
-        {
-            return $"Template '{badTemplate.Key}' needs a known key, 1–{MaxDurationMin} min and an RPE of 1–10.";
-        }
-        var ids = data.Athletes.Select(a => a.Id).ToHashSet();
-        if (request.Overrides?.FirstOrDefault(o => !ids.Contains(o.AthleteId)) is { } unknown)
-        {
-            return $"Unknown athlete {unknown.AthleteId}.";
-        }
-        return null;
-    }
-
-    private static bool ValidSession(int duration, int rpe) => duration is >= 0 and <= MaxDurationMin && rpe is >= 0 and <= 10 && !(duration > 0 && rpe == 0);
 
     /// <summary>
     /// Per-player defaults for planned match days and the day after, from each player's minutes in the last match
@@ -299,51 +185,6 @@ public static class PlannerEndpoints
     /// <summary>Athletes whose GPS &amp; performance data may be used today (rule 20): only they feed squad averages.</summary>
     private static HashSet<int> Consented(SquadData data) =>
         [.. data.Athletes.Where(a => data.HasConsent(a, ConsentType.GpsPerformance)).Select(a => a.Id)];
-
-    private static PlanSuggestionDto SuggestionDto(PlanSuggestion s, Dictionary<string, PlannerTemplate> templates)
-    {
-        string Title(string key) => templates.TryGetValue(key, out var t) ? t.Title : key;
-        string day = s.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-        var changes = new List<string>();
-        if (s.Before.RapidIncreaseDays != s.After.RapidIncreaseDays)
-        {
-            changes.Add($"days above the review marker {s.Before.RapidIncreaseDays} → {s.After.RapidIncreaseDays}");
-        }
-        if (s.Before.AboveTypicalDays != s.After.AboveTypicalDays)
-        {
-            changes.Add($"days above the typical range {s.Before.AboveTypicalDays} → {s.After.AboveTypicalDays}");
-        }
-        if (s.Before.FlaggedDays != s.After.FlaggedDays)
-        {
-            changes.Add($"days with a flag or note {s.Before.FlaggedDays} → {s.After.FlaggedDays}");
-        }
-        string peak = s.PeakAcwrBefore is { } b && s.PeakAcwrAfter is { } a
-            ? FormattableString.Invariant($"; projected peak acute:chronic (EWMA) {b:0.00} → {a:0.00}")
-            : "";
-        string text = FormattableString.Invariant(
-            $"Swap {day} {Title(s.FromTemplateKey)} ({s.FromLoadAu} AU) for {Title(s.ToTemplateKey)} ({s.ToLoadAu} AU): {string.Join("; ", changes)}{peak}.");
-        return new PlanSuggestionDto(s.Date, s.FromTemplateKey, s.ToTemplateKey, s.FromLoadAu, s.ToLoadAu,
-            s.Before.RapidIncreaseDays, s.After.RapidIncreaseDays, s.Before.AboveTypicalDays, s.After.AboveTypicalDays,
-            s.Before.FlaggedDays, s.After.FlaggedDays, Round(s.PeakAcwrBefore, 2), Round(s.PeakAcwrAfter, 2), text);
-    }
-
-    /// <summary>Why a highlighted player gets no suggestion, from the plan itself (never a guess about the past).</summary>
-    private static string NoSuggestionReason(List<ProjectedDay> planned, Dictionary<string, PlannerTemplate> templates)
-    {
-        var above = planned.Where(d => d.Band is AcwrBand.AboveTypical or AcwrBand.RapidIncrease).ToList();
-        var matchDay = above.FirstOrDefault(d => d.TemplateKey is { } key && templates.TryGetValue(key, out var t) && t.IsMatch);
-        if (matchDay is not null)
-        {
-            return FormattableString.Invariant(
-                $"A day above the typical range is the match on {matchDay.Date:ddd d MMM} ({matchDay.AcwrEwma:0.00}). Selection is the coach's call: try Match (sub) in this player's row to compare.");
-        }
-        return "No swap of one training session for a lighter one reduces the days above the typical range without raising the peak or adding a day below it.";
-    }
-
-    private static AthleteProjectionDto Empty(Athlete a, string availability) =>
-        new(a.Id, a.FullName, a.ShirtNumber, availability, null, null, null, null, 0, null, null, 0, 0, 0, 0, 0, null, null, null, [], [], null, null);
-
-    private static double? Round(double? value, int digits) => value is { } v ? Math.Round(v, digits) : null;
 
     private static ProblemHttpResult? Denied(HttpContext http) =>
         CurrentUserFilter.Current(http).CanReadSquad

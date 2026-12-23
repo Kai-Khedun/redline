@@ -85,6 +85,11 @@ public sealed class ReplayDataset
     public required TrackingManifest Manifest { get; init; }
     public required int FrameCount { get; init; }
     public required int[] Period { get; init; }
+    /// <summary>
+    /// Makes sure the players' values at a replay index are there. Only a replay read from a <see cref="ReplayFile"/> has
+    /// this: it unpacks a minute at a time. On the server everything is ready from the start.
+    /// </summary>
+    public Action<int>? Unpack { get; init; }
     public required double[] ClockS { get; init; }
     public required bool[] Tracked { get; init; }
     /// <summary>Ball x, y, z per frame (NaN when unknown).</summary>

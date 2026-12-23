@@ -222,7 +222,7 @@ public sealed record InjuryDto(
     string? Notes,
     RtpDto? Rtp);
 
-/// <param name="Criteria">Staff-set criteria. Live values arrive with the RTP board (Phase 5).</param>
+/// <param name="Criteria">Staff-set criteria. The live values are on the return-to-play board.</param>
 public sealed record RtpDto(string Stage, DateOnly StageEnteredOn, bool SharedSignOffComplete, IReadOnlyList<RtpCriterionDto> Criteria);
 
 public sealed record RtpCriterionDto(string Metric, string Operator, double Target);

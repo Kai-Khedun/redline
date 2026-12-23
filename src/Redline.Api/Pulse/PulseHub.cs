@@ -54,19 +54,14 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
     public async Task Play()
     {
         var playback = Current();
-        PulseBatchDto? restart = null;
+        PulseBatchDto? restart;
         lock (playback.Gate)
         {
-            if (playback.LastSent >= playback.Dataset.LastTrackedIndex)
-            {
-                restart = PulseStream.JumpTo(playback, 0);
-            }
-            playback.Playing = true;
-            playback.ControlsChanged = true;
+            restart = PulseStream.Play(playback);
         }
         if (restart is not null)
         {
-            await Clients.Caller.SendAsync(FramesMethod, restart with { Playing = true });
+            await Clients.Caller.SendAsync(FramesMethod, restart);
         }
     }
 
@@ -75,8 +70,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         var playback = Current();
         lock (playback.Gate)
         {
-            playback.Playing = false;
-            playback.ControlsChanged = true;
+            PulseStream.Pause(playback);
         }
         return Task.CompletedTask;
     }
@@ -92,7 +86,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         PulseBatchDto batch;
         lock (playback.Gate)
         {
-            batch = PulseStream.JumpTo(playback, (int)Math.Round(replayTimeS * playback.Dataset.FrameRateHz));
+            batch = PulseStream.Seek(playback, replayTimeS);
         }
         await Clients.Caller.SendAsync(FramesMethod, batch);
     }
@@ -107,8 +101,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         var playback = Current();
         lock (playback.Gate)
         {
-            playback.Speed = speed;
-            playback.ControlsChanged = true;
+            PulseStream.SetSpeed(playback, speed);
         }
         return Task.CompletedTask;
     }

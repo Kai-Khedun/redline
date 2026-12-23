@@ -20,12 +20,8 @@ public static class RoleText
             ? new DomainSignalDto(signal.Domain.ToString(), Availability(signal.Availability, fullDetail), signal.Level.ToString(), signal.Deviation, signal.Unit, signal.Reason, PlainWords.Area(signal, cmj))
             : new DomainSignalDto(signal.Domain.ToString(), Availability(signal.Availability, fullDetail), signal.Level.ToString(), null, "", Coarse(signal), PlainWords.Area(signal, cmj));
 
-    /// <summary>
-    /// Roles without health detail never learn that an athlete declined consent: "NotConsented" becomes a neutral
-    /// "NotAvailable" (review rule 17; consent must stay voluntary and free of selection pressure).
-    /// </summary>
-    public static string Availability(MetricAvailability availability, bool fullDetail) =>
-        !fullDetail && availability == MetricAvailability.NotConsented ? "NotAvailable" : availability.ToString();
+    /// <inheritdoc cref="AvailabilityText.For"/>
+    public static string Availability(MetricAvailability availability, bool fullDetail) => AvailabilityText.For(availability, fullDetail);
 
     /// <summary>A level-only description without numbers.</summary>
     public static string Coarse(DomainSignal signal)
@@ -88,18 +84,8 @@ public static class RoleText
             new WaterfallStepDto(s.Key, s.Label, s.Weight, s.DeviationUsed, s.Unit, s.Penalty, s.Evidence, s.MetricKey)).ToList();
         return new ReadinessIndexDto(index.Start, steps, index.Index, ReadinessIndexResult.Label);
     }
-}
 
-/// <summary>Load flags as text (the engine's own wording).</summary>
-public static class LoadText
-{
-    public static string Describe(Redline.Analytics.Load.LoadFlag flag) => flag.Kind switch
-    {
-        Redline.Analytics.Load.LoadFlagKind.RapidIncrease => Redline.Analytics.Explain.Wording.Acwr(flag.Value, Redline.Analytics.Load.AcwrMethod.Ewma),
-        Redline.Analytics.Load.LoadFlagKind.WeekChange => Redline.Analytics.Explain.Wording.WeekChange(flag.Value),
-        _ => FormattableString.Invariant($"monotony {flag.Value:0.0} (above the {flag.Threshold:0.0} heuristic)"),
-    };
-
-    public static LoadFlagDto Dto(Redline.Analytics.Load.LoadFlag flag) =>
-        new(flag.Kind.ToString(), flag.Value, flag.Threshold, Describe(flag), PlainWords.Training(flag));
+    /// <summary>A load flag in the engine's own wording and in plain words.</summary>
+    public static LoadFlagDto Flag(Redline.Analytics.Load.LoadFlag flag) =>
+        new(flag.Kind.ToString(), flag.Value, flag.Threshold, LoadText.Describe(flag), PlainWords.Training(flag));
 }

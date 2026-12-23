@@ -38,7 +38,7 @@ public static class AthleteViews
             data.Today, Card(data, a), SquadOverview.RawStatus(a, day.Readiness), SquadOverview.DisplayStatus(a, day.Readiness),
             RoleText.Reasons(day.Readiness, full),
             [.. day.Readiness.Domains.Select(d => RoleText.Domain(d, day.Cmj, full))],
-            [.. day.Readiness.LoadFlags.Select(LoadText.Dto)],
+            [.. day.Readiness.LoadFlags.Select(RoleText.Flag)],
             RoleText.Index(day.Readiness, full, unavailable: a.Status == AvailabilityStatus.Unavailable),
             tabs,
             a.Status == AvailabilityStatus.Available ? null : TodaysBrief.AvailabilityText(data, a, user),
@@ -110,7 +110,7 @@ public static class AthleteViews
             days, Acwr(today.Load.AcwrEwma, config, fullDetail), Acwr(today.Load.AcwrUncoupled, config, fullDetail),
             new WeekChangeDto(today.Load.WeekChange.Availability.ToString(), today.Load.WeekChange.ThisWeekAu, today.Load.WeekChange.PreviousWeekAu, Round(today.Load.WeekChange.ChangePct, 1)),
             weeks, Math.Round(today.Load.RpeCompliancePct, 1), today.Load.IsLowCompliance,
-            [.. today.Load.Flags.Select(LoadText.Dto)], gps, input.PerformanceConsented ? mss : null);
+            [.. today.Load.Flags.Select(RoleText.Flag)], gps, input.PerformanceConsented ? mss : null);
     }
 
     /// <summary>The band edges and windows come from the squad's config, so the UI never hard-codes thresholds (rule 2).</summary>

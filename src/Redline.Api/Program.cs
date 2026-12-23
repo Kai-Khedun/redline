@@ -10,6 +10,7 @@ using Redline.Api.Rtp;
 using Redline.Api.Setup;
 using Redline.Api.Trust;
 using Redline.Api.Live;
+using Redline.Api.Online;
 using Redline.Api.Planner;
 using Redline.Api.Pulse;
 using Redline.Api.Reports;
@@ -22,6 +23,10 @@ using Scalar.AspNetCore;
 // the signed JWT they get back; every permission is then decided on the server from the token's role (brief §2).
 
 var builder = WebApplication.CreateBuilder(args);
+if (args is [OnlineRecorder.Flag, _])
+{
+    OnlineRecorder.Configure(builder.Configuration);
+}
 
 string connectionString = builder.Configuration.GetConnectionString(DependencyInjection.ConnectionStringName)
     ?? throw new InvalidOperationException($"Missing connection string 'ConnectionStrings:{DependencyInjection.ConnectionStringName}'.");
@@ -130,6 +135,12 @@ app.MapWeeklyReportApi();
 app.MapRunsApi();
 app.MapLiveApi();
 
+// "--record folder" writes down every answer for the online copy and stops (docs/ONLINE.md); otherwise this is the server.
+if (args is [OnlineRecorder.Flag, string folder])
+{
+    await OnlineRecorder.RunAsync(app, folder);
+    return;
+}
 app.Run();
 
 /// <summary>Exposed for WebApplicationFactory integration tests.</summary>
