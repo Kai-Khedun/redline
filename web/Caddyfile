@@ -1,0 +1,37 @@
+# The web server for the public demo (docker-compose.public.yml): serves the app, passes /api and /hubs to the API,
+# and gets and renews a real https certificate by itself. Phones only share their location with a page that has one.
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+	root * /srv
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# Only this site's own files run, and only this site may ask for a location (Live).
+		Content-Security-Policy "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+		-Server
+	}
+
+	@backend path /api/* /hubs/* /health
+	handle @backend {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy api:8080
+	}
+
+	handle {
+		# Built files have a hash of their contents in their names, so they never change. Everything else is checked
+		# every time, so a new version shows straight away.
+		@built path /assets/*
+		@rest not path /assets/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		header @rest Cache-Control "no-cache"
+		try_files {path} /index.html
+		@page path /index.html
+		templates @page
+		file_server
+	}
+}

@@ -1,5 +1,6 @@
 # Build context: repository root (see docker-compose.yml).
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# .NET code runs on any processor, so it is always built on the machine at hand.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src/Redline.Domain/Redline.Domain.csproj src/Redline.Domain/
