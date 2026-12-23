@@ -1,11 +1,17 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Link } from "react-router";
 import type { CheckInAnswers, Me, MyRtp, MyWeek, SessionToRate } from "../../api/types";
 import { formatDate, formatShortDate } from "../../ui/format";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
 import { Big, ErrorText } from "../onboarding/ConsentForm";
 import { CHECK_IN_INTRO, CR10, RPE_INTRO, WELLNESS_ITEMS, type WellnessKey } from "./checkInCopy";
-import { useCheckIn, useMe, useRate } from "./api";
+import { useView } from "../../state/view";
+import { useCheckIn, useLatestRun, useMe, useMyCard, useRate } from "./api";
+
+const Replay = lazy(() => import("../runs/RunPage").then((m) => ({ default: m.Replay })));
+const AthleteCardView = lazy(() => import("../onboarding/CardMint").then((m) => ({ default: m.AthleteCardView })));
+
+const weekday = new Intl.DateTimeFormat("en-ZA", { weekday: "short", timeZone: "UTC" });
 
 /** Tabs at the top of the athlete app (phones have no side navigation). */
 export function MeTabs({ athleteId }: { athleteId: number }) {
@@ -13,6 +19,7 @@ export function MeTabs({ athleteId }: { athleteId: number }) {
   return (
     <nav aria-label="My app" className="mb-5 flex flex-wrap gap-2">
       <Link to="/me" className={tab}>My day</Link>
+      <Link to="/run" className={tab}>My runs</Link>
       <Link to="/me/privacy" className={tab}>My privacy</Link>
       <Link to={`/players/${athleteId}`} className={tab}>My full profile</Link>
     </nav>
@@ -142,35 +149,78 @@ function SessionsPanel({ me }: { me: Me }) {
   );
 }
 
-/** The athlete's own week: training load per day (bars) and check-in mean (number). Never compared with anyone. */
+/** The athlete's own week, drawn before it is explained. Never compared with anyone. */
 function WeekPanel({ week, performance }: { week: MyWeek; performance: boolean }) {
+  const science = useView((s) => s.science);
   const max = Math.max(1, ...week.days.map((d) => d.loadAu ?? 0));
-  const chartHeightPx = 96;
+  const weeks = [{ label: "Last 7 days", au: week.thisWeekAu }, { label: "7 days before", au: week.lastWeekAu }];
+  const biggest = Math.max(1, ...weeks.map((w) => w.au ?? 0));
   return (
     <Panel title="My week">
-      {performance ? (
-        <p className="text-sm text-muted">
-          Training load <span className="num text-text">{Math.round(week.thisWeekAu ?? 0)} AU</span> over the last 7 days
-          {week.lastWeekAu !== null && <> (the 7 days before: <span className="num text-text">{Math.round(week.lastWeekAu)} AU</span>)</>}.
-          <span className="block text-xs">Load = minutes × how hard it felt (session RPE).</span>
-        </p>
-      ) : <p className="text-sm text-muted">Training load is part of GPS & performance consent, which is off.</p>}
-      <div className="mt-3 grid grid-cols-7 gap-1.5 text-center" role="list" aria-label="The last 7 days">
-        {week.days.map((d) => (
+      {!performance && <p className="text-sm text-muted">Training load is part of GPS & performance consent, which is off.</p>}
+      <div className="mt-1 grid grid-cols-7 gap-1.5 text-center" role="list" aria-label="The last 7 days">
+        {week.days.map((d, i) => (
           <div key={d.date} role="listitem" aria-label={`${formatDate(d.date)}: load ${d.loadAu ?? "not shown"} AU, check-in ${d.wellnessMean ?? "none"}`}>
             {performance && (
-              <div className="flex flex-col justify-end" style={{ height: chartHeightPx }}>
-                <span className="num text-[10px] text-muted">{d.loadAu ? Math.round(d.loadAu) : ""}</span>
-                <div className="rounded-t bg-tracking/70" style={{ height: `${((d.loadAu ?? 0) / max) * (chartHeightPx - 14)}px` }} />
+              <div className="flex h-24 flex-col justify-end">
+                {science && <span className="num text-[10px] text-muted">{d.loadAu ? Math.round(d.loadAu) : ""}</span>}
+                <div className="grow-y rounded-t bg-tracking/70" style={{ height: `${((d.loadAu ?? 0) / max) * 82}%`, ["--i" as string]: i }} />
               </div>
             )}
-            <p className="mt-1 text-[11px] text-muted">{formatShortDate(d.date).split(" ")[0]}</p>
-            <p className="num text-xs text-text" title="Check-in mean (1–5, higher is better)">{d.wellnessMean?.toFixed(1) ?? "·"}</p>
+            <p className="mt-1 text-[11px] text-muted">{weekday.format(new Date(`${d.date}T00:00:00Z`))}</p>
+            <p className="num text-xs text-text" title="Check-in average (1–5, higher is better)">{d.wellnessMean?.toFixed(1) ?? "·"}</p>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted">Bottom row: your check-in mean (1–5, higher is better). {week.checkIns} check-ins and {week.sessions} sessions in the last 7 days.</p>
+      <p className="mt-2 text-xs text-muted">Bars: how much you trained. Numbers: your check-in average that morning (1–5, higher is better).</p>
+      {performance && week.thisWeekAu !== null && week.lastWeekAu !== null && (
+        <dl className="mt-5 space-y-2">
+          {weeks.map((w, i) => (
+            <div key={w.label} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 text-sm">
+              <dt className="text-muted">{w.label}</dt>
+              <dd className="flex items-center gap-2">
+                <span aria-hidden="true" className={`grow-x h-3 rounded-full ${i ? "bg-text/35" : "bg-tracking"}`} style={{ width: `${((w.au ?? 0) / biggest) * 100}%`, ["--i" as string]: i * 4 }} />
+                <span className={science ? "num shrink-0 text-xs text-muted" : "sr-only"}>{Math.round(w.au ?? 0)} AU</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {performance && <p className="mt-3 text-xs text-muted">Training is counted as minutes × how hard you said it felt.</p>}
     </Panel>
+  );
+}
+
+/** The athlete's card, and their newest run at its fastest: things worth opening the app for. */
+function Highlights() {
+  const card = useMyCard();
+  const run = useLatestRun();
+  const [playing, setPlaying] = useState(false);
+  return (
+    <>
+      <Panel title="My fastest five seconds">
+        {run.data ? (
+          playing ? <Suspense fallback={<Loading label="Turning on the floodlights" />}><Replay run={run.data} highlight /></Suspense> : (
+            <button type="button" onClick={() => setPlaying(true)} className="group block w-full text-left">
+              <span className="display block text-7xl leading-none font-extrabold">{run.data.fastestKmh?.toFixed(1) ?? "–"}<span className="ml-1.5 text-2xl text-muted">km/h</span></span>
+              <span className="mt-1 block text-sm text-muted">{run.data.name}</span>
+              <span className="mt-4 inline-block rounded-full bg-volt px-5 py-2.5 text-sm font-medium text-bg">Watch it in the stadium</span>
+            </button>
+          )
+        ) : (
+          <>
+            <p className="text-sm text-muted">Add a run from your watch or phone and see yourself do it again in the stadium. Only you can see it.</p>
+            <Link to="/run" className="mt-3 inline-block rounded-full bg-volt px-5 py-2.5 text-sm font-medium text-bg">Add a run</Link>
+          </>
+        )}
+      </Panel>
+      {card.data?.minted && (
+        <section aria-labelledby="my-card">
+          <h2 id="my-card" className="mb-3 text-base font-medium">My card</h2>
+          <Suspense fallback={<Loading />}><AthleteCardView card={card.data} animate={false} /></Suspense>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -244,6 +294,7 @@ export default function MePage() {
         <CheckInPanel me={data} />
         <SessionsPanel me={data} />
         <WeekPanel week={data.week} performance={data.performanceAllowed} />
+        <Highlights />
       </div>
     </div>
   );

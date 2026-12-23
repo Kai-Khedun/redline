@@ -1,10 +1,13 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useRef, useState } from "react";
+import { useParams } from "react-router";
 import { useSummary } from "../../api/hooks";
 import type { AthleteSummary } from "../../api/types";
+import { Go } from "../../app/transition";
+import { useView } from "../../state/view";
 import { CountUp } from "../../ui/CountUp";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
+import { PlayerDot } from "../../ui/PlayerDot";
 import { LevelBadge, StatusBadge, statusMeta } from "../../ui/Status";
 import { useSession } from "../../state/session";
 import { GrowthTab } from "./GrowthTab";
@@ -26,32 +29,62 @@ function indexColour(summary: AthleteSummary): string {
   return summary.athlete.availability === "Available" ? statusMeta(summary.displayStatus).color : "var(--color-text)";
 }
 
-function Header({ summary }: { summary: AthleteSummary }) {
+function Header({ summary, science }: { summary: AthleteSummary; science: boolean }) {
   const a = summary.athlete;
   return (
-    <div className="flex flex-wrap items-end gap-6">
-      <div className="flex h-28 w-24 flex-col items-center justify-center rounded-xl bg-raised">
-        <span className="display text-6xl leading-none font-extrabold text-text">{a.shirtNumber}</span>
-        <span className="mt-1 text-xs text-muted">{a.positionLabel}</span>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-6">
+      <PlayerDot id={a.id} number={a.shirtNumber} status={a.availability === "Available" ? summary.displayStatus : "Unavailable"} size="lg" />
       <div className="min-w-0 flex-1">
-        <p className="mb-2 text-sm text-muted">{a.positionGroup} · age {a.age}{a.isMinor ? " · under 18" : ""} · {a.daysOfHistory} days of history</p>
-        <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase md:text-7xl">{a.firstName} {a.lastName}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase md:text-8xl">{a.firstName} {a.lastName}</h1>
+        <p className="mt-3 text-xl">{summary.plainVerdict}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
           <StatusBadge status={summary.displayStatus} />
-          {summary.availabilityNote && <span className="rounded-md border border-line px-2 py-1 text-sm text-muted">{summary.availabilityNote}</span>}
-          {summary.loadFlags.length > 0 && <span className="rounded-md border border-caution/50 px-2 py-1 text-sm text-caution">Load badge</span>}
+          {summary.availabilityNote && <span>{summary.availabilityNote}</span>}
+          {science && summary.loadFlags.length > 0 && <span className="text-caution">Load badge</span>}
+          <span>{a.positionLabel} · age {a.age}{a.isMinor ? " · under 18" : ""}{science ? ` · ${a.daysOfHistory} days of history` : ""}</span>
         </div>
       </div>
       {summary.index && (
-        <div className="text-right">
+        <div className="sm:text-right">
           <p className="display text-8xl leading-[0.8] font-extrabold" style={{ color: indexColour(summary) }}>
-            <CountUp value={summary.index.index} digits={1} className="tabular-nums" />
+            <CountUp value={summary.index.index} digits={science ? 1 : 0} className="tabular-nums" />
           </p>
           <p className="mt-2 text-sm text-muted">readiness index, out of 100</p>
         </div>
       )}
     </div>
+  );
+}
+
+const SIGNAL_TAB: Record<string, TabKey> = { Wellness: "wellness", Hrv: "wellness", Cmj: "neuromuscular" };
+const LEVEL_GLYPH: Record<string, { glyph: string; color: string; words: string }> = {
+  Red: { glyph: "◆", color: "var(--color-flag)", words: "well below usual" },
+  Amber: { glyph: "▲", color: "var(--color-caution)", words: "below usual" },
+  Green: { glyph: "●", color: "var(--color-ready)", words: "not below usual" },
+};
+
+/** What today's data says, one sentence each. A sentence opens the charts behind it, if this role may see them. */
+function PlainSignals({ summary, onOpen }: { summary: AthleteSummary; onOpen: (tab: TabKey) => void }) {
+  const rows: { key: string; text: string; level: string; tab: TabKey; allowed: boolean }[] = [
+    ...summary.domains.map((d) => ({ key: d.domain, text: d.plain, level: d.level, tab: SIGNAL_TAB[d.domain] ?? "load", allowed: d.domain === "Cmj" ? summary.tabs.neuromuscular : summary.tabs.wellness })),
+    ...(summary.loadFlags.length > 0
+      ? summary.loadFlags.map((f) => ({ key: f.kind, text: f.plain, level: "Amber", tab: "load" as TabKey, allowed: summary.tabs.load }))
+      : []),
+  ];
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((r, i) => {
+        const g = LEVEL_GLYPH[r.level] ?? { glyph: "○", color: "var(--color-nodata)", words: "no reading" };
+        const line = <><span aria-hidden="true" className="w-4 text-sm" style={{ color: g.color }}>{g.glyph}</span><span className="flex-1 text-lg leading-snug">{r.text}</span></>;
+        return (
+          <li key={r.key} className="rise" style={{ ["--i" as string]: i + 2 }}>
+            {r.allowed
+              ? <button type="button" onClick={() => onOpen(r.tab)} className="group flex w-full items-baseline gap-3 py-3 text-left">{line}<span aria-hidden="true" className="text-muted transition-transform group-hover:translate-y-0.5 group-hover:text-volt">↓</span><span className="sr-only"> ({g.words}). Show the charts.</span></button>
+              : <p className="flex items-baseline gap-3 py-3">{line}</p>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -77,6 +110,13 @@ function Signals({ summary }: { summary: AthleteSummary }) {
   );
 }
 
+/** How to read each tab's charts, for someone who has never seen one. */
+const HOW_TO_READ: Partial<Record<TabKey, string>> = {
+  load: "Each bar is one day of training: minutes, times how hard the player said it felt. The blue line is recent training, where the past week counts most. The dotted line is what they're used to, over about a month. Blue well above dotted means more than they're used to.",
+  wellness: "Five short questions every morning, compared only with this player's own normal. Heart-rate variability is one sign of how the body is recovering. Single days jump around, so the line to watch is the seven-day average.",
+  neuromuscular: "How high this player jumps in a short test, compared with their own recent tests. Lower than usual can mean tired legs, so it's a reason to ask.",
+};
+
 function noIndexTitle(s: AthleteSummary) {
   if (s.athlete.availability === "Unavailable") return "No readiness index while unavailable";
   if (!s.tabs.wellness) return "Readiness index detail is for performance and medical staff";
@@ -94,38 +134,46 @@ export function Player360() {
   const id = Number(useParams().id);
   const summary = useSummary(id);
   const role = useSession((s) => s.role);
+  const science = useView((v) => v.science);
   const [tab, setTab] = useState<TabKey>("load");
+  const charts = useRef<HTMLDivElement>(null);
 
   if (summary.isPending) return <Loading label="Loading player" />;
   if (summary.isError) return <QueryError error={summary.error} />;
   const s = summary.data;
 
   const tabs: { key: TabKey; label: string; allowed: boolean }[] = [
-    { key: "load", label: "Load", allowed: s.tabs.load },
-    { key: "wellness", label: "Wellness & HRV", allowed: s.tabs.wellness },
-    { key: "neuromuscular", label: "Neuromuscular", allowed: s.tabs.neuromuscular },
+    { key: "load", label: science ? "Load" : "Training", allowed: s.tabs.load },
+    { key: "wellness", label: science ? "Wellness & HRV" : "Mornings", allowed: s.tabs.wellness },
+    { key: "neuromuscular", label: science ? "Neuromuscular" : "Jump tests", allowed: s.tabs.neuromuscular },
     { key: "medical", label: "Medical", allowed: s.tabs.medical },
     { key: "growth", label: "Growth", allowed: s.tabs.growth },
   ];
   const visible = tabs.filter((t) => t.allowed);
   const active = visible.some((t) => t.key === tab) ? tab : "load";
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      {role !== "Athlete" && <Link to="/" className="text-sm text-muted hover:text-text">← Command centre</Link>}
-      <Header summary={s} />
+  const open = (next: TabKey) => {
+    setTab(next);
+    charts.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  };
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <Panel title="Today's signals" action={<InfoChip metricKey="readiness-status" />}>
-          <Signals summary={s} />
-          {s.reasons.length > 0 && s.readinessStatus === "Flag" && <p className="mt-4 text-xs text-muted">Flag = a reason to talk to the player, never "do not train".</p>}
-        </Panel>
-        <Panel title={s.index ? "Where the index comes from" : "Readiness index"} action={<InfoChip metricKey="readiness-index" />}>
-          {s.index ? <Waterfall index={s.index} colour={indexColour(s)} /> : <EmptyState title={noIndexTitle(s)}>{noIndexDetail(s)}</EmptyState>}
+  return (
+    <div className="mx-auto max-w-7xl space-y-10">
+      {role !== "Athlete" && <Go to="/" options={{ dot: id }} className="text-sm text-muted hover:text-text">← Today</Go>}
+      <Header summary={s} science={science} />
+
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <section aria-labelledby="signals">
+          <h2 id="signals" className="mb-2 flex items-center justify-between text-base font-medium">What today's data says {science && <InfoChip metricKey="readiness-status" />}</h2>
+          {science ? <Signals summary={s} /> : <PlainSignals summary={s} onOpen={open} />}
+          {s.readinessStatus === "Flag" && <p className="mt-4 text-xs text-muted">A flag is a reason to talk to the player, never "do not train".</p>}
+        </section>
+        <Panel title={s.index ? `How the ${Math.round(s.index.index)} adds up` : "Readiness index"} action={<InfoChip metricKey="readiness-index" />}>
+          {s.index ? <Waterfall index={s.index} colour={indexColour(s)} plain={!science} /> : <EmptyState title={noIndexTitle(s)}>{noIndexDetail(s)}</EmptyState>}
         </Panel>
       </div>
 
-      <div>
+      <div ref={charts} className="scroll-mt-20">
         <div role="tablist" aria-label="Player data" className="mb-4 flex flex-wrap gap-1 border-b border-line">
           {visible.map((t) => (
             <button key={t.key} role="tab" aria-selected={active === t.key} onClick={() => setTab(t.key)}
@@ -135,6 +183,7 @@ export function Player360() {
           ))}
         </div>
         {!s.tabs.wellness && <p className="mb-4 text-xs text-muted">Medical notes and raw wellness answers are not available for your role. You see the composite status only.</p>}
+        {!science && HOW_TO_READ[active] && <p className="mb-5 max-w-3xl text-muted">{HOW_TO_READ[active]}</p>}
         <div role="tabpanel">
           {active === "load" && <LoadTab athleteId={id} />}
           {active === "wellness" && <WellnessTab athleteId={id} />}

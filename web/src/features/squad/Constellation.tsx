@@ -1,7 +1,7 @@
 import { MotionConfig, motion } from "motion/react";
 import { useState } from "react";
-import { Link } from "react-router";
 import type { ConstellationPlayer } from "../../api/types";
+import { PlayerLink } from "../player/PlayerLink";
 import { fmt } from "../../ui/format";
 import { statusMeta } from "../../ui/Status";
 
@@ -76,9 +76,11 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
             transition={{ delay: i * 0.025, duration: 0.35 }}
             onMouseEnter={() => setHover(player.id)}
             onMouseLeave={() => setHover(null)}
+            onFocus={() => setHover(player.id)}
+            onBlur={() => setHover(null)}
           >
-            <Link to={`/players/${player.id}`} onFocus={() => setHover(player.id)} onBlur={() => setHover(null)} className="group relative flex flex-col items-center rounded-full">
-              <span className={`relative flex items-center justify-center rounded-full ${lit === 2 ? "h-14 w-14" : "h-11 w-11"}`}
+            <PlayerLink id={player.id} className="group relative flex flex-col items-center rounded-full">
+              <span data-dot={player.id} className={`relative flex items-center justify-center rounded-full ${lit === 2 ? "h-14 w-14" : "h-11 w-11"}`}
                 style={{
                   boxShadow: `0 0 0 ${ring}px color-mix(in srgb, var(--color-tracking) ${lit ? 40 : 22}%, transparent)${lit ? `, 0 0 ${lit === 2 ? 46 : 22}px color-mix(in srgb, ${meta.color} ${lit === 2 ? 75 : 45}%, transparent)` : ""}`,
                   background: `color-mix(in srgb, ${meta.color} ${lit === 2 ? 88 : lit ? 26 : 9}%, var(--color-surface))`,
@@ -98,7 +100,7 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
               </span>
               <span className={`mt-1 whitespace-nowrap group-hover:text-text ${lit === 2 ? "text-sm font-medium text-text" : lit ? "text-[11px] text-text" : "text-[11px] text-muted"}`}>{player.lastName}</span>
               <span className="sr-only">{rest}</span>
-            </Link>
+            </PlayerLink>
             {hover === player.id && (
               <div role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-48 -translate-x-1/2 rounded-lg border border-line bg-raised p-3 text-left text-xs shadow-xl">
                 <p className="text-sm text-text">{player.firstName} {player.lastName}</p>

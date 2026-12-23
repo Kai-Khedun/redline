@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
-import { useMeta, useOverview } from "../../api/hooks";
+import { useOverview } from "../../api/hooks";
+import type { SquadOverview } from "../../api/types";
+import { useView } from "../../state/view";
 import { CountUp } from "../../ui/CountUp";
 import { InfoChip } from "../../ui/InfoDrawer";
-import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { Loading, QueryError } from "../../ui/Panel";
 import { fmt } from "../../ui/format";
 import { Constellation } from "./Constellation";
-import { Microcycle } from "./Microcycle";
-import { BriefLead, TodaysBrief } from "./TodaysBrief";
+import { Microcycle, plainSession } from "./Microcycle";
+import { AlsoToday, WhoToTalkTo } from "./TodaysBrief";
 
 function Kpi({ label, children, sub, info }: { label: string; children: ReactNode; sub?: ReactNode; info?: string }) {
   return (
@@ -18,66 +20,72 @@ function Kpi({ label, children, sub, info }: { label: string; children: ReactNod
   );
 }
 
-/** "Saturday fixture" from the demo's today + days to the next match (never hard-coded). */
-function nextMatchDay(asOf: string | undefined, days: number | null) {
-  if (!asOf || days === null) return "no fixture planned";
-  const date = new Date(`${asOf}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return `${date.toLocaleDateString("en-ZA", { weekday: "long", timeZone: "UTC" })} fixture`;
+/** The squad's numbers with their methods, for staff who want them. */
+function Numbers({ kpis }: { kpis: SquadOverview["kpis"] }) {
+  return (
+    <dl className={`rise grid grid-cols-2 gap-x-2 gap-y-5 border-y border-line py-4 ${kpis.checkInCompliancePct !== null ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      <Kpi label="Availability" sub={`${kpis.availableCount} of ${kpis.squadSize} available`}><CountUp value={kpis.availabilityPct} suffix="%" className="tabular-nums" /></Kpi>
+      <Kpi label="Players flagged" sub={`${kpis.cautionCount} more on caution`} info="readiness-status"><CountUp value={kpis.flaggedCount} className="tabular-nums" /></Kpi>
+      <Kpi label="Squad acute vs chronic" sub={kpis.squadAcuteAu !== null ? `${fmt(kpis.squadAcuteAu)} vs ${fmt(kpis.squadChronicAu)} AU/day · EWMA` : "needs 28 days of history"} info="acwr-ewma">
+        <CountUp value={kpis.squadAcwrEwma} digits={2} className="tabular-nums" />
+      </Kpi>
+      {kpis.checkInCompliancePct !== null && (
+        <Kpi label="Check-ins today" sub={`${kpis.checkInsToday} of ${kpis.checkInsExpected} expected`}><CountUp value={kpis.checkInCompliancePct} suffix="%" className="tabular-nums" /></Kpi>
+      )}
+    </dl>
+  );
 }
 
-/** Squad Command Centre (`/`, brief §4.1). */
+const longDay = new Intl.DateTimeFormat("en-ZA", { weekday: "long", timeZone: "UTC" });
+
+/** "Match on Saturday", from the days still to come. */
+function nextMatch(days: SquadOverview["microcycle"]) {
+  const match = days.find((d) => d.kind === "planned" && d.code === "MD");
+  return match ? `Match on ${longDay.format(new Date(`${match.date}T00:00:00Z`))}` : "No match this week";
+}
+
+/** Today (`/`, brief §4.1): who to talk to, who is available, what's next. The science is one switch away. */
 export function CommandCentre() {
   const overview = useOverview();
-  const meta = useMeta();
+  const science = useView((s) => s.science);
   if (overview.isPending) return <Loading label="Loading the squad" />;
   if (overview.isError) return <QueryError error={overview.error} />;
   const { kpis, players, brief, microcycle } = overview.data;
+  const next = microcycle.find((d) => d.kind === "planned");
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <h1 className="text-sm text-muted">Command centre</h1>
-      <BriefLead brief={brief} players={players} />
+    <div className="mx-auto max-w-7xl space-y-14 pb-10">
+      <WhoToTalkTo brief={brief} players={players}>
+        <p className="max-w-md text-lg text-muted"><span className="text-text">{kpis.availableCount} of {kpis.squadSize}</span> players are fully available. {nextMatch(microcycle)}.</p>
+      </WhoToTalkTo>
 
-      <dl className={`grid grid-cols-2 gap-x-2 gap-y-5 border-y border-line py-4 ${kpis.checkInCompliancePct !== null ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
-        <Kpi label="Availability" sub={`${kpis.availableCount} of ${kpis.squadSize} available`}>
-          <CountUp value={kpis.availabilityPct} suffix="%" className="tabular-nums" />
-        </Kpi>
-        <Kpi label="Players flagged" sub={<a href="#brief-list" className="underline-offset-2 hover:underline">{kpis.cautionCount} more on caution</a>} info="readiness-status">
-          <CountUp value={kpis.flaggedCount} className="tabular-nums" />
-        </Kpi>
-        <Kpi label="Squad acute vs chronic" sub={kpis.squadAcuteAu !== null ? `${fmt(kpis.squadAcuteAu)} vs ${fmt(kpis.squadChronicAu)} AU/day · EWMA` : "needs 28 days of history"} info="acwr-ewma">
-          <CountUp value={kpis.squadAcwrEwma} digits={2} className="tabular-nums" />
-        </Kpi>
-        {kpis.checkInCompliancePct !== null && (
-          <Kpi label="Check-ins today" sub={`${kpis.checkInsToday} of ${kpis.checkInsExpected} expected`}>
-            <CountUp value={kpis.checkInCompliancePct} suffix="%" className="tabular-nums" />
-          </Kpi>
-        )}
-        <Kpi label="Days to next match" sub={nextMatchDay(meta.data?.asOf, kpis.daysToNextMatch)}>
-          <CountUp value={kpis.daysToNextMatch} className="tabular-nums" />
-        </Kpi>
-      </dl>
+      {science && <Numbers kpis={kpis} />}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Panel title="Readiness constellation" action={<InfoChip metricKey="readiness-status" />}>
+      <section aria-labelledby="squad" className="grid gap-8 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+        <div>
+          <h2 id="squad" className="display mb-4 flex items-center gap-3 text-3xl font-semibold">The squad {science && <InfoChip metricKey="readiness-status" />}</h2>
           <Constellation players={players} />
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <span><span className="text-ready">●</span> Ready</span>
-            <span><span className="text-caution">▲</span> Caution</span>
-            <span><span className="text-flag">◆</span> Flag</span>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+            <span><span className="text-flag">◆</span> Flag: talk to them</span>
+            <span><span className="text-caution">▲</span> Caution: keep an eye on</span>
+            <span><span className="text-ready">●</span> Ready: nothing stands out</span>
             <span><span className="text-nodata">○</span> No status today</span>
             <span>✕ Unavailable</span>
-            <span>Ring thickness = acute load</span>
-            <span>MOD = limited availability</span>
+            <span>Thicker ring: more training lately</span>
+            <span>MOD: limited availability</span>
           </p>
-        </Panel>
-        <TodaysBrief brief={brief} />
-      </div>
+        </div>
+        <AlsoToday brief={brief} />
+      </section>
 
-      <Panel title="This week">
+      <section aria-labelledby="next">
+        <h2 id="next" className="display text-3xl font-semibold">{nextMatch(microcycle)}</h2>
+        <p className="mt-1 mb-5 text-muted">
+          {next && <>Tomorrow: {plainSession(next.label).toLowerCase()}{next.effort && ` (${next.effort})`}. </>}
+          Squad training compared with the past month: {kpis.squadTrainingPlain.toLowerCase()}.
+        </p>
         <Microcycle days={microcycle} />
-      </Panel>
+      </section>
     </div>
   );
 }

@@ -59,9 +59,28 @@
 @keyframes live-dot { 50% { opacity: 0.35; } }
 .live-dot { animation: live-dot 1.6s ease-in-out infinite; }
 
+/* Moving between screens (app/transition.tsx): the page changes quickly while the player's dot travels across it. */
+.vt-nav { view-transition-name: app-nav; }
+.vt-header { view-transition-name: app-header; }
+::view-transition-old(root) { animation: page-out 0.16s ease-in both; }
+::view-transition-new(root) { animation: page-in 0.42s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+::view-transition-group(player-dot) { z-index: 10; animation-duration: 0.62s; animation-timing-function: cubic-bezier(0.6, 0, 0.1, 1); }
+::view-transition-old(player-dot), ::view-transition-new(player-dot) { height: 100%; width: 100%; animation-duration: 0.4s; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Things arrive in reading order: set --i to an item's place in the queue. */
+.rise { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+/* A bar growing from its base. */
+.grow-y { transform-origin: bottom; animation: grow-y 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes grow-y { from { transform: scaleY(0); } }
+.grow-x { transform-origin: left; animation: grow-x 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes grow-x { from { transform: scaleX(0); } }
+
 @media (prefers-reduced-motion: reduce) {
   .orb-pulse { animation: none; opacity: 0.35; }
-  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
 }
 
 /* Athlete Card: a slow holographic sheen on the border (data, not decoration: it marks a minted card). */

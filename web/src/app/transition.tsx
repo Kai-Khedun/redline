@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router";
 // people who ask for less motion, simply get the next page.
 
 /** The longest the old screen may stay frozen while the next one gets ready. */
-const READY_MS = 1200;
+const READY_MS = 1200; // every page frame sets data-page, and everything still loading sets data-loading
 const DOT = "player-dot";
 
 export interface GoOptions {
@@ -14,8 +14,6 @@ export interface GoOptions {
   dot?: number;
   /** The dot's starting element, when several on this screen carry the same id. */
   from?: Element | null;
-  /** CSS selector that means the next screen is ready to be seen. */
-  ready?: string;
   /** Loads the next screen's code and data first, so it arrives whole. */
   prepare?: () => Promise<unknown>;
   replace?: boolean;
@@ -30,7 +28,7 @@ async function until(found: () => boolean) {
 
 export function useGo() {
   const navigate = useNavigate();
-  return useCallback(async (to: string, { dot, from, ready, prepare, replace }: GoOptions = {}) => {
+  return useCallback(async (to: string, { dot, from, prepare, replace }: GoOptions = {}) => {
     const go = () => void navigate(to, { replace: replace ?? false });
     if (typeof document.startViewTransition !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       go();
@@ -47,7 +45,7 @@ export function useGo() {
     let arriving: Element | null | undefined;
     const transition = document.startViewTransition(async () => {
       go();
-      await until(() => document.querySelector(ready ?? `[data-path="${path}"]`) !== null);
+      await until(() => document.querySelector(`[data-page="${path}"]`) !== null && document.querySelector("[data-loading]") === null);
       if (leaving instanceof HTMLElement) leaving.style.removeProperty("view-transition-name");
       arriving = mark(find());
     });

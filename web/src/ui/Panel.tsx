@@ -31,7 +31,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 export function Loading({ label = "Loading" }: { label?: string }) {
-  return <p className="animate-pulse text-sm text-muted">{label}…</p>;
+  return <p data-loading="" className="animate-pulse text-sm text-muted">{label}…</p>;
 }
 
 /** What a failed request means for the person looking: 403 is "not for your role", not an error. */

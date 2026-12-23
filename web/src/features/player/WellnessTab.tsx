@@ -1,6 +1,7 @@
 import { area, line } from "d3-shape";
 import { useHrv, useWellness } from "../../api/hooks";
 import type { HrvView, WellnessView } from "../../api/types";
+import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt, formatShortDate } from "../../ui/format";
@@ -18,6 +19,7 @@ export function zColour(z: number | null | undefined): string {
 }
 
 function Heatmap({ view }: { view: WellnessView }) {
+  const science = useView((s) => s.science);
   return (
     <div className="overflow-x-auto">
       <table className="border-separate border-spacing-[2px] text-[10px]" aria-label="Wellness z-scores per item per day">
@@ -40,32 +42,34 @@ function Heatmap({ view }: { view: WellnessView }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-muted">Numbers are the raw answers (1–5, higher = better); colour is the z-score vs this athlete's previous 28 days (red = worse than usual, blue = better).</p>
+      <p className="mt-2 text-xs text-muted">Numbers are the answers (1–5, higher is better). {science ? "Colour is the z-score vs this athlete's previous 28 days (red = worse than usual, blue = better)." : "Red: worse than this player's usual. Blue: better."}</p>
     </div>
   );
 }
 
 function Today({ view }: { view: WellnessView }) {
+  const science = useView((s) => s.science);
   const today = view.days[view.days.length - 1];
   if (!today) return null;
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-normal">Today</th><th className="font-normal">Answer</th><th className="font-normal">z vs usual</th></tr></thead>
+      <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-normal">Today</th><th className="font-normal">Answer</th>{science && <th className="font-normal">z vs usual</th>}</tr></thead>
       <tbody>
         {today.items.map((i) => (
           <tr key={i.item} className="border-t border-line">
             <td className="py-1.5">{i.item}</td>
             <td className="num">{i.raw ?? "—"}<span className="text-muted">/5</span></td>
-            <td className="num" style={{ color: i.z !== null && i.z < -1 ? "var(--color-caution)" : undefined }}>{fmt(i.z, 1)}</td>
+            {science && <td className="num" style={{ color: i.z !== null && i.z < -1 ? "var(--color-caution)" : undefined }}>{fmt(i.z, 1)}</td>}
           </tr>
         ))}
-        <tr className="border-t border-line"><td className="py-1.5 text-muted">Wellness z (mean)</td><td /><td className="num">{fmt(today.wellnessZ, 2)}</td></tr>
+        {science && <tr className="border-t border-line"><td className="py-1.5 text-muted">Wellness z (mean)</td><td /><td className="num">{fmt(today.wellnessZ, 2)}</td></tr>}
       </tbody>
     </table>
   );
 }
 
 function HrvChart({ view }: { view: HrvView }) {
+  const science = useView((s) => s.science);
   const H = 220;
   const days = view.days;
   const values = days.flatMap((d) => [d.lnRmssd, d.bandLower, d.bandUpper, d.rolling7]).filter((v): v is number => v !== null);
@@ -77,16 +81,16 @@ function HrvChart({ view }: { view: HrvView }) {
   return (
     <Frame height={H} label="HRV: daily lnRMSSD, 7-day average and the athlete's normal band">
       <path d={band} fill="var(--color-text)" opacity={0.08} />
-      <YGrid y={y} format={(v) => v.toFixed(2)} />
+      <YGrid y={y} format={(v) => (science ? v.toFixed(2) : "")} />
       {days.filter((d) => d.lnRmssd !== null).map((d) => (
         <circle key={d.date} cx={x(d.date)} cy={y(d.lnRmssd!)} r={2.5} fill="var(--color-muted)" opacity={0.7}>
           <title>{`${formatShortDate(d.date)}: lnRMSSD ${fmt(d.lnRmssd, 2)}${d.restingHr ? `, resting HR ${d.restingHr}` : ""}`}</title>
         </circle>
       ))}
       <path d={trend} fill="none" stroke="var(--color-tracking)" strokeWidth={2.2} strokeLinecap="round" />
-      {last?.rolling7 != null && <EndLabel x={x(last.date) ?? 0} y={y(last.rolling7)} color="var(--color-tracking)">7-day {fmt(last.rolling7, 2)}</EndLabel>}
+      {last?.rolling7 != null && <EndLabel x={x(last.date) ?? 0} y={y(last.rolling7)} color="var(--color-tracking)">{science ? `7-day ${fmt(last.rolling7, 2)}` : "7 days"}</EndLabel>}
       <DateAxis x={x} height={H} />
-      <text x={PAD.left} y={8} fontSize={10} fill="currentColor">lnRMSSD · shaded = normal band (60-day mean ± 0.5 SD, i.e. SWC = 0.5 × CV)</text>
+      <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "lnRMSSD · shaded = normal band (60-day mean ± 0.5 SD, i.e. SWC = 0.5 × CV)" : "dots: single mornings · line: seven-day average · shaded: this player's normal range"}</text>
     </Frame>
   );
 }
@@ -98,11 +102,12 @@ const POSITION_TEXT: Record<string, string> = {
 };
 
 export function WellnessTab({ athleteId }: { athleteId: number }) {
+  const science = useView((s) => s.science);
   const wellness = useWellness(athleteId, true);
   const hrv = useHrv(athleteId, true);
   return (
     <div className="space-y-5">
-      <Panel title="Wellness vs usual" action={<InfoChip metricKey="wellness-z" />}>
+      <Panel title={science ? "Wellness vs usual" : "Morning answers"} action={<InfoChip metricKey="wellness-z" />}>
         {wellness.isPending ? <Loading /> : wellness.isError ? <QueryError error={wellness.error} /> :
           wellness.data.availability === "NotConsented" ? <EmptyState title="Not available for this athlete" /> :
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -115,7 +120,7 @@ export function WellnessTab({ athleteId }: { athleteId: number }) {
             <Today view={wellness.data} />
           </div>}
       </Panel>
-      <Panel title="HRV trend" action={<InfoChip metricKey="hrv-trend" />}>
+      <Panel title={science ? "HRV trend" : "Heart-rate variability"} action={<InfoChip metricKey="hrv-trend" />}>
         {hrv.isPending ? <Loading /> : hrv.isError ? <QueryError error={hrv.error} /> :
           hrv.data.availability === "NotConsented" ? <EmptyState title="Not available for this athlete" /> :
           hrv.data.availability === "BuildingBaseline" ? <EmptyState title="Building the HRV baseline">The normal band needs 28 readings in 60 days. Never flagged on a single day.</EmptyState> :

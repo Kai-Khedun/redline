@@ -1,5 +1,6 @@
 import { area, line } from "d3-shape";
 import { useCmj } from "../../api/hooks";
+import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt, formatShortDate, signed } from "../../ui/format";
@@ -8,6 +9,7 @@ import { DateAxis, Frame, PAD, YGrid, dateScale, valueScale } from "./chart";
 /** CMJ trend vs the rolling baseline. Changes inside the typical error render faded as "within noise" (brief §5.6). */
 export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
   const cmj = useCmj(athleteId);
+  const science = useView((s) => s.science);
   if (cmj.isPending) return <Loading />;
   if (cmj.isError) return <QueryError error={cmj.error} />;
   const view = cmj.data;
@@ -26,7 +28,7 @@ export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
 
   return (
     <div className="space-y-5">
-      <Panel title="Countermovement jump" action={<InfoChip metricKey="cmj-change" />}>
+      <Panel title={science ? "Countermovement jump" : "Jump height"} action={<InfoChip metricKey="cmj-change" />}>
         {view.availability === "BuildingBaseline" && (
           <p className="mb-3 rounded-md border border-line px-3 py-2 text-sm text-muted">Building baseline ({view.baselineTests}/{view.testsNeeded} tests). Changes are shown once there are {view.testsNeeded} earlier tests to compare with.</p>
         )}
@@ -40,12 +42,13 @@ export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
             </circle>
           ))}
           <DateAxis x={x} height={H} every={2} />
-          <text x={PAD.left} y={8} fontSize={10} fill="currentColor">jump height (cm) · dashed = mean of previous 6 tests · shaded = within typical error</text>
+          <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "jump height (cm) · dashed = mean of previous 6 tests · shaded = within typical error" : "centimetres · dashed: this player's usual · shaded: normal day-to-day wobble"}</text>
         </Frame>
         <p className="mt-2 text-sm">
           Latest {formatShortDate(latest.date)}: <span className="num">{fmt(latest.heightCm, 1)}</span> cm
-          {latest.changePct !== null && <> (<span className="num">{signed(latest.changePct)}%</span>, {latest.wording}; TE <span className="num">{fmt(latest.typicalErrorCm, 2)}</span> cm, SWC <span className="num">{fmt(latest.swcCm, 2)}</span> cm)</>}
-          {latest.rsiMod !== null && <> · RSImod <span className="num">{fmt(latest.rsiMod, 2)}</span> m/s</>}
+          {!science && latest.changePct !== null && <>, <span className="num">{signed(latest.changePct)}%</span> against their usual{latest.isWithinNoise ? ", which is within the normal wobble" : ""}</>}
+          {science && latest.changePct !== null && <> (<span className="num">{signed(latest.changePct)}%</span>, {latest.wording}; TE <span className="num">{fmt(latest.typicalErrorCm, 2)}</span> cm, SWC <span className="num">{fmt(latest.swcCm, 2)}</span> cm)</>}
+          {science && latest.rsiMod !== null && <> · RSImod <span className="num">{fmt(latest.rsiMod, 2)}</span> m/s</>}
         </p>
       </Panel>
     </div>

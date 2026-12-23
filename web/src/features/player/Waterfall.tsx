@@ -13,44 +13,47 @@ export function waterfallRows(index: ReadinessIndex) {
   return { rows, end: level };
 }
 
+/** The steps in everyday words. */
+const PLAIN_STEP: Record<string, string> = { wellness: "Morning answers", hrv: "Heart-rate variability", cmj: "Jumping", load: "Training" };
+
 /**
  * The explainable Readiness Index (brief §1 "The Why", §5.8): 100 → each penalty → final index, with the evidence and the
  * formula behind every bar. It is a summary of today's signals, not a prediction. `colour` is the page header's index colour.
  */
-export function Waterfall({ index, colour }: { index: ReadinessIndex; colour: string }) {
+export function Waterfall({ index, colour, plain = false }: { index: ReadinessIndex; colour: string; plain?: boolean }) {
   const { rows, end } = waterfallRows(index);
   const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
   return (
     <div>
-      <ol className="space-y-2" aria-label="Readiness index breakdown">
-        <li className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 text-sm">
+      <ol className="space-y-2" aria-label="Readiness index breakdown" style={{ ["--label" as string]: plain ? "10rem" : "7rem" }}>
+        <li className="grid grid-cols-[var(--label)_1fr_3.5rem] items-center gap-3 text-sm">
           <span className="text-muted">Start</span>
           <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded bg-line" style={{ width: "100%" }} /></div>
           <span className="num text-right">{fmt(index.start)}</span>
         </li>
-        {rows.map(({ step, from, to }) => (
-          <li key={step.key} className="grid grid-cols-[7rem_1fr_3.5rem] items-start gap-3 text-sm">
-            <span className="flex items-center gap-1.5 pt-0.5 text-text">{step.label}<InfoChip metricKey={step.metricKey} /></span>
+        {rows.map(({ step, from, to }, i) => (
+          <li key={step.key} className="grid grid-cols-[var(--label)_1fr_3.5rem] items-start gap-3 text-sm">
+            <span className="flex items-center gap-1.5 pt-0.5 text-text">{plain ? (PLAIN_STEP[step.key.toLowerCase()] ?? step.label) : <>{step.label}<InfoChip metricKey={step.metricKey} /></>}</span>
             <div>
               <div className="relative h-3 rounded bg-bg">
                 {step.penalty > 0 ? (
-                  <div className="absolute inset-y-0 rounded bg-flag/80" style={{ left: pct(to), width: pct(from - to) }} />
+                  <div className="grow-x absolute inset-y-0 rounded bg-flag/80" style={{ left: pct(to), width: pct(from - to), transformOrigin: "right", ["--i" as string]: i * 3 }} />
                 ) : (
                   <div className="absolute inset-y-0 w-0.5 bg-line" style={{ left: pct(from) }} />
                 )}
               </div>
-              <p className="mt-1 text-xs text-muted">{step.evidence}{step.unit && step.penalty > 0 ? ` · ${step.weight} × ${fmt(step.deviationUsed, step.unit === "flags" ? 0 : 2)} ${step.unit}` : ""}</p>
+              {!plain && <p className="mt-1 text-xs text-muted">{step.evidence}{step.unit && step.penalty > 0 ? ` · ${step.weight} × ${fmt(step.deviationUsed, step.unit === "flags" ? 0 : 2)} ${step.unit}` : ""}</p>}
             </div>
             <span className={`num pt-0.5 text-right ${step.penalty > 0 ? "text-flag" : "text-muted"}`}>{step.penalty > 0 ? `−${fmt(step.penalty, 1)}` : "0"}</span>
           </li>
         ))}
-        <li className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 border-t border-line pt-2 text-sm">
+        <li className="grid grid-cols-[var(--label)_1fr_3.5rem] items-center gap-3 border-t border-line pt-2 text-sm">
           <span className="text-text">Index</span>
           <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded" style={{ width: pct(end), background: colour }} /></div>
           <span className="num text-right" style={{ color: colour }}>{fmt(index.index, 1)}</span>
         </li>
       </ol>
-      <p className="mt-3 text-xs text-muted">{index.label}. Bars add up exactly to the index.</p>
+      <p className="mt-3 text-xs text-muted">{index.label}. {plain ? "Each bar is what today's data takes off a perfect 100." : "Bars add up exactly to the index."}</p>
     </div>
   );
 }

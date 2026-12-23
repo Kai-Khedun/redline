@@ -23,6 +23,10 @@ const ICONS = {
   // How much of the data arrived: a signal with a gap.
   trust: <><path d="M3 16.5v-4M7 16.5v-7M11 16.5v-10" /><path d="M15 16.5v-13" strokeDasharray="2 2.6" /></>,
   report: <><path d="M4.5 2.5h7.5l3.5 3.5v11.5h-11z" /><path d="M7.5 9.5h5M7.5 12.5h5M7.5 15h3" /></>,
+  // A dot sending its position.
+  live: <><circle cx="10" cy="10" r="1.8" fill="currentColor" /><path d="M6.6 6.6a4.8 4.8 0 0 0 0 6.8M13.4 6.6a4.8 4.8 0 0 1 0 6.8M4 4a8.5 8.5 0 0 0 0 12M16 4a8.5 8.5 0 0 1 0 12" /></>,
+  // A route ending in a dot.
+  run: <><path d="M3.5 16.5c5 0 1.5-6 6-6s2.5-5 5-5" /><circle cx="15.7" cy="5.3" r="1.8" fill="currentColor" /></>,
   setup: <><path d="M3 6h8M15 6h2M3 14h2M9 14h8" /><circle cx="13" cy="6" r="2" /><circle cx="7" cy="14" r="2" /></>,
   day: <><circle cx="10" cy="10" r="3.4" /><path d="M10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M15.3 4.7l-1.1 1.1M5.8 14.2l-1.1 1.1" /></>,
   privacy: <><rect x="4" y="9" width="12" height="8.5" rx="1.5" /><path d="M6.8 9V6.4a3.2 3.2 0 0 1 6.4 0V9" /></>,

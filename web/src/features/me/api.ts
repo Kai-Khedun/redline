@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiPost } from "../../api/client";
-import type { CheckInAnswers, ConsentCentre, Me } from "../../api/types";
+import type { CheckInAnswers, ConsentCentre, Me, MintCard, Run, RunSummary } from "../../api/types";
 import { useSession } from "../../state/session";
 
 // The athlete app talks to /api/me and /api/checkins with the athlete's sign-in token; the API returns only the
@@ -14,6 +14,25 @@ function useKeys() {
 export function useMe() {
   const { me } = useKeys();
   return useQuery<Me, ApiError>({ queryKey: me, queryFn: () => apiGet("/api/me"), retry: false });
+}
+
+/** The athlete's own card, if they have minted it. */
+export function useMyCard() {
+  const { role, athleteId } = useSession();
+  return useQuery<MintCard, ApiError>({ queryKey: [role, athleteId, "card"], queryFn: () => apiGet("/api/me/card"), retry: false });
+}
+
+/** The newest run the athlete kept, whole, ready to replay; null if there is none. */
+export function useLatestRun() {
+  const { role, athleteId } = useSession();
+  return useQuery<Run | null, ApiError>({
+    queryKey: [role, athleteId, "runs", "latest"],
+    queryFn: async () => {
+      const [latest] = await apiGet<RunSummary[]>("/api/me/runs");
+      return latest ? apiGet<Run>(`/api/me/runs/${latest.id}`) : null;
+    },
+    retry: false,
+  });
 }
 
 /** After a write every other view of this athlete (Player 360) is stale too: drop it all except the static meta. */

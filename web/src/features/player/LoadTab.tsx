@@ -2,6 +2,7 @@ import { line } from "d3-shape";
 import { useState } from "react";
 import { useLoad } from "../../api/hooks";
 import type { Acwr, LoadView } from "../../api/types";
+import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt, formatShortDate, signed } from "../../ui/format";
@@ -15,7 +16,7 @@ const BAND_TEXT: Record<string, string> = {
 };
 
 /** The hero: daily sRPE bars with acute and chronic EWMA lines (brief §4.2, §5.2). */
-function LoadChart({ view }: { view: LoadView }) {
+function LoadChart({ view, science }: { view: LoadView; science: boolean }) {
   const H = 240;
   const days = view.days;
   const x = dateScale(days.map((d) => d.date));
@@ -28,7 +29,7 @@ function LoadChart({ view }: { view: LoadView }) {
   const locked = view.ewma.availability === "BuildingBaseline";
   return (
     <Frame height={H} label={`Daily session load with acute and chronic load lines, ${formatShortDate(view.from)} to ${formatShortDate(view.to)}`}>
-      <YGrid y={y} format={(v) => fmt(v)} />
+      <YGrid y={y} format={(v) => (science ? fmt(v) : "")} />
       {days.map((d) => (
         <rect key={d.date} x={(x(d.date) ?? 0) - bar / 2} y={y(d.loadAu)} width={bar} height={y(0) - y(d.loadAu)} rx={1.5}
           fill={d.imputedSessions > 0 ? "var(--color-nodata)" : "var(--color-line)"} opacity={d.imputedSessions > 0 ? 0.6 : 1}>
@@ -39,12 +40,12 @@ function LoadChart({ view }: { view: LoadView }) {
         <>
           <path d={path("chronicEwmaAu")} fill="none" stroke="var(--color-text)" strokeOpacity={0.7} strokeWidth={2} strokeDasharray="2 4" strokeLinecap="round" />
           <path d={path("acuteEwmaAu")} fill="none" stroke="var(--color-tracking)" strokeWidth={2.2} strokeLinecap="round" />
-          {last?.acuteEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.acuteEwmaAu)} color="var(--color-tracking)">Acute {fmt(last.acuteEwmaAu)}</EndLabel>}
-          {last?.chronicEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.chronicEwmaAu) + 12} color="var(--color-text)">Chronic {fmt(last.chronicEwmaAu)}</EndLabel>}
+          {last?.acuteEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.acuteEwmaAu)} color="var(--color-tracking)">{science ? `Acute ${fmt(last.acuteEwmaAu)}` : "Recent"}</EndLabel>}
+          {last?.chronicEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.chronicEwmaAu) + 12} color="var(--color-text)">{science ? `Chronic ${fmt(last.chronicEwmaAu)}` : "Used to"}</EndLabel>}
         </>
       )}
       <DateAxis x={x} height={H} />
-      <text x={PAD.left} y={8} fontSize={10} fill="currentColor">AU per day</text>
+      {science && <text x={PAD.left} y={8} fontSize={10} fill="currentColor">AU per day</text>}
     </Frame>
   );
 }
@@ -94,8 +95,39 @@ function RatioReadout({ acwr }: { acwr: Acwr }) {
   );
 }
 
+const PLAIN_SESSIONS = 6;
+
+/** The same data without the ratio, the methods and the tables: how much, compared with what they're used to. */
+function PlainLoad({ view, locked }: { view: LoadView; locked: boolean }) {
+  const sessions = view.gpsSessions.slice(0, PLAIN_SESSIONS);
+  return (
+    <div className="space-y-8">
+      <Panel title="Training, day by day">
+        <LoadChart view={view} science={false} />
+        {locked && <p className="mt-2 text-sm text-muted">The lines appear in {view.ewma.unlocksInDays} days, once there's a month of history to compare with.</p>}
+      </Panel>
+      {sessions.length > 0 && (
+        <section aria-labelledby="last-sessions">
+          <h3 id="last-sessions" className="text-base font-medium">Last sessions, from the GPS vest</h3>
+          <ul className="mt-2 divide-y divide-line">
+            {sessions.map((g) => (
+              <li key={`${g.date}-${g.title}`} className="flex flex-wrap items-baseline gap-x-6 py-2.5">
+                <span className="num w-16 text-sm text-muted">{formatShortDate(g.date)}</span>
+                <span className="min-w-40 flex-1">{g.title.replace(/^MD[+\-−]?\d*\s+/, "")}</span>
+                <span className="w-24 text-right"><span className="num">{fmt(g.totalDistanceM / 1000, 1)}</span> <span className="text-sm text-muted">km</span></span>
+                <span className="w-40 text-right"><span className="text-sm text-muted">top speed</span> <span className="num">{fmt(g.maxSpeedKmh, 1)}</span> <span className="text-sm text-muted">km/h</span></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 export function LoadTab({ athleteId }: { athleteId: number }) {
   const load = useLoad(athleteId);
+  const science = useView((s) => s.science);
   const [method, setMethod] = useState<"Ewma" | "UncoupledRolling">("Ewma");
   if (load.isPending) return <Loading />;
   if (load.isError) return <QueryError error={load.error} />;
@@ -104,11 +136,12 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
 
   const acwr = method === "Ewma" ? view.ewma : view.uncoupled;
   const locked = view.ewma.availability === "BuildingBaseline";
+  if (!science) return <PlainLoad view={view} locked={locked} />;
   return (
     <div className="space-y-5">
       <Panel title="Acute vs chronic load" action={<InfoChip metricKey="acwr-ewma" label="Why is this metric contested?" />}>
         <div className={`relative ${locked ? "opacity-60" : ""}`}>
-          <LoadChart view={view} />
+          <LoadChart view={view} science />
           {locked && (
             <div className="absolute inset-0 flex items-center justify-center">
               <p className="rounded-lg border border-line bg-bg/90 px-4 py-3 text-center text-sm">
