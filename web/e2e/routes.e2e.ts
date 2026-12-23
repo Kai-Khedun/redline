@@ -280,6 +280,23 @@ test("reduced motion: nothing keeps moving and numbers show straight away", asyn
   expect(endless).toBe(0);
 });
 
+test("planner on a phone: tapping a dot chooses that player, whoever's name is next to it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, "HeadOfPerformance");
+  await page.goto("/planner");
+  await expect(page.getByRole("button", { name: "Play the week" })).toBeVisible({ timeout: 20_000 }); // the dots have settled
+  const wrong = await page.evaluate(async () => {
+    const dots = [...document.querySelectorAll<HTMLButtonElement>('ul[aria-label^="The squad"] button')];
+    dots[0]!.scrollIntoView({ block: "center" });
+    await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
+    return dots.filter((dot) => {
+      const box = dot.getBoundingClientRect();
+      return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest("button") !== dot;
+    }).map((dot) => dot.textContent);
+  });
+  expect(wrong).toEqual([]);
+});
+
 test("staff can reach every page from a phone", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });

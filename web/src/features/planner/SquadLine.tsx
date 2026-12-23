@@ -76,7 +76,7 @@ export function SquadLine({ athletes, bands, ratioOf, selected, onSelect }: Prop
                     className={`display group relative flex items-center justify-center rounded-full border-[1.5px] leading-none font-bold transition-[background-color,border-color,box-shadow,color] duration-500 ${more ? "border-caution bg-[color-mix(in_srgb,var(--color-caution)_85%,var(--color-surface))] text-bg shadow-[0_0_26px_color-mix(in_srgb,var(--color-caution)_55%,transparent)]" : less ? "border-dashed border-muted/70 bg-bg text-muted" : "border-muted/70 bg-raised text-text"} ${chosen ? "outline-2 outline-offset-3 outline-text" : ""}`}
                     style={{ width: size, height: size, fontSize: size * 0.52 }}>
                     {athlete.shirtNumber}
-                    <span className={`absolute ${nameOnLeft ? "right-full mr-1.5" : "left-full ml-1.5"} rounded bg-bg/80 px-1 font-sans text-xs font-medium whitespace-nowrap text-text transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 ${chosen || (more && over <= NAMED_DOTS) ? "opacity-100" : "opacity-0"}`}>{firstName(athlete.name)}</span>
+                    <span className={`pointer-events-none absolute ${nameOnLeft ? "right-full mr-1.5" : "left-full ml-1.5"} rounded bg-bg/80 px-1 font-sans text-xs font-medium whitespace-nowrap text-text transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 ${chosen || (more && over <= NAMED_DOTS) ? "opacity-100" : "opacity-0"}`}>{firstName(athlete.name)}</span>
                     <span className="sr-only">: {where}</span>
                   </button>
                 </li>
