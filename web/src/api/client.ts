@@ -31,6 +31,10 @@ export async function apiPut<T>(path: string, body: unknown): Promise<T> {
   return send<T>(path, { method: "PUT", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
+export async function apiDelete(path: string): Promise<void> {
+  await send<unknown>(path, { method: "DELETE", headers: authHeaders() });
+}
+
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
@@ -47,5 +51,5 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
     }
     throw new ApiError(response.status, detail);
   }
-  return (await response.json()) as T;
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }

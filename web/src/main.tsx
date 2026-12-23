@@ -15,7 +15,7 @@ const queryClient = new QueryClient();
 
 // The athlete app is installable (brief §4.6). Only in production builds: in development a cached shell would hide changes.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"));
+  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => undefined));
 }
 
 createRoot(document.getElementById("root")!).render(

@@ -55,6 +55,10 @@
 }
 .orb-pulse { animation: orb-pulse 2.8s ease-in-out infinite; }
 
+/* Something is live: a phone sharing, a session running. */
+@keyframes live-dot { 50% { opacity: 0.35; } }
+.live-dot { animation: live-dot 1.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .orb-pulse { animation: none; opacity: 0.35; }
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }

@@ -197,6 +197,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RunUploadDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/live/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveInviteDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/options": {
         parameters: {
             query?: never;
@@ -1911,6 +2035,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MintCardDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checkins/wellness": {
         parameters: {
             query?: never;
@@ -2501,6 +2678,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunSummaryDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RunUploadDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveSessionDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2675,6 +3091,7 @@ export interface components {
             tabs: components["schemas"]["TabAccessDto"];
             /** @description Plain words for a non-available athlete ("full training, not yet match-fit …"); null when available. */
             availabilityNote: null | string;
+            plainVerdict: string;
         };
         /** @description One athlete's data quality. */
         AthleteTrustDto: {
@@ -2764,7 +3181,10 @@ export interface components {
             /** @description "needs-a-look", "keep-an-eye-on" or "availability". */
             section: string;
             severity: string;
+            /** @description The finding in sport-science words, with its numbers. */
             text: string;
+            /** @description The same finding as short everyday sentences. */
+            plain: string[];
         };
         /** @description One quality on the card. */
         CardQualityDto: {
@@ -2993,6 +3413,7 @@ export interface components {
             deviation: null | number;
             unit: string;
             reason: string;
+            plain: string;
         };
         /** @description A team session without a clean GPS record. */
         GpsIssueDto: {
@@ -3169,6 +3590,18 @@ export interface components {
             checkInCompliancePct: null | number;
             /** Format: int32 */
             daysToNextMatch: null | number;
+            squadTrainingPlain: string;
+        };
+        /** @description What a phone sees before it joins. */
+        LiveInviteDto: {
+            code: string;
+            clubName: string;
+        };
+        /** @description A live session: the code phones join with. */
+        LiveSessionDto: {
+            code: string;
+            /** Format: date-time */
+            expiresUtc: string;
         };
         LoadFlagDto: {
             kind: string;
@@ -3177,6 +3610,7 @@ export interface components {
             /** Format: double */
             threshold: number;
             text: string;
+            plain: string;
         };
         LoadViewDto: {
             /** Format: date */
@@ -3260,6 +3694,8 @@ export interface components {
             /** Format: double */
             loadAu: null | number;
             isToday: boolean;
+            /** @description Planned days: how hard the session is meant to be, in words ("easy", "hard"); null for past days. */
+            effort: null | string;
         };
         /** @description The Athlete Card. */
         MintCardDto: {
@@ -4182,6 +4618,86 @@ export interface components {
         RtpTargetDto: {
             /** Format: double */
             targetPct: number;
+        };
+        /** @description A run, ready to replay. Positions are metres from where it started, never a place on Earth. */
+        RunDto: {
+            /**
+             * Format: int32
+             * @description Set for a saved run; null for a preview, which is never stored.
+             */
+            id: null | number;
+            name: string;
+            source: string;
+            /** Format: date */
+            recordedOn: null | string;
+            /** Format: double */
+            durationS: number;
+            /** Format: double */
+            movingS: number;
+            /** Format: double */
+            distanceM: number;
+            /**
+             * Format: double
+             * @description Mean speed of the fastest 5 seconds.
+             */
+            fastestKmh: null | number;
+            /**
+             * Format: double
+             * @description When those 5 seconds start on the path's clock.
+             */
+            fastestStartS: null | number;
+            /** Format: double */
+            sampleRateHz: number;
+            /** Format: double */
+            accuracyM: null | number;
+            /** @description False for phones and watches (about one position a second): no sprint numbers are given. */
+            sprintsReliable: boolean;
+            /**
+             * Format: double
+             * @description High-speed running, only when the recording is fast enough to trust.
+             */
+            hsrM: null | number;
+            /**
+             * Format: int32
+             * @description Sprint efforts, only when the recording is fast enough to trust.
+             */
+            sprints: null | number;
+            /** Format: int32 */
+            droppedFixes: number;
+            /** @description What this recording can and can't tell you, in plain words. */
+            note: string;
+            path: components["schemas"]["RunPathDto"];
+        };
+        /** @description The path as parallel lists, one entry per point. */
+        RunPathDto: {
+            /** @description Seconds since the start. */
+            t: number[];
+            /** @description Metres east of the start. */
+            x: number[];
+            /** @description Metres north of the start. */
+            y: number[];
+            /** @description Speed. */
+            kmh: number[];
+            /** @description Indexes that start again after a pause. */
+            breaks: number[];
+        };
+        /** @description A saved run in the athlete's list. */
+        RunSummaryDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: date */
+            recordedOn: null | string;
+            /** Format: double */
+            distanceM: number;
+            /** Format: double */
+            durationS: number;
+        };
+        /** @description A run file as text (GPX, TCX or CSV). */
+        RunUploadDto: {
+            fileName: string;
+            content: string;
+            name: null | string;
         };
         /** @description A session the athlete took part in. */
         SessionToRateDto: {

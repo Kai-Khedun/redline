@@ -4,6 +4,7 @@ import { ComingSoon } from "../features/placeholders/ComingSoon";
 import { Loading } from "../ui/Panel";
 import { isSignedIn, useSession } from "../state/session";
 import { Layout } from "./Layout";
+import { PublicShell } from "./PublicShell";
 
 // Every page is its own chunk, loaded when opened: an athlete on a phone never downloads the staff pages (and The
 // Pulse's three.js and SignalR only load for The Pulse).
@@ -20,6 +21,9 @@ const RtpPage = lazy(() => import("../features/rtp/RtpPage"));
 const DataTrustPage = lazy(() => import("../features/trust/DataTrustPage"));
 const PrivacyPage = lazy(() => import("../features/me/PrivacyPage"));
 const SignInPage = lazy(() => import("../features/auth/SignInPage"));
+const RunPage = lazy(() => import("../features/runs/RunPage"));
+const LivePage = lazy(() => import("../features/live/LivePage"));
+const TrackPage = lazy(() => import("../features/live/TrackPage"));
 const WeeklyReportPage = lazy(() => import("../features/reports/WeeklyReportPage"));
 
 /** Every staff and athlete page needs a sign-in; without one (or once it expires) the sign-in page opens. */
@@ -32,6 +36,12 @@ function RequireSignIn() {
   return <Layout />;
 }
 
+/** Open to everyone: inside the app when signed in, on its own page when not. */
+function OpenPage() {
+  const session = useSession();
+  return isSignedIn(session) ? <Layout /> : <PublicShell />;
+}
+
 export function App() {
   const { role, athleteId } = useSession();
   return (
@@ -40,7 +50,12 @@ export function App() {
       <Route path="join/:token" element={<Suspense fallback={<Loading />}><JoinPage /></Suspense>} />
       <Route path="guardian/:token" element={<Suspense fallback={<Loading />}><GuardianPage /></Suspense>} />
       <Route path="login" element={<Suspense fallback={<Loading />}><SignInPage /></Suspense>} />
+      <Route path="track/:code" element={<Suspense fallback={<Loading />}><TrackPage /></Suspense>} />
+      <Route element={<OpenPage />}>
+        <Route path="run" element={<Suspense fallback={<Loading />}><RunPage /></Suspense>} />
+      </Route>
       <Route element={<RequireSignIn />}>
+        <Route path="live" element={<Suspense fallback={<Loading />}><LivePage /></Suspense>} />
         <Route index element={role === "Athlete" && athleteId ? <Navigate to="/me" replace /> : <Suspense fallback={<Loading />}><CommandCentre /></Suspense>} />
         <Route path="me" element={<Suspense fallback={<Loading />}><MePage /></Suspense>} />
         <Route path="me/privacy" element={<Suspense fallback={<Loading />}><PrivacyPage /></Suspense>} />

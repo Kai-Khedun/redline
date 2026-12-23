@@ -68,3 +68,11 @@ export type ReportPlayer = S["ReportPlayerDto"];
 export type ReportDay = S["ReportDayDto"];
 export type ReportRtp = S["ReportRtpDto"];
 export type MyRtp = S["MyRtpDto"];
+export type Run = S["RunDto"];
+export type RunSummary = S["RunSummaryDto"];
+export type LiveSession = S["LiveSessionDto"];
+export type LiveInvite = S["LiveInviteDto"];
+/** Sent by the live hub (SignalR), so it isn't in the generated contract. Mirrors LiveRunnerDto. */
+export interface LiveRunner {
+  id: number; name: string; colour: number; x: number; y: number; accuracyM: number | null; kmh: number | null; distanceM: number; fastestKmh: number | null; elapsedS: number; isTest: boolean;
+}

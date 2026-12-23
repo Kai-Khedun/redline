@@ -61,6 +61,10 @@ services:
       context: web
     ports:
       - "${REDLINE_WEB_PORT:-8090}:80"
+      # The same app over https, for live phones on your Wi-Fi: https://<this computer's address>:8443
+      - "${REDLINE_HTTPS_PORT:-8443}:443"
+    environment:
+      REDLINE_LAN_IP: ${REDLINE_LAN_IP:-}
     depends_on:
       - api
 
