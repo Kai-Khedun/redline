@@ -126,7 +126,7 @@ export default function RtpPage() {
   const science = useView((v) => v.science);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor));
   if (actions.board.isPending) return <Loading label="Loading the return-to-play board" />;
-  if (actions.board.isError) return <QueryError error={actions.board.error} />;
+  if (actions.board.isError) return <QueryError error={actions.board.error} page="Return to play" />;
   const board = actions.board.data;
   if (!science) return <PlainBoard board={board} actions={actions} />;
   const onDragEnd = (event: DragEndEvent) => {

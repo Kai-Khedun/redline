@@ -5,7 +5,7 @@ import type { AthleteTrust, DataTrust, TrustShare } from "../../api/types";
 import { useSession } from "../../state/session";
 import { formatDate, formatShortDate } from "../../ui/format";
 import { useView } from "../../state/view";
-import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { PlainTrust } from "./PlainTrust";
 
 /** States whose detail adds numbers ("13 of 28 days"); for the others the state says it all. */
@@ -77,7 +77,7 @@ export default function DataTrustPage() {
   const science = useView((v) => v.science);
   const trust = useQuery<DataTrust, ApiError>({ queryKey: [role, athleteId, "/api/data-trust"], queryFn: () => apiGet("/api/data-trust"), retry: false });
   if (trust.isPending) return <Loading label="Loading data trust" />;
-  if (trust.isError) return <QueryError error={trust.error} />;
+  if (trust.isError) return <QueryError error={trust.error} page="Data trust" />;
   if (!science) return <PlainTrust trust={trust.data} />;
   const t = trust.data;
   const low = t.athletes.filter((a) => [a.checkIns, a.rpe, a.gps].some((s) => s.low)).length;
@@ -95,7 +95,7 @@ export default function DataTrustPage() {
       </header>
       <details className="text-sm text-muted"><summary className="cursor-pointer text-tracking">How is the score worked out?</summary><p className="mt-1 max-w-3xl">{t.scoreFormula}</p></details>
       <Panel title="Per athlete, least complete first">
-        <div className="relative overflow-x-auto">
+        <ScrollStrip label="Data trust by player">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
               <tr>
@@ -109,7 +109,7 @@ export default function DataTrustPage() {
             </thead>
             <tbody>{t.athletes.map((a) => <Row key={a.athleteId} a={a} />)}</tbody>
           </table>
-        </div>
+        </ScrollStrip>
       </Panel>
     </div>
   );

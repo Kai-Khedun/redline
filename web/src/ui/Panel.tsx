@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../api/client";
 
 export function Panel({ title, action, children, className = "" }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -34,10 +34,46 @@ export function Loading({ label = "Loading" }: { label?: string }) {
   return <p data-loading="" className="animate-pulse text-sm text-muted">{label}…</p>;
 }
 
-/** What a failed request means for the person looking: 403 is "not for your role", not an error. */
-export function QueryError({ error }: { error: ApiError | null }) {
-  if (error?.status === 403) {
-    return <EmptyState title="Not available for your role">{error.message}</EmptyState>;
-  }
-  return <EmptyState title="Couldn't load this">{error?.message ?? "Unknown error"}</EmptyState>;
+/** What a failed request means for the person looking: 403 is "not for your role", not an error. `page` names the page when the whole page is missing. */
+export function QueryError({ error, page }: { error: ApiError | null; page?: string }) {
+  const message = error?.status === 403
+    ? <EmptyState title="Not available for your role">{error.message}</EmptyState>
+    : <EmptyState title="Couldn't load this">{error?.message ?? "Unknown error"}</EmptyState>;
+  if (!page) return message;
+  return (
+    <div className="space-y-6">
+      <h1 className="display text-5xl leading-none font-extrabold uppercase">{page}</h1>
+      {message}
+    </div>
+  );
+}
+
+/**
+ * A table or chart wider than a phone, in a strip that scrolls sideways. A side with more behind it fades out. It can be
+ * focused, so arrow keys scroll it too. `fromEnd` starts at the right, where a chart has its newest day.
+ */
+export function ScrollStrip({ label, fromEnd = false, children }: { label: string; fromEnd?: boolean; children: ReactNode }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  const look = () => {
+    const el = strip.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+  };
+  useEffect(() => {
+    if (fromEnd && strip.current) strip.current.scrollLeft = strip.current.scrollWidth;
+    look();
+    window.addEventListener("resize", look);
+    return () => window.removeEventListener("resize", look);
+  }, [fromEnd]);
+  const edge = (fades: boolean) => (fades ? "transparent" : "#000");
+  const fade = `linear-gradient(to right, ${edge(more.left)}, #000 2rem, #000 calc(100% - 2rem), ${edge(more.right)})`;
+  return (
+    <div ref={strip} role="region" aria-label={label} tabIndex={0} onScroll={look} className="relative overflow-x-auto"
+      style={more.left || more.right ? { maskImage: fade } : undefined}>
+      {children}
+    </div>
+  );
 }

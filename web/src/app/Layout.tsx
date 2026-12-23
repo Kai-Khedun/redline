@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useMeta } from "../api/hooks";
 import { useAuthOptions, useDemoLogin, useSignOut } from "../features/auth/api";
+import { ONLINE } from "../online/online";
 import { useSession } from "../state/session";
 import { useView } from "../state/view";
 import { NavIcon, type IconName } from "../ui/Icons";
@@ -22,7 +23,8 @@ const NAV: NavItem[] = [
   { to: "/setup", label: "Setup", icon: "setup" },
 ];
 
-const staffPages = (role: string) => NAV.filter((n) => role !== "Coach" || n.coach !== false);
+/** Live needs a server for phones to connect to, and the online copy has none. */
+const staffPages = (role: string) => NAV.filter((n) => (role !== "Coach" || n.coach !== false) && !(ONLINE && n.to === "/live"));
 
 /** The athlete app's own pages (the staff pages are role-gated in the API anyway). */
 const ATHLETE_NAV: NavItem[] = [
@@ -54,7 +56,7 @@ function UserMenu() {
           <label className="sr-only" htmlFor="role">Demo role</label>
           <select id="role" value={role} disabled={demo.isPending} title="Demo role"
             onChange={(e) => switchTo(e.target.value, athleteId ?? options.data.athletes[0]?.id ?? null)}
-            className="min-w-0 max-w-[13rem] flex-1 truncate rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
+            className={`min-w-0 truncate rounded-md border border-line bg-raised px-2 py-1.5 text-sm sm:max-w-[13rem] ${role === "Athlete" ? "w-24" : "flex-auto"}`}>
             {options.data.roles.map((r) => (
               <option key={r.key} value={r.key} title={r.sees}>{r.label}</option>
             ))}
@@ -63,7 +65,7 @@ function UserMenu() {
             <>
               <label className="sr-only" htmlFor="athlete">Signed in as</label>
               <select id="athlete" value={athleteId ?? ""} disabled={demo.isPending} onChange={(e) => switchTo("Athlete", Number(e.target.value))}
-                className="min-w-0 max-w-[13rem] flex-1 truncate rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
+                className="min-w-0 flex-auto truncate sm:max-w-[13rem] rounded-md border border-line bg-raised px-2 py-1.5 text-sm">
                 {options.data.athletes.map((a) => (
                   <option key={a.id} value={a.id}>#{a.shirtNumber} {a.name}</option>
                 ))}
@@ -92,7 +94,7 @@ function WordsSwitch({ className }: { className: string }) {
 }
 
 /** On a phone these four sit under your thumb; the rest open from More. */
-const PHONE_TABS = ["/", "/planner", "/pulse", "/live"];
+const PHONE_TABS = ["/", "/planner", "/pulse", ONLINE ? "/run" : "/live"];
 
 /** The phone's menu: a bar along the bottom of the screen. Athletes have tabs at the top of their own pages instead. */
 function PhoneNav({ pages }: { pages: NavItem[] }) {
@@ -160,19 +162,25 @@ export function Layout() {
         <header className="vt-header sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur print:hidden">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <div className="min-w-0">
-              <p className="truncate text-sm text-text">{meta.data ? `${meta.data.clubName} · ${meta.data.squadName}` : "Redline"}</p>
-              <p className="num truncate text-xs text-muted">{meta.data ? `${formatDate(meta.data.asOf)} · end of day` : " "}</p>
+              {/* A phone has room for the short version only. */}
+              <p className="truncate text-sm text-text">
+                {meta.data ? <>{meta.data.clubName}<span className="hidden sm:inline"> · {meta.data.squadName}</span></> : "Redline"}
+              </p>
+              <p className="num truncate text-xs text-muted">
+                {meta.data ? <>{formatDate(meta.data.asOf)}<span className="hidden sm:inline"> · end of day</span></> : " "}
+              </p>
             </div>
             {meta.data?.isSynthetic && (
-              <span className="shrink-0 rounded border border-line px-2 py-0.5 text-[11px] uppercase tracking-wider text-muted" title={meta.data.credits[0]}>
+              <span className={`shrink-0 rounded border border-line px-2 py-0.5 text-[11px] uppercase tracking-wider text-muted ${role === "Athlete" ? "" : "hidden sm:inline"}`} title={meta.data.credits[0]}>
                 {options.data?.publicDemo ? "Public demo" : "Demo data"}
               </span>
             )}
           </div>
-          {/* Phones: the user menu has its own full-width row, so the header is always two rows tall. */}
-          <div className="flex w-full min-w-0 items-center gap-3 sm:ml-auto sm:w-auto">
-            {/* On a phone the athlete app has no room for it, and is in plain words anyway. */}
-            <WordsSwitch className={role === "Athlete" ? "hidden sm:flex" : "flex"} />
+          {role !== "Athlete" && <WordsSwitch className="flex sm:hidden" />}
+          {/* Phones and tablets: the user menu has its own full-width row, so the club's name is never cut off. */}
+          <div className="flex w-full min-w-0 items-center gap-3 lg:ml-auto lg:w-auto">
+            {/* On a phone it sits beside the club's name instead. The athlete app is in plain words anyway. */}
+            <WordsSwitch className="hidden sm:flex" />
             <UserMenu />
           </div>
         </header>

@@ -1,16 +1,22 @@
 import { scaleLinear, scalePoint } from "d3-scale";
 import type { ReactNode } from "react";
+import { ScrollStrip } from "../../ui/Panel";
 import { formatShortDate } from "../../ui/format";
 
 export const W = 760;
-export const PAD = { top: 12, right: 64, bottom: 24, left: 40 };
+export const PAD = { top: 12, right: 84, bottom: 24, left: 40 };
 
-/** A responsive SVG with a fixed coordinate system (viewBox), thin gridlines and a date axis. */
+/**
+ * A responsive SVG with a fixed coordinate system (viewBox), thin gridlines and a date axis. It never shrinks below the
+ * size its labels can be read at: on a phone it scrolls sideways instead, and starts at the newest day.
+ */
 export function Frame({ height, label, children }: { height: number; label: string; children: ReactNode }) {
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className="h-auto w-full overflow-visible text-muted">
-      {children}
-    </svg>
+    <ScrollStrip label={`Chart: ${label}`} fromEnd>
+      <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className="h-auto w-full min-w-[680px] text-muted">
+        {children}
+      </svg>
+    </ScrollStrip>
   );
 }
 

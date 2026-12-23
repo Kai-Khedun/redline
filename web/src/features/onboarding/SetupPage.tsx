@@ -3,8 +3,9 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { ApiError, apiGet, apiPost } from "../../api/client";
 import type { HealthScreenView, InviteLink, TrackerRow } from "../../api/types";
+import { pageAddress } from "../../online/online";
 import { useSession } from "../../state/session";
-import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { RosterImport } from "../setup/RosterImport";
 import { Thresholds } from "../setup/Thresholds";
 import { QUESTIONS } from "./Steps";
@@ -25,7 +26,7 @@ const DOT: Record<string, { glyph: string; className: string; label: string }> =
 
 /** The magic link as a QR code (rendered locally: the link never leaves the browser). */
 function InviteQr({ invite }: { invite: InviteLink }) {
-  const url = `${window.location.origin}${invite.link}`;
+  const url = pageAddress(invite.link);
   const [svg, setSvg] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -115,7 +116,7 @@ function Tracker() {
     <div className="space-y-4">
       <p className="text-sm text-muted">{rows.filter((r) => r.complete).length} of {rows.length} athletes fully onboarded. Create a magic link to send an athlete into their onboarding on their phone.</p>
       <Panel title="Onboarding tracker">
-        <div className="relative overflow-x-auto">
+        <ScrollStrip label="Onboarding by player">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
               <tr>
@@ -149,7 +150,7 @@ function Tracker() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollStrip>
         <p className="mt-2 text-xs text-muted">● done · ◐ in progress · ◷ waiting for guardian · ○ not started · – not applicable (18+)</p>
         {invite.error && <p role="alert" className="mt-2 text-sm text-flag">{invite.error.message}</p>}
         {invite.data && (

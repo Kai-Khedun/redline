@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isSignedIn, useSession } from "../../state/session";
 import SignInPage from "./SignInPage";
+import { useAuthOptions } from "./api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -96,5 +97,26 @@ describe("sign-in page", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Sign in as athlete" }));
     expect(await screen.findByText("Athlete app")).toBeInTheDocument();
     expect(useSession.getState()).toMatchObject({ role: "Athlete", athleteId: 13, isDemo: true });
+  });
+});
+
+describe("sign-in options that can't be loaded", () => {
+  /** The layout: it waits for the options, then shows its parts whether they came or not. */
+  function Outer() {
+    return useAuthOptions().isPending ? <p>Loading</p> : <Inner />;
+  }
+  /** A part of the layout that needs the options too. */
+  function Inner() {
+    return <p>{useAuthOptions().isError ? "Shown without options" : "Shown"}</p>;
+  }
+
+  it("asks once and shows the page, instead of asking for ever", async () => {
+    const ask = vi.fn(async () => json({ title: "Not found" }, 404));
+    vi.stubGlobal("fetch", ask);
+    render(<QueryClientProvider client={new QueryClient()}><Outer /></QueryClientProvider>);
+    expect(await screen.findByText("Shown without options")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 100)); // long enough for a loop to go round several times
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Shown without options")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { Line } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree, type Dpr } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { pitchMarkings } from "../pulse/geometry";
 
@@ -18,6 +18,33 @@ export function createRenderer(defaults: THREE.WebGLRendererParameters): THREE.W
   const renderer = new THREE.WebGLRenderer(defaults);
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
   return renderer;
+}
+
+/** A stadium drawn slower than this (seconds a frame, so under 25 a second) is drawn with fewer pixels instead. */
+const SLOW_FRAME_S = 0.04;
+const FRAMES_PER_CHECK = 12;
+/** Sharpest first. Each step after the second draws about half as many pixels as the one before. */
+const PIXEL_RATIOS: Dpr[] = [[1, 2], 1, 0.7, 0.5];
+
+/** How sharp to draw the stadium. `lower` goes one step down, for computers with weak graphics. */
+export function usePixelRatio() {
+  const [step, setStep] = useState(0);
+  const lower = useCallback(() => setStep((s) => Math.min(s + 1, PIXEL_RATIOS.length - 1)), []);
+  return { dpr: PIXEL_RATIOS[step], lower };
+}
+
+/** Calls `onSlow` whenever most of the last few frames were slow. One long pause, such as another tab, doesn't count. */
+export function KeepSmooth({ onSlow }: { onSlow: () => void }) {
+  const count = useRef({ frames: 0, slow: 0 });
+  useFrame((_, deltaS) => {
+    const c = count.current;
+    c.frames += 1;
+    if (deltaS > SLOW_FRAME_S) c.slow += 1;
+    if (c.frames < FRAMES_PER_CHECK) return;
+    if (c.slow > FRAMES_PER_CHECK / 2) onSlow();
+    count.current = { frames: 0, slow: 0 };
+  });
+  return null;
 }
 
 /**

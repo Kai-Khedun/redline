@@ -311,7 +311,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             homeTeam={manifest.homeTeam} awayTeam={manifest.awayTeam} fastKmh={t.hsrThresholdMs * KMH_PER_MS} />
         </div>
       ) : (
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_30rem]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_30rem]">
         <div className="space-y-4">
           <Panel title={selected ? selected.displayName : "Selected player"}>
             {selected ? (

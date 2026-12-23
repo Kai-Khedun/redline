@@ -1,6 +1,6 @@
 import type { AthleteProjection, PlannerSetup } from "../../api/types";
 import { InfoChip } from "../../ui/InfoDrawer";
-import { EmptyState, Panel } from "../../ui/Panel";
+import { EmptyState, Panel, ScrollStrip } from "../../ui/Panel";
 import { fmt } from "../../ui/format";
 import { ProjectionChart } from "./ProjectionChart";
 
@@ -64,9 +64,9 @@ export function Projections({ setup, athletes, chosen, stale, onSelect, onApply 
   setup: PlannerSetup; athletes: AthleteProjection[]; chosen: AthleteProjection | null; stale: boolean; onSelect: (athleteId: number) => void; onApply: () => void;
 }) {
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <Panel title="Projections" action={<InfoChip metricKey="acwr-ewma" />}>
-        <div className="relative overflow-x-auto">
+        <ScrollStrip label="Projected load by player">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
               <tr>
@@ -94,7 +94,7 @@ export function Projections({ setup, athletes, chosen, stale, onSelect, onApply 
                     <td className={`num pl-2 text-right ${a.peakAcwrEwma !== null && a.peakAcwrEwma > setup.bands.typicalHigh ? "text-caution" : ""}`}>{fmt(a.peakAcwrEwma, 2)}</td>
                     <td className="num pl-2 text-right">{fmt(a.endAcwrEwma, 2)}</td>
                     <td className="num pl-2 text-right">{a.days.length > 0 ? fmt(a.plannedLoadAu) : "–"}</td>
-                    <td className="py-1.5 pl-2 text-xs">
+                    <td className="py-1.5 pl-3 text-xs whitespace-nowrap">
                       {a.aboveTypicalDays > 0 ? (
                         <span className="text-caution">▲ {a.aboveTypicalDays} day{a.aboveTypicalDays === 1 ? "" : "s"}{a.rapidIncreaseDays > 0 ? `, ${a.rapidIncreaseDays} over ${setup.bands.reviewThreshold}` : ""}</span>
                       ) : a.days.length > 0 ? <span className="text-muted">no</span> : null}
@@ -109,7 +109,7 @@ export function Projections({ setup, athletes, chosen, stale, onSelect, onApply 
           <p className="mt-2 text-xs text-muted">
             Highlighted: projected acute vs chronic (EWMA) above the typical range {setup.bands.typicalLow}–{setup.bands.typicalHigh} (review marker {setup.bands.reviewThreshold}). Notes: week-on-week change above {setup.bands.weekChangeReviewPct}% or monotony above {setup.bands.monotonyCutOff} (practitioner heuristics). Context for a conversation, not an injury prediction.
           </p>
-        </div>
+        </ScrollStrip>
       </Panel>
       <Panel title={chosen ? chosen.name : "Player"}>
         {!chosen ? <EmptyState title="Pick a player to see their projection" /> : <PlayerDetail athlete={chosen} setup={setup} stale={stale} onApply={onApply} />}

@@ -3,7 +3,7 @@ import { useHrv, useWellness } from "../../api/hooks";
 import type { HrvView, WellnessView } from "../../api/types";
 import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
-import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
+import { EmptyState, Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { fmt, formatShortDate } from "../../ui/format";
 import { DateAxis, EndLabel, Frame, PAD, YGrid, dateScale, valueScale } from "./chart";
 
@@ -21,29 +21,31 @@ export function zColour(z: number | null | undefined): string {
 function Heatmap({ view }: { view: WellnessView }) {
   const science = useView((s) => s.science);
   return (
-    <div className="relative overflow-x-auto">
-      <table className="border-separate border-spacing-[2px] text-[10px]" aria-label="Wellness z-scores per item per day">
-        <tbody>
-          {ITEMS.map((item) => (
-            <tr key={item}>
-              <th scope="row" className="pr-2 text-left text-xs font-normal text-muted">{item}</th>
-              {view.days.map((d) => {
-                const cell = d.items.find((i) => i.item === item);
-                const label = cell?.raw != null
-                  ? `${item} ${formatShortDate(d.date)}: answered ${cell.raw}/5${cell.z != null ? `, z ${fmt(cell.z, 1)}` : " (building baseline)"}`
-                  : `${item} ${formatShortDate(d.date)}: no check-in`;
-                return (
-                  <td key={d.date} title={label} aria-label={label} className="h-5 w-3.5 rounded-sm text-center text-text/70" style={{ background: cell?.raw != null ? zColour(cell.z) : "transparent", outline: cell?.raw == null ? "1px dashed var(--color-line)" : undefined }}>
-                    {cell?.raw ?? ""}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <>
+      <ScrollStrip label="Wellness answers by day" fromEnd>
+        <table className="border-separate border-spacing-[2px] text-[10px]" aria-label="Wellness z-scores per item per day">
+          <tbody>
+            {ITEMS.map((item) => (
+              <tr key={item}>
+                <th scope="row" className="pr-2 text-left text-xs font-normal text-muted">{item}</th>
+                {view.days.map((d) => {
+                  const cell = d.items.find((i) => i.item === item);
+                  const label = cell?.raw != null
+                    ? `${item} ${formatShortDate(d.date)}: answered ${cell.raw}/5${cell.z != null ? `, z ${fmt(cell.z, 1)}` : " (building baseline)"}`
+                    : `${item} ${formatShortDate(d.date)}: no check-in`;
+                  return (
+                    <td key={d.date} title={label} aria-label={label} className="h-5 w-3.5 rounded-sm text-center text-text/70" style={{ background: cell?.raw != null ? zColour(cell.z) : "transparent", outline: cell?.raw == null ? "1px dashed var(--color-line)" : undefined }}>
+                      {cell?.raw ?? ""}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollStrip>
       <p className="mt-2 text-xs text-muted">Numbers are the answers (1–5, higher is better). {science ? "Colour is the z-score vs this athlete's previous 28 days (red = worse than usual, blue = better)." : "Red: worse than usual. Blue: better."}</p>
-    </div>
+    </>
   );
 }
 
@@ -110,7 +112,7 @@ export function WellnessTab({ athleteId }: { athleteId: number }) {
       <Panel title={science ? "Wellness vs usual" : "Morning answers"} action={<InfoChip metricKey="wellness-z" />}>
         {wellness.isPending ? <Loading /> : wellness.isError ? <QueryError error={wellness.error} /> :
           wellness.data.availability === "NotConsented" ? <EmptyState title="Not available for this athlete" /> :
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div>
               {wellness.data.availability === "BuildingBaseline" && (
                 <p className="mb-3 rounded-md border border-line px-3 py-2 text-sm text-muted">Building baseline ({wellness.data.baselineEntries}/{wellness.data.entriesNeeded} check-ins). z-scores appear once there are {wellness.data.entriesNeeded} in the last 28 days.</p>

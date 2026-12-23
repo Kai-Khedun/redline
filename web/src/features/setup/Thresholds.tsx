@@ -43,7 +43,7 @@ export function Thresholds() {
           {changed.length > 0 && <button type="button" onClick={() => setEdits({})} className="text-xs text-muted underline">Discard</button>}
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {groups.map((g) => (
           <Panel key={g.key} title={g.title}>
             <ul className="divide-y divide-line">
@@ -53,7 +53,7 @@ export function Thresholds() {
                   <li key={t.key} className="flex items-center justify-between gap-3 py-2 text-sm">
                     <div className="min-w-0">
                       <p className="text-text">{t.description}</p>
-                      <p className="num text-[11px] text-muted">
+                      <p className="num text-[11px] break-words text-muted">
                         {t.key} · default {t.default}
                         {!t.applied && <span className="ml-1 rounded bg-raised px-1 text-caution">not applied in this demo</span>}
                         {t.scope && <span className="ml-1 text-tracking">{t.scope}</span>}

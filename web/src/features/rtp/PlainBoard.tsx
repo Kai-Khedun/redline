@@ -48,7 +48,7 @@ function Guide({ c, firstName }: { c: RtpCriterionLive; firstName: string }) {
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm">{c.plainLabel}</span>
         {c.valuePct === null ? <span className="text-sm text-muted">not available</span> : (
-          <span className="text-sm text-muted"><span className="display text-xl leading-none text-text tabular-nums">{c.valuePct}%</span>{c.met && <span className="ml-2 text-ready">✓ reached</span>}</span>
+          <span className="shrink-0 text-right text-sm whitespace-nowrap text-muted"><span className="display text-xl leading-none text-text tabular-nums">{c.valuePct}%</span>{c.met && <span className="ml-2 text-ready">✓ reached</span>}</span>
         )}
       </div>
       {/* Without a value there is no bar: an empty one would look like 0%. */}

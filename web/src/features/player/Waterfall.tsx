@@ -25,26 +25,25 @@ export function Waterfall({ index, colour, plain = false }: { index: ReadinessIn
   const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
   return (
     <div>
-      <ol className="space-y-2" aria-label="Readiness index breakdown" style={{ ["--label" as string]: plain ? "10rem" : "7rem" }}>
+      <ol className="space-y-2" aria-label="Readiness index breakdown" style={{ ["--label" as string]: plain ? "9rem" : "7rem" }}>
         <li className="grid grid-cols-[var(--label)_1fr_3.5rem] items-center gap-3 text-sm">
           <span className="text-muted">Start</span>
           <div className="relative h-3 rounded bg-bg"><div className="absolute inset-y-0 left-0 rounded bg-line" style={{ width: "100%" }} /></div>
           <span className="num text-right">{fmt(index.start)}</span>
         </li>
         {rows.map(({ step, from, to }, i) => (
-          <li key={step.key} className="grid grid-cols-[var(--label)_1fr_3.5rem] items-start gap-3 text-sm">
+          <li key={step.key} className="grid grid-cols-[var(--label)_1fr_3.5rem] items-start gap-x-3 gap-y-1 text-sm">
             <span className="flex items-center gap-1.5 pt-0.5 text-text">{plain ? (PLAIN_STEP[step.key.toLowerCase()] ?? step.label) : <>{step.label}<InfoChip metricKey={step.metricKey} /></>}</span>
-            <div>
-              <div className="relative h-3 rounded bg-bg">
-                {step.penalty > 0 ? (
-                  <div className="grow-x absolute inset-y-0 rounded bg-flag/80" style={{ left: pct(to), width: pct(from - to), transformOrigin: "right", ["--i" as string]: i * 3 }} />
-                ) : (
-                  <div className="absolute inset-y-0 w-0.5 bg-line" style={{ left: pct(from) }} />
-                )}
-              </div>
-              {!plain && <p className="mt-1 text-xs text-muted">{step.evidence}{step.unit && step.penalty > 0 ? ` · ${step.weight} × ${fmt(step.deviationUsed, step.unit === "flags" ? 0 : 2)} ${step.unit}` : ""}</p>}
+            <div className="relative mt-1.5 h-3 rounded bg-bg">
+              {step.penalty > 0 ? (
+                <div className="grow-x absolute inset-y-0 rounded bg-flag/80" style={{ left: pct(to), width: pct(from - to), transformOrigin: "right", ["--i" as string]: i * 3 }} />
+              ) : (
+                <div className="absolute inset-y-0 w-0.5 bg-line" style={{ left: pct(from) }} />
+              )}
             </div>
             <span className={`num pt-0.5 text-right ${step.penalty > 0 ? "text-flag" : "text-muted"}`}>{step.penalty > 0 ? `−${fmt(step.penalty, 1)}` : "0"}</span>
+            {/* Under the bar, or across the whole width on a phone. */}
+            {!plain && <p className="col-span-3 text-xs text-muted sm:col-span-1 sm:col-start-2">{step.evidence}{step.unit && step.penalty > 0 ? ` · ${step.weight} × ${fmt(step.deviationUsed, step.unit === "flags" ? 0 : 2)} ${step.unit}` : ""}</p>}
           </li>
         ))}
         <li className="grid grid-cols-[var(--label)_1fr_3.5rem] items-center gap-3 border-t border-line pt-2 text-sm">

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError, apiPost } from "../../api/client";
 import type { RosterImportReport } from "../../api/types";
-import { Panel } from "../../ui/Panel";
+import { Panel, ScrollStrip } from "../../ui/Panel";
 
 /** A small example file, so the import can be tried without one (fictional athletes). */
 const SAMPLE = `First name,Surname,DOB,Position,No,Foot,Height,Weight
@@ -88,7 +88,7 @@ export function RosterImport() {
             </div>
           </div>
           {report.rows.length > 0 && (
-            <div className="relative overflow-x-auto">
+            <ScrollStrip label="Rows in the file">
               <table className="w-full text-sm">
                 <thead className="text-xs text-muted">
                   <tr>
@@ -118,7 +118,7 @@ export function RosterImport() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollStrip>
           )}
           {commit.error && <p role="alert" className="text-sm text-flag">{commit.error.message}</p>}
           {commit.data ? (

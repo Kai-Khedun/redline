@@ -38,7 +38,7 @@ function EmailForm({ login, onDemo }: { login: ReturnType<typeof useLogin>; onDe
 }
 
 /** On a local demo stack: one click signs you in as a role, without a password. */
-function DemoRoles({ options, demo, onEmail }: { options: AuthOptions; demo: ReturnType<typeof useDemoLogin>; onEmail: () => void }) {
+function DemoRoles({ options, demo, onEmail }: { options: AuthOptions; demo: ReturnType<typeof useDemoLogin>; onEmail: (() => void) | null }) {
   const [athleteId, setAthleteId] = useState<number | null>(null);
   const picked = athleteId ?? options.athletes[0]?.id ?? null;
   return (
@@ -70,7 +70,7 @@ function DemoRoles({ options, demo, onEmail }: { options: AuthOptions; demo: Ret
         </button>
       </div>
       {demo.error && <p role="alert" className="mt-3 text-sm text-flag">{demo.error.message}</p>}
-      <button type="button" onClick={onEmail} className={`mt-4 ${LINK_BUTTON}`}>Use email and password</button>
+      {onEmail && <button type="button" onClick={onEmail} className={`mt-4 ${LINK_BUTTON}`}>Use email and password</button>}
     </div>
   );
 }
@@ -99,7 +99,7 @@ export default function SignInPage() {
         <section aria-labelledby="signin-title" className="rise w-full max-w-md rounded-3xl bg-surface/90 p-7 backdrop-blur-md">
           <h1 id="signin-title" className="display text-5xl leading-none font-extrabold uppercase">Sign in</h1>
           {options.isPending ? <div data-loading="" className="h-80" /> : demoRoles && !useEmail
-            ? <DemoRoles options={demoRoles} demo={demo} onEmail={() => setUseEmail(true)} />
+            ? <DemoRoles options={demoRoles} demo={demo} onEmail={demoRoles.publicDemo ? null : () => setUseEmail(true)} />
             : <EmailForm login={login} onDemo={demoRoles ? () => setUseEmail(false) : null} />}
         </section>
       </main>

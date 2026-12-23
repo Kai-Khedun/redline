@@ -19,7 +19,7 @@ export function PhoneShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-bg">
       <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6">{children}</main>
-      <p className="mx-auto max-w-md px-4 pb-6 text-center text-[11px] text-muted">Redline demo: fictional club and athletes. Data stays in this demo.</p>
+      <footer className="mx-auto max-w-md px-4 pb-6 text-center text-[11px] text-muted">Redline demo: fictional club and athletes. Data stays in this demo.</footer>
     </div>
   );
 }

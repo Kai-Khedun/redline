@@ -69,11 +69,11 @@ export function WeekGrid({ setup, plan, rows, onChange, onEditTemplate }: {
       </div>
       <details className="mb-3 text-xs text-muted">
         <summary className="cursor-pointer hover:text-text">Edit template duration and RPE</summary>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {setup.templates.filter((t) => t.key !== "off").map((t) => {
             const v = templateValues(setup, plan, t.key);
             return (
-              <fieldset key={t.key} className="flex items-center gap-2 rounded-md border border-line px-2 py-1">
+              <fieldset key={t.key} className="flex min-w-0 items-center gap-2 rounded-md border border-line px-2 py-1">
                 <legend className="sr-only">{t.title}</legend>
                 <span className="min-w-0 flex-1 truncate text-text">{t.title}</span>
                 <label className="flex items-center gap-1">min

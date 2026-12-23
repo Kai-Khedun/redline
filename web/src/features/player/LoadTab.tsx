@@ -4,7 +4,7 @@ import { useLoad } from "../../api/hooks";
 import type { Acwr, LoadView } from "../../api/types";
 import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
-import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
+import { EmptyState, Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { fmt, formatShortDate, signed } from "../../ui/format";
 import { DateAxis, EndLabel, Frame, PAD, W, YGrid, dateScale, valueScale } from "./chart";
 
@@ -140,8 +140,8 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
   return (
     <div className="space-y-5">
       <Panel title="Acute vs chronic load" action={<InfoChip metricKey="acwr-ewma" label="Why is this metric contested?" />}>
-        <div className={`relative ${locked ? "opacity-60" : ""}`}>
-          <LoadChart view={view} science />
+        <div className="relative">
+          <div className={locked ? "opacity-60" : ""}><LoadChart view={view} science /></div>
           {locked && (
             <div className="absolute inset-0 flex items-center justify-center">
               <p className="rounded-lg border border-line bg-bg/90 px-4 py-3 text-center text-sm">
@@ -154,7 +154,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
         <p className="mt-2 text-xs text-muted">Bars: daily session load (sRPE, AU; rest days are 0; faded bars include an imputed RPE). Lines: EWMA acute (7-day) and chronic (28-day).</p>
       </Panel>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Panel title="Ratio" action={<InfoChip metricKey={method === "Ewma" ? "acwr-ewma" : "acwr-uncoupled"} />}>
           <div role="radiogroup" aria-label="Calculation method" className="mb-4 inline-flex rounded-md border border-line p-0.5 text-sm">
             {(["Ewma", "UncoupledRolling"] as const).map((m) => (
@@ -203,7 +203,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
       </Panel>
 
       <Panel title="GPS sessions" action={<InfoChip metricKey="hsr-distance" />}>
-        <div className="relative overflow-x-auto">
+        <ScrollStrip label="GPS sessions">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="text-left text-xs text-muted">
               <tr>{["Date", "Session", "Min", "Distance (m)", "HSR (m)", "Sprint (m)", "Acc / Dec", "Max (km/h)", "% MSS", "Hz"].map((h) => <th key={h} className="py-1 font-normal">{h}</th>)}</tr>
@@ -225,7 +225,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollStrip>
         <p className="mt-2 text-xs text-muted">HSR = 19.8–25.2 km/h (sprint excluded); sprint &gt; 25.2 km/h; accels/decels beyond ±3 m/s². PlayerLoad needs accelerometer data and is not derived from positions.</p>
       </Panel>
     </div>

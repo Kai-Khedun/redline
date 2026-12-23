@@ -34,7 +34,8 @@ function Header({ summary, science }: { summary: AthleteSummary; science: boolea
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-6">
       <PlayerDot id={a.id} number={a.shirtNumber} status={a.availability === "Available" ? summary.displayStatus : "Unavailable"} size="lg" />
-      <div className="min-w-0 flex-1">
+      {/* On a phone the name gets the whole width, under the shirt number and the index: long surnames need it. */}
+      <div className="order-3 min-w-0 basis-full sm:order-2 sm:flex-1 sm:basis-0">
         <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase md:text-8xl">{a.firstName} {a.lastName}</h1>
         <p className="mt-3 text-xl">{summary.plainVerdict}</p>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
@@ -45,7 +46,7 @@ function Header({ summary, science }: { summary: AthleteSummary; science: boolea
         </div>
       </div>
       {summary.index && (
-        <div className="sm:text-right">
+        <div className="order-2 ml-auto text-right sm:order-3">
           <p className="display text-8xl leading-[0.8] font-extrabold" style={{ color: indexColour(summary) }}>
             <CountUp value={summary.index.index} digits={science ? 1 : 0} className="tabular-nums" />
           </p>
@@ -188,7 +189,7 @@ export function Player360() {
         <div role="tablist" aria-label="Player data" className="mb-4 flex flex-wrap gap-1 border-b border-line">
           {visible.map((t) => (
             <button key={t.key} role="tab" aria-selected={active === t.key} onClick={() => setTab(t.key)}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm ${active === t.key ? "border-volt text-text" : "border-transparent text-muted hover:text-text"}`}>
+              className={`-mb-px border-b-2 px-2 py-2 text-sm sm:px-3 ${active === t.key ? "border-volt text-text" : "border-transparent text-muted hover:text-text"}`}>
               {t.label}
             </button>
           ))}

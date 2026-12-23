@@ -2,7 +2,7 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
-import { PitchModel, Stadium, WarmUp, createRenderer, glowTexture, labelTexture } from "./StadiumScene";
+import { KeepSmooth, PitchModel, Stadium, WarmUp, createRenderer, glowTexture, labelTexture, usePixelRatio } from "./StadiumScene";
 import { place, type Fit, type Track } from "./track";
 
 /** The seat in the stand for a screen twice as wide as it is tall; narrower screens sit further back (see `seat`). */
@@ -33,15 +33,17 @@ export interface StageModel {
 /** Runners as dots of light in the stadium, each drawing its route behind it. */
 export default function RunStage({ model, label, reducedMotion }: { model: StageModel; label: string; reducedMotion: boolean }) {
   const [ready, setReady] = useState(false);
+  const { dpr, lower } = usePixelRatio();
   return (
     <div className="h-full w-full" role="img" aria-label={label}>
-      <Canvas frameloop={ready ? "always" : "never"} camera={{ position: reducedMotion ? HOME : FROM, fov: 34, near: 0.5, far: 900 }} dpr={[1, 2]} gl={createRenderer}>
+      <Canvas frameloop={ready ? "always" : "never"} camera={{ position: reducedMotion ? HOME : FROM, fov: 34, near: 0.5, far: 900 }} dpr={dpr} gl={createRenderer}>
         <color attach="background" args={["#05070a"]} />
         <fog attach="fog" args={["#05070a", 190, 460]} />
         <PitchModel lengthM={105} widthM={68} />
         {ready && <Stadium />}
         <Runners model={model} />
         <Rig model={model} reducedMotion={reducedMotion} />
+        <KeepSmooth onSlow={lower} />
         <WarmUp onReady={() => setReady(true)} />
       </Canvas>
     </div>

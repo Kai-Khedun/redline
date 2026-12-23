@@ -1,6 +1,7 @@
 import { Suspense, lazy, useLayoutEffect } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router";
 import { NotFound } from "../features/notfound/NotFound";
+import { ONLINE } from "../online/online";
 import { Loading } from "../ui/Panel";
 import { isSignedIn, useSession } from "../state/session";
 import { Layout } from "./Layout";
@@ -23,8 +24,8 @@ const PrivacyPage = lazy(() => import("../features/me/PrivacyPage"));
 const LandingPage = lazy(() => import("../features/landing/LandingPage"));
 const SignInPage = lazy(() => import("../features/auth/SignInPage"));
 const RunPage = lazy(() => import("../features/runs/RunPage"));
-const LivePage = lazy(() => import("../features/live/LivePage"));
-const TrackPage = lazy(() => import("../features/live/TrackPage"));
+const LivePage = lazy(() => (ONLINE ? import("../features/live/OnlineLive").then((m) => ({ default: m.OnlineLive })) : import("../features/live/LivePage")));
+const TrackPage = lazy(() => (ONLINE ? import("../features/live/OnlineLive").then((m) => ({ default: m.OnlineTrack })) : import("../features/live/TrackPage")));
 const WeeklyReportPage = lazy(() => import("../features/reports/WeeklyReportPage"));
 
 /** Every staff and athlete page needs a sign-in. Without one, the front door shows what Redline is and the rest asks you to sign in. */

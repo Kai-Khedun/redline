@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
 import type { PulseManifest, PulsePlayer } from "../../api/types";
-import { PitchModel, Stadium, WarmUp, createRenderer, glowTexture, labelTexture } from "../stadium/StadiumScene";
+import { KeepSmooth, PitchModel, Stadium, WarmUp, createRenderer, glowTexture, labelTexture, usePixelRatio } from "../stadium/StadiumScene";
 import { TEAM_COLOUR, ZONE_COLOUR, lightning, speedZone, sprintBolt } from "./geometry";
 import { TRAIL_S } from "./Pitch2D";
 import type { PulseController } from "./usePulseStream";
@@ -38,6 +38,7 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
   const [frameloop, setFrameloop] = useState<"never" | "always">("never");
   // The stadium is scenery: it is built a moment after the pitch, so neither makes the page wait for both.
   const [scenery, setScenery] = useState(false);
+  const { dpr, lower } = usePixelRatio();
   useEffect(() => {
     if (frameloop !== "always") return;
     const timer = setTimeout(() => setScenery(true), SCENERY_DELAY_MS);
@@ -45,7 +46,7 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
   }, [frameloop]);
   return (
     <div className="h-full w-full" role="img" aria-label={`3D replay of ${manifest.homeTeam} against ${manifest.awayTeam}. The meters table lists every player's values.`}>
-      <Canvas frameloop={frameloop} camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 34, near: 0.5, far: 900 }} dpr={[1, 2]} gl={createRenderer}>
+      <Canvas frameloop={frameloop} camera={{ position: reducedMotion ? HOME_CAMERA : FLY_FROM, fov: 34, near: 0.5, far: 900 }} dpr={dpr} gl={createRenderer}>
         <color attach="background" args={["#05070a"]} />
         <fog attach="fog" args={["#05070a", 170, 420]} />
         <ambientLight intensity={0.85} />
@@ -54,6 +55,7 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
         <PitchModel lengthM={manifest.pitchLengthM} widthM={manifest.pitchWidthM} />
         <Actors manifest={manifest} controller={controller} selectedId={selectedId} reducedMotion={reducedMotion} />
         <CameraRig controller={controller} followId={follow ? selectedId : null} reducedMotion={reducedMotion} />
+        <KeepSmooth onSlow={lower} />
         <WarmUp onReady={() => setFrameloop("always")} />
       </Canvas>
     </div>

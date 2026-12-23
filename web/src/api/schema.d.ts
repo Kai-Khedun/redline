@@ -4569,7 +4569,7 @@ export interface components {
             /** Format: date */
             stageEnteredOn: string;
             sharedSignOffComplete: boolean;
-            /** @description Staff-set criteria. Live values arrive with the RTP board (Phase 5). */
+            /** @description Staff-set criteria. The live values are on the return-to-play board. */
             criteria: components["schemas"]["RtpCriterionDto"][];
         };
         /** @description The injury behind a case. Clinical notes for medical staff only. */

@@ -61,7 +61,7 @@ export function MedicalTab({ athleteId }: { athleteId: number }) {
             {injury.notes && <p className="mt-2 text-sm">{injury.notes}</p>}
             {injury.rtp && (
               <>
-                <ol className="mt-4 grid grid-cols-5 gap-1 text-[11px]" aria-label="Return-to-play stage">
+                <ol className="mt-4 grid gap-1 text-xs sm:grid-cols-5" aria-label="Return-to-play stage">
                   {STAGES.map((s) => {
                     const current = s === injury.rtp!.stage;
                     const done = STAGES.indexOf(s) < STAGES.indexOf(injury.rtp!.stage);
@@ -76,7 +76,7 @@ export function MedicalTab({ athleteId }: { athleteId: number }) {
                 <h3 className="mt-4 text-xs uppercase tracking-wider text-muted">Staff-set criteria</h3>
                 <ul className="mt-1 space-y-1 text-sm">
                   {injury.rtp.criteria.map((c) => (
-                    <li key={c.metric}>{METRIC_LABEL[c.metric] ?? c.metric} {c.operator === "GreaterOrEqual" ? "≥" : "≤"} <span className="num">{c.target}%</span> <span className="text-xs text-muted">· live values on the RTP board (phase 5)</span></li>
+                    <li key={c.metric}>{METRIC_LABEL[c.metric] ?? c.metric} {c.operator === "GreaterOrEqual" ? "≥" : "≤"} <span className="num">{c.target}%</span> <span className="text-xs text-muted">· see where they are now on Return to play</span></li>
                   ))}
                 </ul>
               </>

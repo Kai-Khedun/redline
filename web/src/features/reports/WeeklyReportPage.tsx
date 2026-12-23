@@ -4,7 +4,7 @@ import { ApiError, apiGet } from "../../api/client";
 import type { ReportDay, ReportPlayer, ReportRtp, WeeklyReport } from "../../api/types";
 import { useSession } from "../../state/session";
 import { formatDate, formatShortDate } from "../../ui/format";
-import { Loading, QueryError } from "../../ui/Panel";
+import { Loading, QueryError, ScrollStrip } from "../../ui/Panel";
 import { STATUS } from "../../ui/Status";
 
 // The weekly report (brief §4.9): one Monday–Sunday week on one printable page. "Print / save as PDF" uses the
@@ -117,8 +117,8 @@ function Players({ report }: { report: WeeklyReport }) {
         {flagged} player{flagged === 1 ? "" : "s"} flagged on at least one day, {caution} more on caution. A flag means "talk to the player", not "don't train".
         Load {report.isPartial ? "so far this week, against the same days last week" : "this week, against last week"}.
       </p>
-      <div className="mt-2 relative overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+      <ScrollStrip label="Load by player">
+        <table className="mt-2 w-full min-w-[720px] text-sm">
           <thead className="text-xs text-muted">
             <tr>
               <th scope="col" className="py-1 pr-2 text-left font-normal">Player</th>
@@ -134,7 +134,7 @@ function Players({ report }: { report: WeeklyReport }) {
           </thead>
           <tbody>{report.players.map((p) => <PlayerRow key={p.athleteId} p={p} report={report} />)}</tbody>
         </table>
-      </div>
+      </ScrollStrip>
       <p className="mt-1 text-xs text-muted">
         {Object.values(DAY_STATUS).map((s) => <span key={s.letter} className="mr-3"><span style={{ color: s.color }} aria-hidden="true">{s.glyph}</span> {s.letter} {s.label}</span>)}
         {report.isPartial && <span className="mr-3">MOD / OUT = limited availability / unavailable today</span>}
@@ -159,7 +159,7 @@ function Rtp({ cases }: { cases: ReportRtp[] }) {
                   {c.criteria.map((k) => (
                     <li key={k.label} className="flex justify-between gap-2 border-t border-line py-0.5">
                       <span>{k.label}</span>
-                      <span className="num">
+                      <span className="num shrink-0 whitespace-nowrap">
                         {k.startPct !== null ? `${k.startPct}%` : "–"} → {k.endPct !== null ? `${k.endPct}%` : "–"}{" "}
                         <span className={k.metAtEnd ? "text-ready" : "text-muted"}>{k.metAtEnd === null ? "(no value)" : k.metAtEnd ? "met" : "not yet"}</span>
                       </span>

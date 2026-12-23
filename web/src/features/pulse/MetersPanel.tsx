@@ -74,7 +74,7 @@ export function MetersPanel({ players, meters, selectedId, onSelect, homeTeam, a
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">Meters appear once the replay starts.</p>
       ) : (
-        <div className="max-h-[30rem] overflow-y-auto">
+        <div className="relative max-h-[30rem] overflow-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-surface text-xs text-muted">
               <tr>
