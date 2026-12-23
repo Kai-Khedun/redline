@@ -64,16 +64,16 @@ public static class DailyLoadSeries
             return [];
         }
         var inRange = sessions.Where(s => s.Date >= historyStart && s.Date <= asOf).ToList();
+        var byDay = inRange.ToLookup(s => s.Date);
         var rated = inRange.Where(s => s.Rpe is not null).Select(s => (s.Date, Rpe: (double)s.Rpe!.Value)).ToList();
 
         var days = new List<DailyLoad>();
         for (var date = historyStart; date <= asOf; date = date.AddDays(1))
         {
-            var today = inRange.Where(s => s.Date == date).ToList();
             double load = 0;
             int ratedCount = 0;
             int imputedCount = 0;
-            foreach (var session in today)
+            foreach (var session in byDay[date])
             {
                 if (session.Rpe is int rpe)
                 {

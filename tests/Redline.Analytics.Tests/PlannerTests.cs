@@ -88,6 +88,29 @@ public class PlannerTests
     }
 
     [Fact]
+    public void Missing_ratings_never_let_a_later_day_change_an_earlier_one()
+    {
+        // The projection builds the daily loads once and reads each day from that one series. That is only right if a
+        // day's load never depends on later days, also when a rating is missing and filled in from the player's own past.
+        int[] loads = [.. Repeat([400, 300, 0, 500, 350, 800, 100], 6)];
+        var history = Sessions(loads).Select((s, i) => i % 5 == 4 ? s with { Rpe = null } : s).ToList();
+        PlannedSessionInput[] plan = [Plan(43, 900), Plan(44, 0, "off"), Plan(45, 700)];
+        List<SessionLoadInput> all = [.. history, .. plan.Where(p => p.DurationMin > 0).Select(p => new SessionLoadInput(p.Date, p.DurationMin, p.Rpe))];
+
+        var projected = LoadProjection.Project(history, Day1, Day(42), plan, Config, consented: true, historyDaysShown: 21);
+
+        Assert.Equal(24, projected.Days.Count); // 21 days of history and the 3 planned ones
+        foreach (var day in projected.Days)
+        {
+            var onItsOwn = LoadAnalysis.Analyse(all, Day1, day.Date, Config, consented: true);
+            Assert.Equal(onItsOwn.Daily[^1].LoadAu, day.LoadAu);
+            Assert.Equal(onItsOwn.AcwrEwma.Ratio, day.AcwrEwma);
+            Assert.Equal(onItsOwn.AcwrUncoupled.Ratio, day.AcwrUncoupled);
+            Assert.Equal(onItsOwn.Flags, day.Flags);
+        }
+    }
+
+    [Fact]
     public void Days_off_rest_and_guards()
     {
         var result = LoadProjection.Project(Sessions(Steady300), Day1, Today, [Plan(36, 0, "off")], Config, consented: true, historyDaysShown: 0);

@@ -65,7 +65,7 @@ public sealed record LoadProjectionResult(
 
 /// <summary>
 /// The What-If projection (brief §4.4). It uses the same code path as today's numbers: each planned session becomes an
-/// ordinary session input (duration × expected RPE), and <see cref="LoadAnalysis.Analyse"/> runs on every day of the
+/// ordinary session input (duration × expected RPE), and the same <see cref="LoadAnalysis"/> runs on every day of the
 /// projection exactly as it does for Player 360. So a projection for a plan that matches what really happened equals
 /// the historical analysis day for day.
 /// </summary>
@@ -105,11 +105,12 @@ public static class LoadProjection
             .ToList();
         var templateByDay = plan.GroupBy(p => p.Date).ToDictionary(g => g.Key, g => g.Last().TemplateKey);
 
+        var daily = DailyLoadSeries.Build(sessions, historyStart, lastDay, config);
         var days = new List<ProjectedDay>();
         var first = asOf.AddDays(1 - historyDaysShown) < historyStart ? historyStart : asOf.AddDays(1 - historyDaysShown);
         for (var date = first; date <= lastDay; date = date.AddDays(1))
         {
-            var day = LoadAnalysis.Analyse(sessions, historyStart, date, config, consented: true);
+            var day = LoadAnalysis.Analyse([.. daily.TakeWhile(d => d.Date <= date)], config);
             days.Add(new ProjectedDay(
                 date,
                 date > asOf,

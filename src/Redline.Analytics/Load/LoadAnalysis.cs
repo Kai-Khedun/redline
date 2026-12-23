@@ -55,7 +55,18 @@ public static class LoadAnalysis
         {
             return NotConsented(config);
         }
-        var daily = DailyLoadSeries.Build(sessions, historyStart, asOf, config);
+        return Analyse(DailyLoadSeries.Build(sessions, historyStart, asOf, config), config);
+    }
+
+    /// <summary>
+    /// The same analysis from a daily series that is already built, as of its last day. A day's load never depends on later
+    /// days, so the first days of a longer series are exactly the series as it stood then: the planner builds one series
+    /// and analyses each day of it.
+    /// </summary>
+    /// <param name="daily">Daily loads from <see cref="DailyLoadSeries.Build"/>, ending on the day to analyse.</param>
+    /// <param name="config">Thresholds.</param>
+    public static LoadSummary Analyse(IReadOnlyList<DailyLoad> daily, AnalyticsConfig config)
+    {
         var ewma = AcuteChronic.EwmaRatio(daily, config);
         var uncoupled = AcuteChronic.UncoupledRolling(daily, config);
         var weekChange = WeeklyLoad.WeekChange(daily);
