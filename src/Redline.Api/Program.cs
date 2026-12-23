@@ -34,6 +34,11 @@ var signingKey = TokenService.LoadKey(authSettings, builder.Environment.IsDevelo
 builder.Services.AddSingleton(authSettings);
 builder.Services.AddSingleton(new TokenService(signingKey, authSettings, TimeProvider.System));
 builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Section));
+bool publicDemo = builder.Configuration.GetSection(DemoSettings.Section).Get<DemoSettings>()?.Public ?? false;
+if (publicDemo)
+{
+    builder.Services.AddPublicDemo();
+}
 builder.Services.AddIdentityCore<AppUser>(o =>
     {
         o.User.RequireUniqueEmail = true;
@@ -97,6 +102,10 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (publicDemo)
+{
+    app.UsePublicDemo(); // before anything else can run: refuses every request that would save something
+}
 app.UseAuthentication();
 app.UseAuthorization();
 

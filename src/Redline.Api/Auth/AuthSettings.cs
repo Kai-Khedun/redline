@@ -52,10 +52,13 @@ public sealed class DemoSettings
     public const string Section = "Demo";
 
     /// <summary>
-    /// Allows "sign in as a role" without a password (the presenter's role switcher, brief §2). Only for a local demo
-    /// with fictional data: anyone who can reach the API can then act as any role.
+    /// Allows "sign in as a role" without a password (the presenter's role switcher, brief §2). Only for fictional data:
+    /// anyone who can reach the API can then act as any role. On the internet, turn on <see cref="Public"/> too.
     /// </summary>
     public bool Enabled { get; set; }
+
+    /// <summary>Public demo mode: visitors can look at everything and save nothing (see <see cref="PublicDemo"/>).</summary>
+    public bool Public { get; set; }
 
     /// <summary>When set, the three demo staff accounts are created with this password so email sign-in can be shown too.</summary>
     public string? StaffPassword { get; set; }

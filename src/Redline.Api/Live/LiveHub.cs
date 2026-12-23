@@ -12,11 +12,15 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
 {
     public const string Path = "/hubs/live";
     private const string SessionKey = "live-session";
+    private const string WrongCodesKey = "wrong-codes";
+
+    /// <summary>Wrong codes before a phone is disconnected, so nobody can find a session by trying codes.</summary>
+    private const int MaxWrongCodes = 10;
 
     /// <summary>A phone joins. Sharing location is the person's own choice, made on the page before this is called.</summary>
     public async Task<LiveRunnerDto> Join(string code, string name, bool isTest)
     {
-        var session = sessions.Find(code, DateTime.UtcNow) ?? throw new HubException("That session has ended, or the code is wrong.");
+        var session = Find(code) ?? throw new HubException("That session has ended, or the code is wrong.");
         if (Context.Items.ContainsKey(SessionKey))
         {
             throw new HubException("This phone has already joined.");
@@ -52,7 +56,7 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
         {
             throw new HubException("Only staff can watch a live session.");
         }
-        var session = sessions.Find(code, DateTime.UtcNow) ?? throw new HubException("That session has ended.");
+        var session = Find(code) ?? throw new HubException("That session has ended.");
         await Groups.AddToGroupAsync(Context.ConnectionId, session.Watchers);
         return session.Everyone();
     }
@@ -65,6 +69,22 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
             await Clients.Group(session.Watchers).SendAsync("left", id);
         }
         await base.OnDisconnectedAsync(exception);
+    }
+
+    /// <summary>The session with this code. Too many wrong codes on one connection and it is closed.</summary>
+    private LiveSession? Find(string code)
+    {
+        if (sessions.Find(code, DateTime.UtcNow) is { } session)
+        {
+            return session;
+        }
+        int wrong = Context.Items.TryGetValue(WrongCodesKey, out object? count) ? (int)count! + 1 : 1;
+        Context.Items[WrongCodesKey] = wrong;
+        if (wrong >= MaxWrongCodes)
+        {
+            Context.Abort();
+        }
+        return null;
     }
 
     private LiveSession? Joined() => Context.Items.TryGetValue(SessionKey, out object? session) ? session as LiveSession : null;

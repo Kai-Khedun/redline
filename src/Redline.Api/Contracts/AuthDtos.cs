@@ -14,8 +14,9 @@ public sealed record CreateAccountRequestDto(string Email, string Password);
 public sealed record AuthSessionDto(string AccessToken, DateTime ExpiresUtc, string Role, int? AthleteId, string DisplayName, bool IsDemo);
 
 /// <summary>What the sign-in page can offer before anyone is signed in.</summary>
-/// <param name="DemoSignIn">True when the server allows demo sign-in (a local demo stack, never a real deployment).</param>
+/// <param name="DemoSignIn">True when the server allows demo sign-in (fictional data only, never a real club).</param>
+/// <param name="PublicDemo">True on the public demo, where nothing a visitor enters is saved.</param>
 /// <param name="Roles">Demo roles to pick from (empty when demo sign-in is off).</param>
 /// <param name="Athletes">Fictional athletes to sign in as (empty when demo sign-in is off).</param>
 /// <param name="MinPasswordLength">The password rule, so the form can say it up front.</param>
-public sealed record AuthOptionsDto(bool DemoSignIn, IReadOnlyList<RoleDto> Roles, IReadOnlyList<AthleteOptionDto> Athletes, int MinPasswordLength);
+public sealed record AuthOptionsDto(bool DemoSignIn, bool PublicDemo, IReadOnlyList<RoleDto> Roles, IReadOnlyList<AthleteOptionDto> Athletes, int MinPasswordLength);

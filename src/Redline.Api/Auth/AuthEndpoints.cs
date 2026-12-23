@@ -43,10 +43,10 @@ public static class AuthEndpoints
     {
         if (!demo.Value.Enabled)
         {
-            return TypedResults.Ok(new AuthOptionsDto(false, [], [], AuthSettings.MinPasswordLength));
+            return TypedResults.Ok(new AuthOptionsDto(false, demo.Value.Public, [], [], AuthSettings.MinPasswordLength));
         }
         var data = await cache.GetAsync(ct);
-        return TypedResults.Ok(new AuthOptionsDto(true, Roles,
+        return TypedResults.Ok(new AuthOptionsDto(true, demo.Value.Public, Roles,
             [.. data.Athletes.Select(a => new AthleteOptionDto(a.Id, a.FullName, a.ShirtNumber))], AuthSettings.MinPasswordLength));
     }
 
@@ -86,7 +86,7 @@ public static class AuthEndpoints
             user.DisplayName, user.Email!, isDemo: false));
     }
 
-    /// <summary>One-click sign-in as a role (local demo only). Off unless Demo:Enabled is true: then it is a 404.</summary>
+    /// <summary>One-click sign-in as a role (demo only). Off unless Demo:Enabled is true: then it is a 404.</summary>
     private static async Task<Results<Ok<AuthSessionDto>, ProblemHttpResult, NotFound>> DemoLogin(DemoLoginRequestDto request,
         IOptions<DemoSettings> demo, SquadDataCache cache, TokenService tokens, CancellationToken ct)
     {
