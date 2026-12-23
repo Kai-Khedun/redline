@@ -1,4 +1,4 @@
-// Screenshots (and The Pulse GIF) for the README and docs, taken from the running demo stack.
+// Screenshots (and the match replay GIF) for the README and docs, taken from the running demo stack.
 //
 // Usage: node scripts/screenshots.mjs [outDir] [only]     default outDir ../docs/images
 //   node scripts/screenshots.mjs ../docs/images pulse     just the shots whose name contains "pulse"
@@ -100,7 +100,7 @@ async function takeShot({ name, role, url, wait, view, before }) {
   console.log("saved", `${name}.png`);
 }
 
-/** Six seconds of The Pulse at 4×, eight frames a second, at half size to keep the file small. */
+/** Six seconds of the match replay at 4×, eight frames a second, at half size to keep the file small. */
 async function takeGif() {
   const page = await openPage("Coach", `/pulse/${replay}`);
   await page.getByRole("button", { name: "Play", exact: true }).waitFor();

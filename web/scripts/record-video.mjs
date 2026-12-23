@@ -38,21 +38,21 @@ async function open(role, url, view = DESKTOP, athleteId = null) {
   return page;
 }
 
-// A pointer the viewer can follow: headless browsers draw none.
+// A pointer the viewer can follow (headless browsers draw none). It only shows on its way to a click.
 async function showPointer(page) {
   await page.evaluate(() => {
     const dot = document.createElement("div");
     dot.id = "video-pointer";
-    dot.style.cssText = "position:fixed;left:0;top:0;z-index:99999;width:26px;height:26px;margin:-13px;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.9);transform:translate(720px,560px);transition:transform .75s cubic-bezier(.5,0,.15,1),scale .15s";
+    dot.style.cssText = "position:fixed;left:0;top:0;z-index:99999;width:26px;height:26px;margin:-13px;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.9);transform:translate(720px,560px);opacity:0;transition:transform .75s cubic-bezier(.5,0,.15,1),scale .15s,opacity .3s";
     document.body.append(dot);
   });
 }
 async function click(page, target, pauseMs = 250) {
   const box = await target.boundingBox();
   const [x, y] = [box.x + Math.min(box.width / 2, 220), box.y + box.height / 2];
-  await page.evaluate(([px, py]) => { document.getElementById("video-pointer").style.transform = `translate(${px}px,${py}px)`; }, [x, y]);
+  await page.evaluate(([px, py]) => { const p = document.getElementById("video-pointer"); p.style.opacity = "1"; p.style.transform = `translate(${px}px,${py}px)`; }, [x, y]);
   await wait(800);
-  await page.evaluate(() => { const p = document.getElementById("video-pointer"); p.style.scale = ".7"; setTimeout(() => { p.style.scale = "1"; }, 160); });
+  await page.evaluate(() => { const p = document.getElementById("video-pointer"); p.style.scale = ".7"; setTimeout(() => { p.style.scale = "1"; }, 160); setTimeout(() => { p.style.opacity = "0"; }, 900); });
   await wait(pauseMs);
   await page.mouse.click(x, y);
 }
@@ -96,8 +96,9 @@ const scenes = [
   } },
   { name: "replay", role: "Coach", url: "/pulse", act: async (page, say) => {
     say("A real match, replayed in the stadium");
-    await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
-    await page.getByRole("button", { name: "Play", exact: true }).click();
+    // Pressed from inside the page, so it doesn't scroll away from the pitch to reach the buttons.
+    await page.getByRole("button", { name: /^Sprint: / }).nth(1).evaluate((b) => b.click());
+    await page.getByRole("button", { name: "Play", exact: true }).evaluate((b) => b.click());
     await wait(6500);
   } },
   { name: "run", role: null, url: "/run", ready: async (page) => {
@@ -141,7 +142,6 @@ async function film({ name, role, athlete, url, view = DESKTOP, ready, act, afte
   await wait(name === "story" ? 900 : 2800);
   if (ready) await ready(page);
   await showPointer(page);
-  if (name === "player app" || name === "replay") await page.evaluate(() => { document.getElementById("video-pointer").style.display = "none"; });
 
   const cdp = await page.context().newCDPSession(page);
   const shots = [];

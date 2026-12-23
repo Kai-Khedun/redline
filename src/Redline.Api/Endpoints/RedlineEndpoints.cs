@@ -41,7 +41,7 @@ public static class RedlineEndpoints
             data.Club.Name, data.Squad.Name, data.Squad.Season, data.Today, data.SeedRun.FirstDate, data.SeedRun.IsSynthetic,
             data.SeedRun.GeneratorVersion,
             ["All athletes are fictional and all season data is synthetic (Durban Breakers FC is not a real club).",
-             "The Pulse replays open tracking data with fictional player names: SkillCorner open data (MIT licence). Metrica Sports sample data (acknowledgement requested) can be imported the same way."],
+             "The landing page and Match replay use open tracking data with fictional player names: SkillCorner open data (MIT licence). Metrica Sports sample data (acknowledgement requested) can be imported the same way."],
             "Demo deployment: data is stored where this demo is hosted. A production deployment outside South Africa needs a POPIA s72 cross-border transfer basis."));
     }
 

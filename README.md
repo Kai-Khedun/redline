@@ -100,7 +100,7 @@ cd web; npm test
 
 ## Quality
 
-- **Tests:** 294 .NET tests and 75 web tests. 18 browser tests cover every main page and click through the whole demo.
+- **Tests:** 300 .NET tests and 75 web tests. 19 browser tests cover every main page and click through the whole demo.
 - **Accessibility:** no automated WCAG 2.1 AA violations (axe) on the main pages; reduced motion is honoured and tested.
 - **Speed:** Lighthouse performance is 90–100 on eight of nine main pages. The Pulse, which loads a 3D stadium, scored 77 on a busy laptop. Accessibility scores 100 on all nine.
 

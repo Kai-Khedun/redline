@@ -1,13 +1,13 @@
-import { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Suspense, lazy, useLayoutEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router";
 import { ComingSoon } from "../features/placeholders/ComingSoon";
 import { Loading } from "../ui/Panel";
 import { isSignedIn, useSession } from "../state/session";
 import { Layout } from "./Layout";
 import { PublicShell } from "./PublicShell";
 
-// Every page is its own chunk, loaded when opened: an athlete on a phone never downloads the staff pages (and The
-// Pulse's three.js and SignalR only load for The Pulse).
+// Every page is its own chunk, loaded when opened: an athlete on a phone never downloads the staff pages (and
+// three.js and SignalR only load for the pages with a stadium).
 const CommandCentre = lazy(() => import("../features/squad/CommandCentre").then((m) => ({ default: m.CommandCentre })));
 const Player360 = lazy(() => import("../features/player/Player360").then((m) => ({ default: m.Player360 })));
 const PulseLanding = lazy(() => import("../features/pulse/PulsePage").then((m) => ({ default: m.PulseLanding })));
@@ -44,7 +44,21 @@ function OpenPage() {
   return isSignedIn(session) ? <Layout /> : <PublicShell />;
 }
 
+/**
+ * A new page starts at its top, as a page load would; going back keeps the browser's own position. Signing in counts as
+ * a new page too: "/" is the long landing page before it and Today after it.
+ */
+function useStartAtTop() {
+  const { pathname } = useLocation();
+  const how = useNavigationType();
+  const signedIn = isSignedIn(useSession());
+  useLayoutEffect(() => {
+    if (how !== "POP") window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, signedIn, how]);
+}
+
 export function App() {
+  useStartAtTop();
   const { role, athleteId } = useSession();
   return (
     <Routes>

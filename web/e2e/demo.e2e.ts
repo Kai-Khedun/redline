@@ -62,7 +62,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   await expect(page.getByText(/Suggestion:/)).toBeVisible();
 
   // 5. The Pulse (40 s): fly-in, play at 4×, jump to a sprint, sort by sprint distance, follow a player.
-  step("5. The Pulse");
+  step("5. Match replay");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Match replay" }).click();
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({ timeout: 20_000 });
   await page.getByRole("button", { name: "4×" }).click();

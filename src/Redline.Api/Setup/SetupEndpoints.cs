@@ -171,7 +171,7 @@ public static class SetupEndpoints
             .GroupBy(d => d.Key.Split('.')[0])
             .Select(g => new ThresholdGroupDto(g.Key, GroupTitles.GetValueOrDefault(g.Key, g.Key),
                 [.. g.Select(d => new ThresholdDto(d.Key, d.Description, config.Get(d.Key), d.Value, IsWhole(d.Key), !NotAppliedYet.Contains(d.Key),
-                    PulseOnly.Contains(d.Key) ? "applies to The Pulse; stored sessions keep their own threshold" : null))]))
+                    PulseOnly.Contains(d.Key) ? "applies to Match replay; stored sessions keep their own threshold" : null))]))
             .ToList();
         return new ThresholdsDto(groups, canEdit);
     }

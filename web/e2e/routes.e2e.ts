@@ -28,6 +28,19 @@ test("landing page: every scene, and the way in", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("the demo opens at the top of Today, even from the end of the landing page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { name: /now be the dot/i }).scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Open the demo" }).last().click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Talk to/ })).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // Going to another page starts at its top as well.
+  await page.evaluate(() => scrollTo(0, 600));
+  await page.getByRole("link", { name: "Data trust" }).click();
+  await expect(page).toHaveURL(/data-trust$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("a page that needs a sign-in asks for one, then opens", async ({ page }) => {
   await page.goto("/planner");
   await expect(page).toHaveURL(/\/login$/);
@@ -128,12 +141,12 @@ test("player 360", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the pulse", async ({ page }) => {
+test("match replay", async ({ page }) => {
   const errors = watchErrors(page);
   const token = await signIn(page, "Coach");
   const replays = await apiGet<{ sessionId: number }[]>(page, token, "/api/pulse");
   await page.goto(`/pulse/${replays[0]!.sessionId}`);
-  await expect(page.getByRole("heading", { name: "The Pulse" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Match replay" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({ timeout: 20_000 }); // the hub connected with the token
   await expectAccessible(page);
   expect(errors.filter((e) => !/WebGL|GPU/i.test(e))).toEqual([]);

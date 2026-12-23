@@ -108,7 +108,7 @@ public static class MetricCatalog
         "Fast growth is a reason to talk about load around the growth spurt. It is not a diagnosis or a prediction.");
 
     /// <summary>Live meters in The Pulse.</summary>
-    public static readonly MetricInfo LiveMeters = new("live-meters", "Live meters (The Pulse)",
+    public static readonly MetricInfo LiveMeters = new("live-meters", "Live meters (match replay)",
         "Computed from positions as the replay plays. Positions are smoothed (Savitzky–Golay, 0.7 s window) and speed is their derivative; distance = Σ speed × Δt. HSR (> 19.8 km/h for ≥ 0.5 s), sprint (> 25.2 km/h for ≥ 1 s) and accels/decels (beyond ±3 m/s² for ≥ 0.5 s) only count once an effort has lasted its minimum duration, so those meters can run up to 1 s behind the picture. At the end of the replay they equal the post-session summary. Peak = highest mean speed over 1 s the camera saw. '~' marks a player who is off camera right now, and 'est.' gives the share of each total that came from extrapolated positions.",
         "Savitzky & Golay 1964, Anal Chem 36:1627; thresholds: Gualtieri et al. 2023, Allen et al. 2024, Harper et al. 2019",
         "Broadcast tracking misses about 30% of playing time (replays and close-ups), so totals cover tracked time only and can't be compared with a full-match GPS figure. Accel/decel counts depend strongly on smoothing and aren't comparable with counts from a GPS unit. A meter is not a measure of effort or fitness on its own.");

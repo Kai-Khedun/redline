@@ -86,7 +86,7 @@ const views = [
   { name: "Your run", role: null, path: "/run", device: DESKTOP },
   { name: "Today", role: "HeadOfPerformance", path: "/", device: DESKTOP },
   { name: "Player 360 (Sipho)", role: "HeadOfPerformance", path: `/players/${id("Sipho Ndlovu")}`, device: DESKTOP },
-  { name: "The Pulse", role: "Coach", path: `/pulse/${replay}`, device: DESKTOP },
+  { name: "Match replay", role: "Coach", path: `/pulse/${replay}`, device: DESKTOP },
   { name: "Planner", role: "HeadOfPerformance", path: "/planner", device: DESKTOP },
   { name: "Return to play", role: "Physio", path: "/rtp", device: DESKTOP },
   { name: "Weekly report", role: "HeadOfPerformance", path: "/reports/weekly", device: DESKTOP },

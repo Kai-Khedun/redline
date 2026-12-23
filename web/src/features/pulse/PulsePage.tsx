@@ -221,7 +221,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display text-5xl leading-none font-extrabold uppercase">The Pulse</h1>
+          <h1 className="display text-5xl leading-none font-extrabold uppercase">Match replay</h1>
           <p className="text-sm text-muted">
             <span style={{ color: TEAM_COLOUR.Home }}>●</span> {manifest.homeTeam}
             <span className="mx-2">vs</span>

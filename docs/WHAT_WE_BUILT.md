@@ -215,11 +215,11 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 
 | Check | Result |
 |---|---|
-| Formula tests, with hand-worked answers | 159 pass |
+| Formula tests, with hand-worked answers | 162 pass |
 | Season generator tests | 56 pass |
-| API tests against a real database, including who may see what | 79 pass |
+| API tests against a real database, including who may see what | 82 pass |
 | Web tests | 75 pass |
-| Browser tests: every main page, plus the whole demo clicked through | 18 pass |
+| Browser tests: every main page, plus the whole demo clicked through | 19 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
 | Page speed (Lighthouse, 0–100) | 90–100 on eight of nine pages; Match replay 77 (see below) |
 
