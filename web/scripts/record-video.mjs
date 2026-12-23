@@ -14,27 +14,31 @@ import { dirname, join } from "node:path";
 const BASE = process.env.SHOT_BASE_URL ?? "http://localhost:8090";
 const OUT = process.argv[2] ?? "../docs/video/redline-demo.mp4";
 const ONLY = process.argv[3];
+// The live page shows its own address for phones to scan. "redline.example" is reserved for examples and exists nowhere;
+// inside this browser it points at the stack's https port.
+const LIVE_BASE = "https://redline.example";
+const LIVE_HOST = "--host-resolver-rules=MAP redline.example:443 127.0.0.1:8443";
 const FPS = 60;
 const BITRATE = 9_000_000;
 const DESKTOP = { width: 1440, height: 810, scale: 4 / 3 }; // drawn at 1920 × 1080
 const PHONE = { width: 390, height: 844, scale: 1.1 };
 const frames = mkdtempSync(join(tmpdir(), "redline-video-"));
 
-const browser = await chromium.launch({ channel: process.env.SHOT_BROWSER ?? "msedge", args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default"] });
+const browser = await chromium.launch({ channel: process.env.SHOT_BROWSER ?? "msedge", args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", LIVE_HOST] });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const json = (r) => r.json();
 const { athletes } = await fetch(`${BASE}/api/auth/options`).then(json);
 const id = (name) => athletes.find((a) => a.name === name).id;
 
-async function open(role, url, view = DESKTOP, athleteId = null) {
-  const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: view.scale });
+async function open(role, url, view = DESKTOP, athleteId = null, base = BASE) {
+  const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: view.scale, ignoreHTTPSErrors: base === LIVE_BASE });
   const page = await context.newPage();
   if (role) {
     const s = await fetch(`${BASE}/api/auth/demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, athleteId }) }).then(json);
     const state = { token: s.accessToken, expiresUtc: s.expiresUtc, role: s.role, athleteId: s.athleteId ?? null, displayName: s.displayName, isDemo: s.isDemo };
     await page.addInitScript((v) => { if (!localStorage.getItem("redline.session")) localStorage.setItem("redline.session", v); }, JSON.stringify({ state, version: 2 }));
   }
-  await page.goto(`${BASE}${url}`);
+  await page.goto(`${base}${url}`);
   return page;
 }
 
@@ -111,7 +115,7 @@ const scenes = [
     await click(page, page.getByRole("button", { name: "Your fastest 5 seconds" }));
     await wait(6200);
   } },
-  { name: "live", role: "Coach", url: "/live", ready: async (page) => {
+  { name: "live", role: "Coach", url: "/live", base: LIVE_BASE, ready: async (page) => {
     await page.getByRole("button", { name: "Start a live session" }).click();
     await wait(800);
   }, act: async (page, say) => {
@@ -133,12 +137,12 @@ const scenes = [
   } },
 ];
 
-async function film({ name, role, athlete, url, view = DESKTOP, ready, act, after }) {
+async function film({ name, role, athlete, url, view = DESKTOP, base, ready, act, after }) {
   if (url === "/pulse") {
     const s = await fetch(`${BASE}/api/auth/demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }) }).then(json);
     url = `/pulse/${(await fetch(`${BASE}/api/pulse`, { headers: { Authorization: `Bearer ${s.accessToken}` } }).then(json))[0].sessionId}`;
   }
-  const page = await open(role, url, view, athlete ? id(athlete) : null);
+  const page = await open(role, url, view, athlete ? id(athlete) : null, base);
   await wait(name === "story" ? 900 : 2800);
   if (ready) await ready(page);
   await showPointer(page);

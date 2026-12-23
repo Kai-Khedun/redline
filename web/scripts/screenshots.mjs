@@ -13,6 +13,10 @@ import pngjs from "pngjs";
 
 const { GIFEncoder, applyPalette, quantize } = gifenc;
 const BASE = process.env.SHOT_BASE_URL ?? "http://localhost:8090";
+// The live page shows its own address for phones to scan. "redline.example" is reserved for examples and exists nowhere;
+// inside this browser it points at the stack's https port.
+const LIVE_BASE = "https://redline.example";
+const LIVE_HOST = "--host-resolver-rules=MAP redline.example:443 127.0.0.1:8443";
 const OUT = process.argv[2] ?? "../docs/images";
 const ONLY = process.argv[3];
 mkdirSync(OUT, { recursive: true });
@@ -32,12 +36,12 @@ const id = (name) => athletes.find((a) => a.name === name).id;
 const replay = (await fetch(`${BASE}/api/pulse`, { headers }).then((r) => r.json()))[0].sessionId;
 
 const browser = await chromium.launch({
-  channel: process.env.SHOT_BROWSER ?? "msedge", headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default"],
+  channel: process.env.SHOT_BROWSER ?? "msedge", headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", LIVE_HOST],
 });
 
 /** A page signed in as a role (or signed out when role is null). */
-async function openPage(role, url, { athleteId, width = 1440, height = 900, scale = 1 } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
+async function openPage(role, url, { athleteId, width = 1440, height = 900, scale = 1, base = BASE } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, ignoreHTTPSErrors: base === LIVE_BASE });
   const page = await context.newPage();
   if (role) {
     const s = await demoSession(role, athleteId);
@@ -47,7 +51,7 @@ async function openPage(role, url, { athleteId, width = 1440, height = 900, scal
     });
     await page.addInitScript((value) => localStorage.setItem("redline.session", value), stored);
   }
-  await page.goto(`${BASE}${url}`);
+  await page.goto(`${base}${url}`);
   return page;
 }
 
@@ -70,7 +74,7 @@ const shots = [
       await page.getByRole("button", { name: "Your fastest 5 seconds" }).click();
       await page.waitForTimeout(4500);
     } },
-  { name: "live", role: "Coach", url: "/live", wait: 1500,
+  { name: "live", role: "Coach", url: "/live", wait: 1500, view: { base: LIVE_BASE },
     before: async (page) => {
       await page.getByRole("button", { name: "Start a live session" }).click();
       await page.getByRole("button", { name: /test runner/i }).click();

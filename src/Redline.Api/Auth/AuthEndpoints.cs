@@ -33,9 +33,9 @@ public static class AuthEndpoints
     /// <summary>The demo roles, shown on the sign-in page and in the role switcher.</summary>
     public static readonly IReadOnlyList<RoleDto> Roles =
     [
-        new(nameof(UserRole.HeadOfPerformance), "Head of Performance", "Everything except clinical notes"),
+        new(nameof(UserRole.HeadOfPerformance), "Head of Performance", "All squad data except clinical notes and health-screen answers"),
         new(nameof(UserRole.Coach), "Coach", "Readiness status, availability, load and planner. No readiness index, medical notes or raw wellness."),
-        new(nameof(UserRole.Physio), "Physio / Medical", "Everything, including clinical injury notes"),
+        new(nameof(UserRole.Physio), "Physio / Medical", "All squad data, including clinical injury notes"),
         new(nameof(UserRole.Athlete), "Athlete", "Only their own data"),
     ];
 

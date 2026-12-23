@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import type { CheckInAnswers, Me, MyRtp, MyWeek, SessionToRate } from "../../api/types";
 import { formatDate, formatShortDate } from "../../ui/format";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
@@ -15,13 +15,13 @@ const weekday = new Intl.DateTimeFormat("en-ZA", { weekday: "short", timeZone: "
 
 /** Tabs at the top of the athlete app (phones have no side navigation). */
 export function MeTabs({ athleteId }: { athleteId: number }) {
-  const tab = "rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:text-text";
+  const tab = ({ isActive }: { isActive: boolean }) => `rounded-full border px-2.5 py-1.5 text-sm whitespace-nowrap hover:text-text ${isActive ? "border-text/50 text-text" : "border-line text-muted"}`;
   return (
-    <nav aria-label="My app" className="mb-5 flex flex-wrap gap-2">
-      <Link to="/me" className={tab}>My day</Link>
-      <Link to="/run" className={tab}>My runs</Link>
-      <Link to="/me/privacy" className={tab}>My privacy</Link>
-      <Link to={`/players/${athleteId}`} className={tab}>My full profile</Link>
+    <nav aria-label="My app" className="mb-5 flex flex-wrap gap-1.5">
+      <NavLink to="/me" end className={tab}>My day</NavLink>
+      <NavLink to="/run" className={tab}>My runs</NavLink>
+      <NavLink to="/me/privacy" className={tab}>My privacy</NavLink>
+      <NavLink to={`/players/${athleteId}`} className={tab}>My profile</NavLink>
     </nav>
   );
 }
