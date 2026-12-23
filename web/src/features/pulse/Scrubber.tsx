@@ -76,7 +76,7 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
         <p className="ml-auto text-xs text-muted">{science ? "Gaps in the line = broadcast cut-aways without tracking" : "Dots on the line are sprints"}</p>
       </div>
 
-      <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label="Jump to">
+      <div className="-mx-4 mt-3 flex gap-1.5 relative overflow-x-auto px-4 pb-1" role="group" aria-label="Jump to">
         {manifest.events.map((e) => (
           <button key={`${e.kind}-${e.index}-${e.objectId ?? ""}`} type="button"
             onClick={() => { onSeek(e.index / fps); onEvent(e.objectId ?? null); }}

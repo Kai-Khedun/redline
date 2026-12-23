@@ -21,7 +21,7 @@ export function zColour(z: number | null | undefined): string {
 function Heatmap({ view }: { view: WellnessView }) {
   const science = useView((s) => s.science);
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="border-separate border-spacing-[2px] text-[10px]" aria-label="Wellness z-scores per item per day">
         <tbody>
           {ITEMS.map((item) => (

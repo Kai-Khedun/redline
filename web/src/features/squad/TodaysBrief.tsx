@@ -36,7 +36,7 @@ export function WhoToTalkTo({ brief, players, children }: { brief: SquadOverview
   return (
     <section aria-labelledby="today" className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center">
       <div>
-        <h1 id="today" className="rise display text-6xl leading-[0.88] font-extrabold uppercase md:text-8xl">{headline(flagged.map((i) => player(i.athleteId)?.firstName ?? i.name))}</h1>
+        <h1 id="today" className="rise display text-6xl leading-[0.96] font-extrabold uppercase md:text-8xl">{headline(flagged.map((i) => player(i.athleteId)?.firstName ?? i.name))}</h1>
         <div className="rise mt-6" style={{ ["--i" as string]: 2 }}>{children}</div>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">

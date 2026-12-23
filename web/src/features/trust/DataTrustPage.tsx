@@ -95,7 +95,7 @@ export default function DataTrustPage() {
       </header>
       <details className="text-sm text-muted"><summary className="cursor-pointer text-tracking">How is the score worked out?</summary><p className="mt-1 max-w-3xl">{t.scoreFormula}</p></details>
       <Panel title="Per athlete, least complete first">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
               <tr>

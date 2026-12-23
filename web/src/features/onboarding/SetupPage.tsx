@@ -115,7 +115,7 @@ function Tracker() {
     <div className="space-y-4">
       <p className="text-sm text-muted">{rows.filter((r) => r.complete).length} of {rows.length} athletes fully onboarded. Create a magic link to send an athlete into their onboarding on their phone.</p>
       <Panel title="Onboarding tracker">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
               <tr>

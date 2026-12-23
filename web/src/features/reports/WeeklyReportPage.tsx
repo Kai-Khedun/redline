@@ -117,7 +117,7 @@ function Players({ report }: { report: WeeklyReport }) {
         {flagged} player{flagged === 1 ? "" : "s"} flagged on at least one day, {caution} more on caution. A flag means "talk to the player", not "don't train".
         Load {report.isPartial ? "so far this week, against the same days last week" : "this week, against last week"}.
       </p>
-      <div className="mt-2 overflow-x-auto">
+      <div className="mt-2 relative overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="text-xs text-muted">
             <tr>

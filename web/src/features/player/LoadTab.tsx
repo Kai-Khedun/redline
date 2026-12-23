@@ -203,7 +203,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
       </Panel>
 
       <Panel title="GPS sessions" action={<InfoChip metricKey="hsr-distance" />}>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="text-left text-xs text-muted">
               <tr>{["Date", "Session", "Min", "Distance (m)", "HSR (m)", "Sprint (m)", "Acc / Dec", "Max (km/h)", "% MSS", "Hz"].map((h) => <th key={h} className="py-1 font-normal">{h}</th>)}</tr>

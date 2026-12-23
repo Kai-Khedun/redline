@@ -144,7 +144,7 @@ export default function RtpPage() {
       </header>
       {error && <p role="alert" className="rounded-lg border border-caution/50 bg-caution/10 px-3 py-2 text-sm">{error.message}</p>}
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="flex gap-3 overflow-x-auto pb-2">
+        <div className="flex gap-3 relative overflow-x-auto pb-2">
           {board.stages.map((s) => <Column key={s.key} stage={s} cards={board.cases.filter((c) => c.stage === s.key)} board={board} actions={actions} />)}
         </div>
       </DndContext>

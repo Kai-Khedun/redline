@@ -118,7 +118,7 @@ export function PlainBoard({ board, actions }: { board: RtpBoard; actions: Actio
   return (
     <div className="space-y-6">
       <header className="max-w-3xl pb-2">
-        <h1 className="display text-5xl leading-[.9] font-extrabold uppercase sm:text-7xl">{headline(open)}</h1>
+        <h1 className="display text-5xl leading-[.96] font-extrabold uppercase sm:text-7xl">{headline(open)}</h1>
         <p className="mt-5 text-lg text-muted">Each player is compared only with themselves before the injury. The numbers help people decide. They never move anyone on.</p>
       </header>
       {error && <p role="alert" className="rounded-lg border border-caution/50 bg-caution/10 px-3 py-2 text-sm">{error.message}</p>}

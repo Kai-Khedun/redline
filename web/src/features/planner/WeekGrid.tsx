@@ -89,7 +89,7 @@ export function WeekGrid({ setup, plan, rows, onChange, onEditTemplate }: {
           })}
         </div>
       </details>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[46rem] table-fixed border-collapse text-sm">
           <thead>
             <tr className="text-xs text-muted">

@@ -54,6 +54,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
 
   // 4. What-If Planner (30 s): the suggested lighter session for Sipho brings his projection back.
   step("4. What-If Planner");
+  await page.getByRole("button", { name: "Plain" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Week planner" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^More than usual for Sipho/ })).toBeVisible();
   const apply = page.getByRole("button", { name: "Try it for Sipho" });

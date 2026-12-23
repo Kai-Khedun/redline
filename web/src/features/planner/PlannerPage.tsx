@@ -122,7 +122,7 @@ function Planner({ setup }: { setup: PlannerSetup }) {
     <div className="mx-auto max-w-7xl space-y-14 pb-10">
       <section className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-end">
         <div>
-          <h1 aria-live="polite" className="rise display text-6xl leading-[0.88] font-extrabold uppercase md:text-7xl">{headline(steppingUp.map((a) => firstName(a.name)))}</h1>
+          <h1 aria-live="polite" className="rise display text-6xl leading-[0.96] font-extrabold uppercase md:text-7xl">{headline(steppingUp.map((a) => firstName(a.name)))}</h1>
           <p className="mt-6 max-w-md text-lg text-muted">Drag a day up or down to make it harder or easier. The squad moves with it.</p>
           {changed && <button type="button" onClick={() => setPlan(initialPlan(setup))} className="mt-5 rounded-full bg-raised px-5 py-2.5 text-sm hover:bg-line">Back to the club's plan</button>}
         </div>

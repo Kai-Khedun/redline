@@ -59,7 +59,7 @@ Leave the landing page on screen while people settle: a real match is playing on
 
 ## 4. What-If Planner (1:20–1:50)
 
-**Click:** **Week planner**. The week plays by itself: 23 dots slide along the line, one day at a time.
+**Click:** **Plain** at the top, then **Week planner**. The week plays by itself: 23 dots slide along the line, one day at a time.
 
 **Say:** "Every dot is a player, compared only with their own past month. Next week would be more than usual for Sipho, Dylan and Pieter."
 

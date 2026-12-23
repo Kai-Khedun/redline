@@ -66,7 +66,7 @@ export function Projections({ setup, athletes, chosen, stale, onSelect, onApply 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Panel title="Projections" action={<InfoChip metricKey="acwr-ewma" />}>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
               <tr>
