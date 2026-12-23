@@ -148,6 +148,41 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task The_page_is_told_when_the_replay_pauses_and_when_a_paused_replay_changes_speed()
+    {
+        // Without this the button keeps saying "Pause" and the match can't be started again.
+        int id = (await Replay()).SessionId;
+        var batches = System.Threading.Channels.Channel.CreateUnbounded<PulseBatchDto>();
+        await using var hub = api.PulseHub(Coach);
+        hub.On<PulseBatchDto>("frames", b => batches.Writer.TryWrite(b));
+        async Task<PulseBatchDto> Next(Func<PulseBatchDto, bool> wanted)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (true)
+            {
+                var batch = await batches.Reader.ReadAsync(timeout.Token);
+                if (wanted(batch)) { return batch; }
+            }
+        }
+        await hub.StartAsync();
+        await hub.InvokeAsync<PulseJoinedDto>("JoinSession", id);
+        await hub.InvokeAsync("Play");
+        await Next(b => b.Playing && b.Frames.Count > 0);
+
+        await hub.InvokeAsync("Pause");
+        var paused = await Next(b => !b.Playing);
+        Assert.False(paused.Ended);
+
+        await hub.InvokeAsync("SetSpeed", 4);
+        var faster = await Next(b => b.Speed == 4);
+        Assert.False(faster.Playing);
+        Assert.Equal(paused.Index, faster.Index); // still standing where it paused
+
+        await hub.InvokeAsync("Play");
+        Assert.True((await Next(b => b.Playing && b.Frames.Count > 0)).Index > paused.Index);
+    }
+
+    [Fact]
     public async Task Athletes_cannot_open_the_hub()
     {
         await using var hub = api.PulseHub("Athlete", api.Id("Sipho Ndlovu"));

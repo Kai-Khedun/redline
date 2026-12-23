@@ -13,6 +13,8 @@ public sealed class PulsePlayback(ReplayDataset dataset)
     public int LastSent { get; set; } = -1;
     public int Speed { get; set; } = 1;
     public bool Playing { get; set; }
+    /// <summary>Play, pause or speed changed and the viewer's page hasn't been told yet. The ticker tells it.</summary>
+    public bool ControlsChanged { get; set; }
     public object Gate { get; } = new();
 }
 
@@ -128,6 +130,28 @@ public static class PulseStream
             p.Playing = false;
         }
         return Batch(p, frames, reset: false, ended, cutaway);
+    }
+
+    /// <summary>
+    /// The batch to send this viewer on this tick, or null for none. While playing, that is the next frames. A change of
+    /// controls is always sent, also when there are no frames to go with it: a paused replay has none, and without this
+    /// the page would never learn that it had paused.
+    /// </summary>
+    public static PulseBatchDto? Tick(PulsePlayback p, double elapsedS)
+    {
+        if (!p.Playing && !p.ControlsChanged)
+        {
+            return null;
+        }
+        var batch = p.Playing
+            ? Advance(p, elapsedS)
+            : Batch(p, [], reset: false, ended: p.LastSent >= p.Dataset.LastTrackedIndex, cutaway: null);
+        if (batch.Frames.Count == 0 && !batch.Ended && !p.ControlsChanged)
+        {
+            return null; // less than one frame has passed
+        }
+        p.ControlsChanged = false;
+        return batch;
     }
 
     /// <summary>Every player who has appeared by <paramref name="index"/>, with their running meters at that frame.</summary>

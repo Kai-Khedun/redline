@@ -62,6 +62,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
                 restart = PulseStream.JumpTo(playback, 0);
             }
             playback.Playing = true;
+            playback.ControlsChanged = true;
         }
         if (restart is not null)
         {
@@ -75,6 +76,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         lock (playback.Gate)
         {
             playback.Playing = false;
+            playback.ControlsChanged = true;
         }
         return Task.CompletedTask;
     }
@@ -106,6 +108,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         lock (playback.Gate)
         {
             playback.Speed = speed;
+            playback.ControlsChanged = true;
         }
         return Task.CompletedTask;
     }
@@ -114,7 +117,7 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         sessions.Get(Context.ConnectionId) ?? throw new HubException("Join a replay first (JoinSession).");
 }
 
-/// <summary>Pushes the next batch to every playing viewer ten times a second, paced by the real elapsed time.</summary>
+/// <summary>Ten times a second, pushes each playing viewer the next frames (paced by the real elapsed time) and tells any viewer whose controls changed.</summary>
 public sealed class PulseTicker(PulseSessions sessions, IHubContext<PulseHub> hub, ILogger<PulseTicker> log) : BackgroundService
 {
     /// <summary>After a stall (e.g. a debugger pause), don't jump more than half a second of wall time.</summary>
@@ -132,15 +135,12 @@ public sealed class PulseTicker(PulseSessions sessions, IHubContext<PulseHub> hu
             last = now;
             foreach (var (connectionId, playback) in sessions.All)
             {
-                PulseBatchDto? batch = null;
+                PulseBatchDto? batch;
                 lock (playback.Gate)
                 {
-                    if (playback.Playing)
-                    {
-                        batch = PulseStream.Advance(playback, elapsed);
-                    }
+                    batch = PulseStream.Tick(playback, elapsed);
                 }
-                if (batch is null || (batch.Frames.Count == 0 && !batch.Ended))
+                if (batch is null)
                 {
                     continue;
                 }
