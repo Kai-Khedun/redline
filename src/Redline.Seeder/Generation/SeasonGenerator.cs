@@ -30,7 +30,7 @@ internal sealed class SeasonBuilder
     private const double HrvGivenWellnessChance = 0.88;
     private const double CmjComplianceChance = 0.90;
     private const double SleepHoursReportedChance = 0.80;
-    private const string ConsentVersion = "2026.1";
+    private const string ConsentVersion = "2026.2";
 
     // Wellness item order everywhere: Fatigue, Sleep, Soreness, Stress, Mood.
     /// <summary>How strongly each item drops per unit of fatigue balance (scale points). Soreness and fatigue react most.</summary>

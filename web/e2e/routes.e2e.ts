@@ -64,6 +64,7 @@ test("live: a phone scans in, moves, and shows up on the big screen", async ({ p
   await phone.getByLabel("Name on the screen").fill("Kai");
   await expectAccessible(phone);
   await expect(page.getByText("Kai")).toHaveCount(0); // nothing is shared before Start
+  await phone.getByRole("checkbox", { name: /18 or older/ }).check();
   await phone.getByRole("button", { name: /Share my location/ }).click();
   for (let i = 1; i <= 6; i++) {
     await phone.waitForTimeout(700);
@@ -75,7 +76,7 @@ test("live: a phone scans in, moves, and shows up on the big screen", async ({ p
   await expectAccessible(page);
   await phone.getByRole("button", { name: "Stop sharing" }).click();
   await expect(row).toHaveCount(0); // gone from the screen at once
-  await expect(phone.getByText(/what your phone sent has been deleted/)).toBeVisible();
+  await expect(phone.getByText(/Your dot and track are deleted/)).toBeVisible();
   await context.close();
   await page.getByRole("button", { name: "End session" }).click();
   await expect(page.getByRole("button", { name: "Start a live session" })).toBeVisible();
@@ -94,7 +95,7 @@ test("plain words first, science one switch away", async ({ page }) => {
   await page.getByRole("link", { name: /Sipho Ndlovu/ }).first().click();
   await expect(page.getByRole("heading", { name: "Sipho Ndlovu" })).toBeVisible();
   await expect(page.getByText("Talk to Sipho today")).toBeVisible();
-  await page.getByRole("button", { name: /Jumping 4.5% lower than usual/ }).click();
+  await page.getByRole("button", { name: /Jumping 4.5% lower than in recent tests/ }).click();
   await expect(page.getByRole("tab", { name: "Jump tests" })).toHaveAttribute("aria-selected", "true");
 });
 

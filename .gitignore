@@ -57,3 +57,6 @@ data/tracking/raw/
 Thumbs.db
 desktop.ini
 
+
+# ---------- Portfolio video (made by web/scripts/record-video.mjs; too big for the repository) ----------
+docs/video/

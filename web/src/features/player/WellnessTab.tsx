@@ -42,7 +42,7 @@ function Heatmap({ view }: { view: WellnessView }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-muted">Numbers are the answers (1–5, higher is better). {science ? "Colour is the z-score vs this athlete's previous 28 days (red = worse than usual, blue = better)." : "Red: worse than this player's usual. Blue: better."}</p>
+      <p className="mt-2 text-xs text-muted">Numbers are the answers (1–5, higher is better). {science ? "Colour is the z-score vs this athlete's previous 28 days (red = worse than usual, blue = better)." : "Red: worse than usual. Blue: better."}</p>
     </div>
   );
 }
@@ -90,7 +90,7 @@ function HrvChart({ view }: { view: HrvView }) {
       <path d={trend} fill="none" stroke="var(--color-tracking)" strokeWidth={2.2} strokeLinecap="round" />
       {last?.rolling7 != null && <EndLabel x={x(last.date) ?? 0} y={y(last.rolling7)} color="var(--color-tracking)">{science ? `7-day ${fmt(last.rolling7, 2)}` : "7 days"}</EndLabel>}
       <DateAxis x={x} height={H} />
-      <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "lnRMSSD · shaded = normal band (60-day mean ± 0.5 SD, i.e. SWC = 0.5 × CV)" : "dots: single mornings · line: seven-day average · shaded: this player's normal range"}</text>
+      <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "lnRMSSD · shaded = normal band (60-day mean ± 0.5 SD, i.e. SWC = 0.5 × CV)" : "dots: single mornings · line: seven-day average · shaded: normal range"}</text>
     </Frame>
   );
 }

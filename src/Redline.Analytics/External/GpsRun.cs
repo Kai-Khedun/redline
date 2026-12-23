@@ -26,12 +26,13 @@ public readonly record struct RunPoint(double TimeS, double X, double Y, double 
 /// <param name="MedianAccuracyM">Median of the device's own error estimates (m), if given.</param>
 /// <param name="UsedFixes">Fixes kept.</param>
 /// <param name="DroppedFixes">Fixes left out (inaccurate, out of order or impossible).</param>
+/// <param name="Cleaned">The fixes that were kept, before any smoothing: what <see cref="ExternalLoad"/> needs for fast recordings.</param>
 public sealed record GpsRunResult(IReadOnlyList<RunPoint> Path, double DurationS, double MovingS, double DistanceM, double? FastestMs, double? FastestStartS,
-    double SampleRateHz, double? MedianAccuracyM, int UsedFixes, int DroppedFixes)
+    double SampleRateHz, double? MedianAccuracyM, int UsedFixes, int DroppedFixes, IReadOnlyList<LocalFix> Cleaned)
 {
     /// <summary>
-    /// Whether single sprints can be trusted. At one reading a second they can't: repeated 10 m sprints varied by 77%
-    /// (CV; Jennings et al. 2010, IJSPP 5(3):328–341); 10 Hz units are the ones shown to be valid
+    /// Whether single sprints can be trusted. At one reading a second they can't: the distance measured over the same 10 m
+    /// sprint varied by 77% (CV; Jennings et al. 2010, IJSPP 5(3):328–341); 10 Hz units are the ones shown to be valid
     /// (Scott, Scott &amp; Kelly 2016, J Strength Cond Res 30(5):1470–1490).
     /// </summary>
     public bool SprintsAreReliable => SampleRateHz >= AnalyticsDefaults.GpsSprintMinRateHz;
@@ -44,7 +45,8 @@ public static class GpsRun
 
     /// <summary>
     /// Latitude and longitude to metres from an origin (equirectangular projection): x = R · cos φ₀ · Δλ, y = R · Δφ. The
-    /// error is a few centimetres over a few kilometres, far below the device's own.
+    /// error is about 1 m over 3 km, plus up to 0.3% from treating the Earth as a sphere: below the device's own.
+    /// Source: Snyder 1987, Map Projections: A Working Manual, USGS Professional Paper 1395 (equidistant cylindrical).
     /// </summary>
     /// <param name="originLatDeg">Latitude of the starting point (°).</param>
     /// <param name="originLonDeg">Longitude of the starting point (°).</param>
@@ -59,10 +61,14 @@ public static class GpsRun
     /// <summary>
     /// 1. Drop fixes the device calls worse than 25 m, fixes out of order, and jumps faster than 12 m/s.
     /// 2. A gap of more than 10 s is a pause: a new segment starts and no distance is counted across it.
-    /// 3. Smooth each segment with a centred moving average over ±2 s (shorter at the ends, so ends don't shrink).
+    /// 3. Smooth each segment with a centred moving average (shorter at the ends, so ends don't shrink): over ±2 s for
+    ///    phones and watches, whose single readings jump about; over ±0.35 s from 8 Hz up, where ±2 s would flatten a
+    ///    3-second sprint. At 1 Hz that flattening is the price: bursts under about 9 s read slow, and tight turns short.
     /// 4. Distance = Σ straight lines between smoothed points, counting only steps faster than 0.5 m/s: GPS wanders by a
     ///    few metres while you stand still, and that isn't running.
     /// 5. Fastest = the highest mean speed over any 5 seconds in a segment. A single second is mostly GPS error at 1 Hz.
+    /// The method is ours; the limits it respects are from Jennings et al. 2010 and Scott et al. 2016 (see
+    /// <see cref="GpsRunResult.SprintsAreReliable"/>), and its constants are marked as assumptions where they are.
     /// </summary>
     /// <param name="fixes">Fixes in the order they were recorded.</param>
     public static GpsRunResult FromFixes(IReadOnlyList<LocalFix> fixes)
@@ -85,6 +91,10 @@ public static class GpsRun
             kept.Add(fix);
         }
 
+        var gaps = kept.Zip(kept.Skip(1), (a, b) => b.TimeS - a.TimeS).Order().ToList();
+        double rate = gaps.Count == 0 ? 0 : 1 / Middle(gaps);
+        double reachS = rate >= AnalyticsDefaults.GpsSprintMinRateHz ? AnalyticsDefaults.SmoothingWindowS / 2 : AnalyticsDefaults.GpsSmoothingReachS;
+
         var path = new List<RunPoint>(kept.Count);
         double duration = 0, moving = 0, distance = 0;
         double? fastest = null, fastestStart = null;
@@ -95,7 +105,7 @@ public static class GpsRun
             {
                 end++;
             }
-            var segment = Smooth(kept.GetRange(start, end - start));
+            var segment = Smooth(kept.GetRange(start, end - start), reachS);
             var along = new double[segment.Count]; // distance from the segment's start, for the fastest 5 s
             for (int i = 1; i < segment.Count; i++)
             {
@@ -134,13 +144,11 @@ public static class GpsRun
             start = end;
         }
 
-        var gaps = kept.Zip(kept.Skip(1), (a, b) => b.TimeS - a.TimeS).Order().ToList();
-        double rate = gaps.Count == 0 ? 0 : 1 / Middle(gaps);
         var errors = kept.Where(f => f.AccuracyM is not null).Select(f => f.AccuracyM!.Value).Order().ToList();
-        return new GpsRunResult(path, duration, moving, distance, fastest, fastestStart, rate, errors.Count == 0 ? null : Middle(errors), kept.Count, fixes.Count - kept.Count);
+        return new GpsRunResult(path, duration, moving, distance, fastest, fastestStart, rate, errors.Count == 0 ? null : Middle(errors), kept.Count, fixes.Count - kept.Count, kept);
     }
 
-    private static List<LocalFix> Smooth(List<LocalFix> segment)
+    private static List<LocalFix> Smooth(List<LocalFix> segment, double reachS)
     {
         var smooth = new List<LocalFix>(segment.Count);
         for (int i = 0; i < segment.Count; i++)
@@ -148,8 +156,8 @@ public static class GpsRun
             // The same reach on both sides, so a straight run stays exactly as long as it was.
             int reach = 0;
             while (i - reach - 1 >= 0 && i + reach + 1 < segment.Count
-                && segment[i].TimeS - segment[i - reach - 1].TimeS <= AnalyticsDefaults.GpsSmoothingReachS
-                && segment[i + reach + 1].TimeS - segment[i].TimeS <= AnalyticsDefaults.GpsSmoothingReachS)
+                && segment[i].TimeS - segment[i - reach - 1].TimeS <= reachS
+                && segment[i + reach + 1].TimeS - segment[i].TimeS <= reachS)
             {
                 reach++;
             }

@@ -51,7 +51,8 @@ public static class RoleText
         var reasons = new List<string>();
         if (readiness.Status == ReadinessStatus.InsufficientData)
         {
-            reasons.Add(readiness.Reasons[0]);
+            // The same words whether data is missing or was never agreed to: the difference would give the choice away.
+            reasons.Add("Readiness status not available");
         }
         reasons.AddRange(readiness.Domains
             .Where(d => d.Level is DomainLevel.Red or DomainLevel.Amber)

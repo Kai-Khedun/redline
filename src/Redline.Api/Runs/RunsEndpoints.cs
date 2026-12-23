@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -130,16 +131,17 @@ public static class RunsEndpoints
 
     private static RunDto ToDto(GpsRunResult run, string name, RunFile file, AnalyticsConfig config)
     {
-        // Fast recordings (a vest) go through the same engine as The Pulse for high-speed running and sprints.
+        // Fast recordings (a vest) go through the same engine as the match replay for distance, high-speed running and
+        // sprints. It smooths positions itself, so it gets the cleaned fixes, never the smoothed path: twice would hide sprints.
         var load = run.SprintsAreReliable
-            ? ExternalLoad.FromPositions([.. run.Path.Select(p => new PositionSample(p.TimeS, p.X, p.Y))], run.SampleRateHz, config)
+            ? ExternalLoad.FromPositions([.. run.Cleaned.Select(p => new PositionSample(p.TimeS, p.X, p.Y))], run.SampleRateHz, config)
             : null;
         int every = Math.Max(1, (int)Math.Ceiling(run.Path.Count / (double)MaxPathPoints));
         var points = run.Path.Where((p, i) => i % every == 0 || p.StartsSegment || i == run.Path.Count - 1).ToList();
         string note = run.SprintsAreReliable
-            ? "Recorded about ten times a second, like a club's vest, so sprints can be measured."
-            : "Recorded about once a second, as phones and watches do. Distance and route are good; single sprints are too quick to measure, so none are shown.";
-        return new RunDto(null, name, file.Source, file.StartedOn, Math.Round(run.DurationS), Math.Round(run.MovingS), Math.Round(run.DistanceM),
+            ? string.Create(CultureInfo.InvariantCulture, $"Recorded {run.SampleRateHz:0} times a second, like a club's vest, so sprints can be measured.")
+            : "Recorded too slowly to measure single sprints, so none are shown. Distance is good on a steady run in the open, and reads low with lots of tight turns. Short bursts read a little slow.";
+        return new RunDto(null, name, file.Source, file.StartedOn, Math.Round(run.DurationS), Math.Round(run.MovingS), Math.Round(load?.TotalDistanceM ?? run.DistanceM),
             run.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, run.FastestStartS, Math.Round(run.SampleRateHz, 1),
             run.MedianAccuracyM is { } a ? Math.Round(a, 1) : null, run.SprintsAreReliable, load is null ? null : Math.Round(load.HsrDistanceM), load?.SprintEfforts, run.DroppedFixes, note,
             new RunPathDto([.. points.Select(p => Math.Round(p.TimeS, 1))], [.. points.Select(p => Math.Round(p.X, 1))], [.. points.Select(p => Math.Round(p.Y, 1))],

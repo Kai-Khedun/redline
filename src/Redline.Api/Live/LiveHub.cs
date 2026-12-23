@@ -22,7 +22,7 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
             throw new HubException("This phone has already joined.");
         }
         var runner = session.Join(Context.ConnectionId, name, isTest) ?? throw new HubException("This session is full.");
-        Context.Items[SessionKey] = session.Code;
+        Context.Items[SessionKey] = session;
         await Groups.AddToGroupAsync(Context.ConnectionId, session.Phones);
         await Clients.Group(session.Watchers).SendAsync("runner", runner);
         return runner;
@@ -31,7 +31,8 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
     /// <summary>A phone's position. Returns the runner's own numbers, or null if the position couldn't be used.</summary>
     public async Task<LiveRunnerDto?> Move(double latitude, double longitude, double accuracyM, double timeMs)
     {
-        if (Current() is not { } session)
+        // Joined, and the session is still open: it may have been ended, or have run its three hours.
+        if (Joined() is not { } session || sessions.Find(session.Code, DateTime.UtcNow) is null)
         {
             throw new HubException("This session has ended.");
         }
@@ -58,14 +59,33 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (Current() is { } session && session.Leave(Context.ConnectionId) is { } id)
+        // Also after the session has ended: a phone's track is forgotten when it goes, whatever happened first.
+        if (Joined() is { } session && session.Leave(Context.ConnectionId) is { } id)
         {
             await Clients.Group(session.Watchers).SendAsync("left", id);
         }
         await base.OnDisconnectedAsync(exception);
     }
 
-    private LiveSession? Current() => Context.Items.TryGetValue(SessionKey, out object? code) ? sessions.Find(code as string, DateTime.UtcNow) : null;
+    private LiveSession? Joined() => Context.Items.TryGetValue(SessionKey, out object? session) ? session as LiveSession : null;
+}
+
+/// <summary>Ends sessions that have run their time, and tells their phones to stop and their screens to close.</summary>
+public sealed class LiveSessionCleaner(LiveSessions sessions, IHubContext<LiveHub> hub) : BackgroundService
+{
+    private static readonly TimeSpan Every = TimeSpan.FromMinutes(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Every);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            foreach (var session in sessions.RemoveExpired(DateTime.UtcNow))
+            {
+                await hub.Clients.Groups(session.Phones, session.Watchers).SendAsync("ended", stoppingToken);
+            }
+        }
+    }
 }
 
 /// <summary>Opening, checking and ending a live session.</summary>

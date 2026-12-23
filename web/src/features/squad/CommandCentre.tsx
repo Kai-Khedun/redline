@@ -38,10 +38,14 @@ function Numbers({ kpis }: { kpis: SquadOverview["kpis"] }) {
 
 const longDay = new Intl.DateTimeFormat("en-ZA", { weekday: "long", timeZone: "UTC" });
 
-/** "Match on Saturday", from the days still to come. */
-function nextMatch(days: SquadOverview["microcycle"]) {
-  const match = days.find((d) => d.kind === "planned" && d.code === "MD");
-  return match ? `Match on ${longDay.format(new Date(`${match.date}T00:00:00Z`))}` : "No match this week";
+/** "Match on Saturday"; more than a week away, "Match in 9 days". */
+function nextMatch(today: string, days: number | null) {
+  if (days === null) return "No match planned";
+  if (days === 0) return "Match today";
+  if (days >= 7) return `Match in ${days} days`;
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return `Match on ${longDay.format(date)}`;
 }
 
 /** Today (`/`, brief §4.1): who to talk to, who is available, what's next. The science is one switch away. */
@@ -56,7 +60,7 @@ export function CommandCentre() {
   return (
     <div className="mx-auto max-w-7xl space-y-14 pb-10">
       <WhoToTalkTo brief={brief} players={players}>
-        <p className="max-w-md text-lg text-muted"><span className="text-text">{kpis.availableCount} of {kpis.squadSize}</span> players are fully available. {nextMatch(microcycle)}.</p>
+        <p className="max-w-md text-lg text-muted"><span className="text-text">{kpis.availableCount} of {kpis.squadSize}</span> players are fully available. {nextMatch(overview.data.asOf, kpis.daysToNextMatch)}.</p>
       </WhoToTalkTo>
 
       {science && <Numbers kpis={kpis} />}
@@ -68,7 +72,7 @@ export function CommandCentre() {
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
             <span><span className="text-flag">◆</span> Flag: talk to them</span>
             <span><span className="text-caution">▲</span> Caution: keep an eye on</span>
-            <span><span className="text-ready">●</span> Ready: nothing stands out</span>
+            <span><span className="text-ready">●</span> Ready: nothing clearly below usual</span>
             <span><span className="text-nodata">○</span> No status today</span>
             <span>✕ Unavailable</span>
             <span>Thicker ring: more training lately</span>
@@ -79,7 +83,7 @@ export function CommandCentre() {
       </section>
 
       <section aria-labelledby="next">
-        <h2 id="next" className="display text-3xl font-semibold">{nextMatch(microcycle)}</h2>
+        <h2 id="next" className="display text-3xl font-semibold">{nextMatch(overview.data.asOf, kpis.daysToNextMatch)}</h2>
         <p className="mt-1 mb-5 text-muted">
           {next && <>Tomorrow: {plainSession(next.label).toLowerCase()}{next.effort && ` (${next.effort})`}. </>}
           Squad training compared with the past month: {kpis.squadTrainingPlain.toLowerCase()}.

@@ -25,8 +25,9 @@ function Scene({ index, id, title, children }: { index: number; id: string; titl
 
 const VIEWS = [
   { key: "coach", label: "Coach", sees: [true, true, false, false, false], says: "The coach gets the reasons in plain words. Nobody's private answers." },
+  { key: "performance", label: "Performance", sees: [true, true, true, false, false], says: "The head of performance also gets the answers and injury status, but not medical notes." },
   { key: "physio", label: "Physio", sees: [true, true, true, true, false], says: "Medical staff also get the answers and notes behind the reasons." },
-  { key: "player", label: "Player", sees: [true, true, true, true, true], says: "Sipho sees everything about Sipho, and nothing about anyone else." },
+  { key: "player", label: "Player", sees: [true, true, true, true, true], says: "Sipho sees his own answers, notes and runs, and nothing about anyone else." },
 ] as const;
 
 const FACTS = ["Worth a chat today", "Why, in plain words", "His answers each morning", "Medical notes", "Runs he records himself"];
@@ -37,10 +38,10 @@ function WhoSeesWhat() {
   const view = VIEWS.find((v) => v.key === key)!;
   return (
     <div className="mt-8 md:absolute md:top-0 md:left-[125%] md:mt-0 md:w-[min(34rem,95%)]">
-      <div role="group" aria-label="See Sipho as" className="flex gap-1.5">
+      <div role="group" aria-label="See Sipho as" className="flex flex-wrap gap-1.5">
         {VIEWS.map((v) => (
           <button key={v.key} type="button" aria-pressed={v.key === key} onClick={() => setKey(v.key)}
-            className={`rounded-full px-5 py-2.5 text-base transition-colors ${v.key === key ? "bg-text text-bg" : "bg-text/10 hover:bg-text/20"}`}>{v.label}</button>
+            className={`rounded-full px-4 py-2.5 text-base transition-colors md:px-5 ${v.key === key ? "bg-text text-bg" : "bg-text/10 hover:bg-text/20"}`}>{v.label}</button>
         ))}
       </div>
       <div className="mt-6 flex items-center gap-4">
@@ -107,7 +108,7 @@ export default function LandingPage() {
 
         <Scene index={1} id="one" title="Every dot is a person">
           <p>This is a real match, from open tracking data. The number is this player's speed.{peak ? ` They reach ${peak} km/h.` : ""}</p>
-          <p>Follow one player for long enough and you learn what's normal for them. That's what Redline compares with, never the rest of the team.</p>
+          <p>Follow one player for long enough and you learn what's normal for them. That's what the morning check compares with, never the rest of the team.</p>
         </Scene>
 
         <Scene index={2} id="metres" title={total ? <><span className="text-volt">{total} m</span> in 36 seconds</> : "Every metre counted"}>

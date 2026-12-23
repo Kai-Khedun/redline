@@ -53,7 +53,7 @@ export function Waterfall({ index, colour, plain = false }: { index: ReadinessIn
           <span className="num text-right" style={{ color: colour }}>{fmt(index.index, 1)}</span>
         </li>
       </ol>
-      <p className="mt-3 text-xs text-muted">{index.label}. {plain ? "Each bar is what today's data takes off a perfect 100." : "Bars add up exactly to the index."}</p>
+      <p className="mt-3 text-xs text-muted">{index.label}. {plain ? "Each bar is what today's data takes off a perfect 100. Small dips inside the normal range still take off a few points." : "Bars add up exactly to the index."}</p>
     </div>
   );
 }

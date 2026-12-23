@@ -61,6 +61,8 @@ const LEVEL_GLYPH: Record<string, { glyph: string; color: string; words: string 
   Red: { glyph: "◆", color: "var(--color-flag)", words: "well below usual" },
   Amber: { glyph: "▲", color: "var(--color-caution)", words: "below usual" },
   Green: { glyph: "●", color: "var(--color-ready)", words: "not below usual" },
+  Context: { glyph: "◇", color: "var(--color-tracking)", words: "above usual" },
+  Load: { glyph: "▲", color: "var(--color-caution)", words: "worth a look" },
 };
 
 /** What today's data says, one sentence each. A sentence opens the charts behind it, if this role may see them. */
@@ -68,7 +70,7 @@ function PlainSignals({ summary, onOpen }: { summary: AthleteSummary; onOpen: (t
   const rows: { key: string; text: string; level: string; tab: TabKey; allowed: boolean }[] = [
     ...summary.domains.map((d) => ({ key: d.domain, text: d.plain, level: d.level, tab: SIGNAL_TAB[d.domain] ?? "load", allowed: d.domain === "Cmj" ? summary.tabs.neuromuscular : summary.tabs.wellness })),
     ...(summary.loadFlags.length > 0
-      ? summary.loadFlags.map((f) => ({ key: f.kind, text: f.plain, level: "Amber", tab: "load" as TabKey, allowed: summary.tabs.load }))
+      ? summary.loadFlags.map((f) => ({ key: f.kind, text: f.plain, level: "Load", tab: "load" as TabKey, allowed: summary.tabs.load }))
       : []),
   ];
   return (
@@ -112,14 +114,14 @@ function Signals({ summary }: { summary: AthleteSummary }) {
 
 /** How to read each tab's charts, for someone who has never seen one. */
 const HOW_TO_READ: Partial<Record<TabKey, string>> = {
-  load: "Each bar is one day of training: minutes, times how hard the player said it felt. The blue line is recent training, where the past week counts most. The dotted line is what they're used to, over about a month. Blue well above dotted means more than they're used to.",
+  load: "Each bar is one day of training: minutes, times how hard the player said it felt. The blue line is recent training, where the past week counts most. The dotted line is what they're used to, over about a month. Blue well above dotted means more than they're used to. Faded bars: no rating was given, so it's estimated from team-mates' ratings of the same session.",
   wellness: "Five short questions every morning, compared only with this player's own normal. Heart-rate variability is one sign of how the body is recovering. Single days jump around, so the line to watch is the seven-day average.",
-  neuromuscular: "How high this player jumps in a short test, compared with their own recent tests. Lower than usual can mean tired legs, so it's a reason to ask.",
+  neuromuscular: "How high this player jumps in a short test, compared with their own recent tests. A lower jump can mean tired legs, so it's a reason to ask.",
 };
 
 /** The same, for a player reading about themselves. */
 const HOW_TO_READ_MINE: typeof HOW_TO_READ = {
-  load: "Each bar is one day of training: minutes, times how hard you said it felt. The blue line is your recent training, where the past week counts most. The dotted line is what you're used to, over about a month.",
+  load: "Each bar is one day of training: minutes, times how hard you said it felt. The blue line is your recent training, where the past week counts most. The dotted line is what you're used to, over about a month. Faded bars: you gave no rating, so it's estimated from team-mates' ratings of the same session.",
   wellness: "Your answers every morning, compared only with your own normal. Heart-rate variability is one sign of how your body is recovering. Single days jump around, so watch the seven-day average.",
   neuromuscular: "How high you jump in a short test, compared with your own recent tests.",
 };

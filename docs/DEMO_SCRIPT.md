@@ -18,28 +18,32 @@ The brief's demo (§15), click by click, with what to say. Seven steps, 180 seco
 2. Open **two browser windows** side by side:
    - **Staff:** http://localhost:8090, a normal laptop-size window.
    - **Phone:** an empty window. In step 6 you paste Kayden's link into it and switch DevTools to a phone (F12, then Ctrl+Shift+M, iPhone 12 Pro).
-3. In the staff window, sign in as **Head of Performance** and open The Pulse once, so the 3D stadium is cached. Then sign out: the demo starts on the opening page.
+3. In the staff window, press **Open the demo**, open **Match replay** once so the 3D stadium is ready, then sign out: the demo starts on the landing page.
 4. Optional: set the zoom to 110% so people at the back can read the numbers.
 
 If anything goes wrong mid-demo, the role menu (top right) signs you in again in one click.
 
 ## Before you speak
 
-Leave the opening page on screen while people settle: a real match is playing on it. If you have an extra 30 seconds, scroll slowly to the end, where the 22 players turn into the two people to talk to. **Open the command centre** at the bottom signs you in as Head of Performance; so does the first role in the sign-in box.
+Leave the landing page on screen while people settle: a real match is playing on it. With an extra minute, scroll through the story: one real 31 km/h sprint, then the 22 players become one player's month, then the two people to talk to.
 
-## 1. Command Centre (0:00–0:20)
+## 1. Today (0:00–0:20)
 
-**Show:** the Command Centre as it loads. The headline is the first thing you read.
+**Click:** **Open the demo**. The dot at the edge of the page flies to Sipho.
 
-**Say:** "Twenty-five players, fictional club, synthetic season. The headline names who needs a conversation: Thabo and Sipho. Every orb below is a player: colour and shape are today's readiness, ring thickness is acute load, and only the ones who need a look are lit. Today's brief has Liam, coming back from a hamstring."
+**Say:** "This is what a coach opens in the morning. It doesn't start with a chart. It starts with two names: talk to Thabo and Sipho, and why, in words anyone can read. Every player is a dot, and only the ones who need a look are lit. The club is fictional and the season is simulated."
 
 ## 2. The Why (0:20–1:00)
 
-**Click:** Sipho's orb (8, red diamond).
+**Click:** Sipho's name. His dot flies to his page.
 
-**Show:** the readiness index and the waterfall. Each bar is one component, and they add up exactly to the index.
+**Say:** "In plain words: his morning answers are down, he's jumping lower, and he's training well above what he's used to. The science is one switch away."
 
-**Say:** "Readiness 59. The bars show where the other 41 points went: wellness, jump and load each take a share. Let's look at the load."
+**Click:** **Science** at the top.
+
+**Show:** the readiness index and its bars. Each bar is one signal, and they add up exactly to the index.
+
+**Say:** "Readiness 59. The bars show where the other 41 points went. Let's look at the load."
 
 **Click:** the **Load** tab, then **ⓘ How is this calculated?** on the acute vs chronic chart.
 
@@ -47,7 +51,7 @@ Leave the opening page on screen while people settle: a real match is playing on
 
 ## 3. Wellness matters (1:00–1:20)
 
-**Click:** **Command Centre** in the side bar, then Thabo's orb (9).
+**Click:** **Today** in the side bar, then Thabo (9).
 
 **Show:** **Wellness & HRV**: his check-ins and HRV are below his own normal range, while his load looks ordinary.
 
@@ -55,7 +59,7 @@ Leave the opening page on screen while people settle: a real match is playing on
 
 ## 4. What-If Planner (1:20–1:50)
 
-**Click:** **Planner**, then **Sipho Ndlovu** in the table.
+**Click:** **Week planner**, then **Sipho Ndlovu** in the table.
 
 **Show:** next week's plan as a calendar and his projected acute vs chronic load. The highlighted days are above the typical range.
 
@@ -63,9 +67,9 @@ Leave the opening page on screen while people settle: a real match is playing on
 
 **Say:** "The planner runs the same maths forward. The suggestion is a single session swap, never the match, that brings his projected load down without raising his peak; the projection redraws as soon as it's applied. It's labelled as a suggestion with its rule shown: the coach decides. You can also drag any session template onto a day."
 
-## 5. The Pulse (1:50–2:30)
+## 5. Match replay (1:50–2:30)
 
-**Click:** **The Pulse**.
+**Click:** **Match replay**.
 
 **Show:** the camera flies onto the pitch. This is real open tracking data (SkillCorner), with fictional player names.
 
@@ -87,7 +91,7 @@ Leave the opening page on screen while people settle: a real match is playing on
 
 ## 7. Privacy flip (2:50–3:00)
 
-**Click:** in the staff window, the role menu at the top right → **Coach**. Open Liam (2) from the Command Centre.
+**Click:** in the staff window, the role menu at the top right → **Coach**. Open Liam (2) from Today.
 
 **Say:** "Now I'm the coach. The Medical tab is gone, and the API itself answers 403: hiding it in the UI isn't the only protection. It's designed around POPIA, our privacy law. Thank you."
 
@@ -99,6 +103,8 @@ fetch('/api/athletes/8/medical', { headers: { Authorization: 'Bearer ' + JSON.pa
 
 ## If you have more time
 
+- **Your run** (the best one for an audience): press **Try the sample run**, or drop in a run of your own from Garmin or Strava. Then **Your fastest 5 seconds**.
+- **Live**: run `.\scripts\live.ps1` before the demo, press **Start a live session**, and let someone scan the code and walk around outside. **Add a test runner** shows it without a phone.
 - **Return to play** (Physio): Liam's criteria against his own pre-injury numbers. Signing him off needs his own view ("Ask Liam first") and a reason for any criterion not yet met.
 - **Weekly report**: one printable page for the week. **Print / save as PDF**.
 - **Data trust**: how much of each player's data actually arrived.

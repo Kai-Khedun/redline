@@ -194,7 +194,8 @@ const LIT = [2, 9];
 
 /** One player's shirt number on each lit dot, and why they are lit. */
 const LIT_NUMBER = ["9", "8"];
-const LIT_WHY = ["training normal, mornings down", "training up, jumps down"];
+const LIT_HALF_WIDTH_PX = 145;
+const LIT_WHY = ["jumps and mornings down, training normal", "mornings and jumps down, training up"];
 
 function squadDots(stage: Stage, quiet = false): Dot[] {
   const box = chartBox(stage);
@@ -444,7 +445,7 @@ function drawSquad(ctx: CanvasRenderingContext2D, stage: Stage, dots: Dot[], alp
   LIT_WHY.forEach((why, i) => {
     const d = dots[LIT[i]!]!;
     // Beside a chart edge the words would run off the screen, so they stay inside it.
-    text(ctx, why, clamp(d.x, left + 100, left + w - 100), d.y + d.r + 26, "#e8edf2", alpha, "center");
+    text(ctx, why, clamp(d.x, left + LIT_HALF_WIDTH_PX, left + w - LIT_HALF_WIDTH_PX), d.y + d.r + 26, "#e8edf2", alpha, "center");
   });
 }
 

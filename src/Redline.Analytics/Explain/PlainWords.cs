@@ -33,12 +33,15 @@ public static class PlainWords
         _ => signal.Availability == MetricAvailability.BuildingBaseline ? $"{what}: still learning what's normal" : $"{what}: not available",
     };
 
-    /// <summary>"Jumping 4.5% lower than usual", or "Jumping as usual" when the change is within the test's noise.</summary>
+    /// <summary>
+    /// "Jumping 4.5% lower than in recent tests", or "about the same" when the change is within the test's noise. It says
+    /// "recent tests", not "usual": after an injury the recent tests are not the player's usual level.
+    /// </summary>
     /// <param name="cmj">A jump result with a baseline.</param>
     public static string Jump(CmjResult cmj) =>
         cmj.ChangePct is not double pct || cmj.IsWithinNoise
-            ? "Jumping as usual"
-            : string.Create(Invariant, $"Jumping {Math.Abs(pct):0.0}% {(pct < 0 ? "lower" : "higher")} than usual");
+            ? "Jumping about the same as in recent tests"
+            : string.Create(Invariant, $"Jumping {Math.Abs(pct):0.0}% {(pct < 0 ? "lower" : "higher")} than in recent tests");
 
     /// <summary>A load flag: "Training about 1.6 times the usual amount", "More than double last week's training", …</summary>
     /// <param name="flag">The flag and its value.</param>
@@ -59,12 +62,12 @@ public static class PlainWords
 
     /// <summary>
     /// How hard a session is meant to be, by the verbal anchors of the session-RPE scale (Foster et al. 2001, J Strength
-    /// Cond Res 15(1):109–115): 0 rest, 1 very easy, 2 easy, 3 moderate, 4 somewhat hard, 5–6 hard, 7+ very hard.
+    /// Cond Res 15(1):109–115): 0 rest, 1 very, very easy, 2 easy, 3 moderate, 4 somewhat hard, 5–6 hard, 7+ very hard.
     /// </summary>
     /// <param name="rpe">Intended rating, 0–10.</param>
     public static string Effort(int rpe) => rpe switch
     {
-        <= 0 => "rest", 1 => "very easy", 2 => "easy", 3 => "moderate", 4 => "somewhat hard", 5 or 6 => "hard", _ => "very hard",
+        <= 0 => "rest", 1 => "very, very easy", 2 => "easy", 3 => "moderate", 4 => "somewhat hard", 5 or 6 => "hard", _ => "very hard",
     };
 
     /// <summary>One line on what to do with a status: always a conversation, never an instruction to rest or train.</summary>
@@ -74,7 +77,7 @@ public static class PlainWords
     {
         ReadinessStatus.Flag => $"Talk to {firstName} today",
         ReadinessStatus.Caution => $"Keep an eye on {firstName}",
-        ReadinessStatus.Ready => $"Nothing measured is below {firstName}'s normal today",
+        ReadinessStatus.Ready => $"Nothing measured is clearly below {firstName}'s normal today",
         _ => $"Not enough data yet to say how {firstName} is doing",
     };
 
@@ -83,7 +86,7 @@ public static class PlainWords
     {
         ReadinessStatus.Flag => "Worth a chat with the staff today",
         ReadinessStatus.Caution => "A bit below your usual today",
-        ReadinessStatus.Ready => "Nothing measured is below your normal today",
+        ReadinessStatus.Ready => "Nothing measured is clearly below your normal today",
         _ => "Not enough data yet to compare with your normal",
     };
 }

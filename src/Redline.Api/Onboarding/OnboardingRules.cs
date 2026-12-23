@@ -11,7 +11,7 @@ namespace Redline.Api.Onboarding;
 public static class OnboardingRules
 {
     /// <summary>Privacy notice version in force (the seeded consents use the same version).</summary>
-    public const string ConsentVersion = "2026.1";
+    public const string ConsentVersion = "2026.2";
 
     /// <summary>Steps in the order the athlete goes through them.</summary>
     public static readonly IReadOnlyList<OnboardingStep> Order =

@@ -59,12 +59,13 @@ function usePhone(code: string) {
       return;
     }
     hub.on("ended", () => stop("ended"));
+    hub.onclose(() => { if (live.current) stop("ended"); }); // a lost connection must never look like a live one
     const watch = navigator.geolocation.watchPosition(
       ({ coords, timestamp }) => {
         setProblem(null);
         void hub.invoke<LiveRunner | null>("Move", coords.latitude, coords.longitude, coords.accuracy, timestamp)
           .then((r) => (r ? setMe(r) : setProblem("Your position is too rough to use yet. Stay outside and it will settle.")))
-          .catch(() => undefined);
+          .catch((e: unknown) => { if (e instanceof Error && e.message.includes("session has ended")) stop("ended"); });
       },
       (e) => {
         setProblem(WHY[e.code] ?? e.message);
@@ -87,6 +88,7 @@ export default function TrackPage() {
   const invite = useQuery<LiveInvite, ApiError>({ queryKey: ["live", code], queryFn: () => apiGet(`/api/live/${encodeURIComponent(code)}`), retry: false });
   const phone = usePhone(code);
   const [name, setName] = useState("");
+  const [allowed, setAllowed] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void phone.start(name);
@@ -102,13 +104,17 @@ export default function TrackPage() {
           <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase">You're the dot</h1>
           <p className="mt-4 text-lg">Press start, walk or run around outside, and watch yourself move on the big screen.</p>
           <ul className="mt-6 space-y-2.5 text-sm text-muted">
-            <li>The screen shows the name you type, how you move, and your speed. It doesn't show where you are in the world.</li>
-            <li>Your phone sends its position to {invite.data.clubName}'s session about once a second. Nothing is saved.</li>
+            <li>Club staff, and anyone who can see the big screen, see the name you type, how you move, how far and how fast. It doesn't show where you are in the world.</li>
+            <li>Your phone sends its position to {invite.data.clubName}'s session about once a second. Nothing is kept once the session ends.</li>
             <li>Stop any time. Closing this page stops it too.</li>
-            <li>Under 18? Check with your parent or guardian first.</li>
+            <li>Under 18? Only start if your parent or guardian has said yes.</li>
           </ul>
           <label htmlFor="runner-name" className="mt-8 block text-sm text-muted">Name on the screen</label>
           <input id="runner-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="off" placeholder="First name or nickname" className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-lg" />
+          <label className="mt-5 flex items-start gap-3 text-sm">
+            <input type="checkbox" required checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-volt" />
+            I'm 18 or older, or my parent or guardian has said yes.
+          </label>
           <button type="submit" disabled={phone.phase === "starting"} className="mt-4 w-full rounded-full bg-volt px-6 py-4 text-lg font-medium text-bg disabled:opacity-60">{phone.phase === "starting" ? "Connecting…" : "Share my location and start"}</button>
           {phone.problem && <p role="alert" className="mt-4 text-sm text-flag">{phone.problem}</p>}
         </form>
@@ -117,7 +123,7 @@ export default function TrackPage() {
       {phone.phase === "running" && phone.me && (
         <div className="my-auto text-center">
           <p className="flex items-center justify-center gap-2.5 text-lg"><span aria-hidden="true" className="live-dot size-3.5 rounded-full" style={{ background: RUNNER_COLOURS[phone.me.colour] }} />{phone.me.name}</p>
-          <p className="display mt-4 text-[9rem] leading-none font-extrabold tabular-nums">{phone.me.kmh === null ? "0.0" : phone.me.kmh.toFixed(1)}</p>
+          <p className="display mt-4 text-[9rem] leading-none font-extrabold tabular-nums">{phone.me.kmh === null ? "…" : phone.me.kmh.toFixed(1)}</p>
           <p className="text-muted">km/h</p>
           <p className="mt-8 text-lg"><span className="num">{phone.me.distanceM}</span> m so far</p>
           <p className="mt-1 min-h-5 text-sm text-muted" role="status">{phone.problem ?? (phone.me.accuracyM === null ? "Finding your position. Go outside if you're indoors." : `Your phone is accurate to about ${Math.round(phone.me.accuracyM)} m`)}</p>
@@ -129,7 +135,7 @@ export default function TrackPage() {
       {phone.phase === "ended" && (
         <div className="my-auto">
           <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase">{phone.me && phone.me.distanceM > 0 ? `${phone.me.distanceM} metres` : "All done"}</h1>
-          <p className="mt-4 text-lg">You've stopped sharing, and what your phone sent has been deleted.</p>
+          <p className="mt-4 text-lg">You've stopped sharing. Your dot and track are deleted, and nothing is left once the session ends.</p>
           <button type="button" onClick={() => phone.stop("ready")} className="mt-8 rounded-full bg-raised px-6 py-3 text-sm">Go again</button>
         </div>
       )}

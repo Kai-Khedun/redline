@@ -42,11 +42,11 @@ export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
             </circle>
           ))}
           <DateAxis x={x} height={H} every={2} />
-          <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "jump height (cm) · dashed = mean of previous 6 tests · shaded = within typical error" : "centimetres · dashed: this player's usual · shaded: normal day-to-day wobble"}</text>
+          <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "jump height (cm) · dashed = mean of previous 6 tests · shaded = within typical error" : "centimetres · dashed: average of recent tests · shaded: normal test-to-test wobble"}</text>
         </Frame>
         <p className="mt-2 text-sm">
           Latest {formatShortDate(latest.date)}: <span className="num">{fmt(latest.heightCm, 1)}</span> cm
-          {!science && latest.changePct !== null && <>, <span className="num">{signed(latest.changePct)}%</span> against their usual{latest.isWithinNoise ? ", which is within the normal wobble" : ""}</>}
+          {!science && latest.changePct !== null && <>, <span className="num">{signed(latest.changePct)}%</span> against recent tests{latest.isWithinNoise ? ", which is within the normal test-to-test wobble" : ""}</>}
           {science && latest.changePct !== null && <> (<span className="num">{signed(latest.changePct)}%</span>, {latest.wording}; TE <span className="num">{fmt(latest.typicalErrorCm, 2)}</span> cm, SWC <span className="num">{fmt(latest.swcCm, 2)}</span> cm)</>}
           {science && latest.rsiMod !== null && <> · RSImod <span className="num">{fmt(latest.rsiMod, 2)}</span> m/s</>}
         </p>

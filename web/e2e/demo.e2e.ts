@@ -38,7 +38,8 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   await page.getByRole("link", { name: /Sipho Ndlovu, CM: Flag/ }).click();
   await expect(page.getByRole("heading", { name: "Sipho Ndlovu" })).toBeVisible();
   await expect(page.getByText(/readiness index/i).first()).toBeVisible();
-  await page.getByRole("tab", { name: "Training" }).click();
+  await page.getByRole("button", { name: "Science" }).click();
+  await page.getByRole("tab", { name: "Load" }).click();
   await page.getByRole("button", { name: "How is this calculated?" }).first().click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("What this doesn't mean")).toBeVisible();
@@ -48,7 +49,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   step("3. Wellness matters (Thabo)");
   await openPlayer(page, /Thabo Mkhize, ST: Flag/);
   await expect(page.getByRole("heading", { name: "Thabo Mkhize" })).toBeVisible();
-  await page.getByRole("tab", { name: "Mornings" }).click();
+  await page.getByRole("tab", { name: "Wellness & HRV" }).click();
   await expect(page.getByRole("tabpanel").or(page.locator("main")).getByText(/below/i).first()).toBeVisible();
 
   // 4. What-If Planner (30 s): the suggested lighter session for Sipho brings his projection back.

@@ -20,8 +20,8 @@ public class PlainWordsTests
         var jump = Jumped(-4.5, noise: false);
         Assert.Equal("Morning answers lower than usual", PlainWords.Area(Signal(ReadinessDomain.Wellness, DomainLevel.Amber), jump));
         Assert.Equal("Heart-rate variability well below normal", PlainWords.Area(Signal(ReadinessDomain.Hrv, DomainLevel.Red), jump));
-        Assert.Equal("Jumping 4.5% lower than usual", PlainWords.Area(Signal(ReadinessDomain.Cmj, DomainLevel.Amber), jump));
-        Assert.Equal("Jumping as usual", PlainWords.Jump(Jumped(-1.1, noise: true)));
+        Assert.Equal("Jumping 4.5% lower than in recent tests", PlainWords.Area(Signal(ReadinessDomain.Cmj, DomainLevel.Amber), jump));
+        Assert.Equal("Jumping about the same as in recent tests", PlainWords.Jump(Jumped(-1.1, noise: true)));
         Assert.Equal("Morning answers: still learning what's normal",
             PlainWords.Area(Signal(ReadinessDomain.Wellness, DomainLevel.Unavailable, MetricAvailability.BuildingBaseline), jump));
         // A withheld consent reads like any other missing value.
@@ -52,8 +52,8 @@ public class PlainWordsTests
         Assert.Equal("Talk to Sipho today", PlainWords.Verdict(ReadinessStatus.Flag, "Sipho"));
         Assert.All(Enum.GetValues<ReadinessStatus>(), s => Assert.DoesNotMatch(new Regex("rest|injur|risk|don't|do not", RegexOptions.IgnoreCase), PlainWords.Verdict(s, "Sipho") + PlainWords.VerdictForPlayer(s)));
         Assert.Equal("Worth a chat with the staff today", PlainWords.VerdictForPlayer(ReadinessStatus.Flag));
-        // Foster et al. 2001: 2 easy, 3 moderate, 4 somewhat hard, 5 hard, 7 very hard.
-        Assert.Equal(["rest", "easy", "moderate", "somewhat hard", "hard", "very hard"], new[] { 0, 2, 3, 4, 5, 7 }.Select(PlainWords.Effort));
+        // Foster et al. 2001: 1 very, very easy, 2 easy, 3 moderate, 4 somewhat hard, 5 hard, 7 very hard.
+        Assert.Equal(["rest", "very, very easy", "easy", "moderate", "somewhat hard", "hard", "very hard"], new[] { 0, 1, 2, 3, 4, 5, 7 }.Select(PlainWords.Effort));
         Assert.Equal(["Not enough history yet", "Less than usual", "About normal", "More than usual"],
             new double?[] { null, 0.7, 0.96, 1.4 }.Select(r => PlainWords.SquadTraining(r, AnalyticsConfig.Default)));
     }

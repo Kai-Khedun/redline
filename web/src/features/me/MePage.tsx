@@ -186,7 +186,7 @@ function WeekPanel({ week, performance }: { week: MyWeek; performance: boolean }
           ))}
         </dl>
       )}
-      {performance && <p className="mt-3 text-xs text-muted">Training is counted as minutes × how hard you said it felt.</p>}
+      {performance && <p className="mt-3 text-xs text-muted">Training is counted as minutes × how hard you said it felt. If you didn't rate a session, it's estimated from your team-mates' ratings.</p>}
     </Panel>
   );
 }
@@ -198,7 +198,7 @@ function Highlights() {
   const [playing, setPlaying] = useState(false);
   return (
     <>
-      <Panel title="My fastest five seconds">
+      <Panel title="Fastest five seconds, last run added">
         {run.data ? (
           playing ? <Suspense fallback={<Loading label="Turning on the floodlights" />}><Replay run={run.data} highlight /></Suspense> : (
             <button type="button" onClick={() => setPlaying(true)} className="group block w-full text-left">

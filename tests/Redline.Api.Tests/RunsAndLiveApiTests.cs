@@ -1,3 +1,4 @@
+using Redline.Api.Live;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
@@ -45,7 +46,7 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         Assert.Equal(("Morning", "Gpx", new DateOnly(2026, 12, 20), 360d, 10.8), (gpx.Name, gpx.Source, gpx.RecordedOn, gpx.DistanceM, gpx.FastestKmh));
         Assert.False(gpx.SprintsReliable);
         Assert.Null(gpx.Sprints); // a phone or watch never gets sprint numbers
-        Assert.Contains("once a second", gpx.Note);
+        Assert.Contains("too slowly to measure single sprints", gpx.Note);
 
         string tcx = "<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\"><Activities>" + string.Concat(Enumerable.Range(0, 121).Select(t =>
             $"<Trackpoint><Time>2026-12-20T06:{t / 60:00}:{t % 60:00}Z</Time><Position><LatitudeDegrees>{Text(Lat + t * StepDeg)}</LatitudeDegrees><LongitudeDegrees>{Text(Lon)}</LongitudeDegrees></Position></Trackpoint>")) + "</Activities></TrainingCenterDatabase>";
@@ -56,6 +57,13 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         var vest = await Preview("vest.csv", csv);
         Assert.True(vest.SprintsReliable);
         Assert.Equal((160d, 28.8, 1), (vest.DistanceM, vest.FastestKmh, vest.Sprints));
+        Assert.Contains("10 times a second", vest.Note);
+
+        // A real sprint is short: 30 s at 3 m/s, 3 s at 8 m/s, 30 s at 3 m/s = 204 m and one sprint.
+        double North(double t) => t <= 30 ? 3 * t : t <= 33 ? 90 + 8 * (t - 30) : 114 + 3 * (t - 33);
+        string jog = "Seconds,Latitude,Longitude\n" + string.Join('\n', Enumerable.Range(0, 631).Select(i => $"{Text(i / 10.0)},{Text(Lat + North(i / 10.0) * StepDeg / 3)},{Text(Lon)}"));
+        var sprint = await Preview("sprint.csv", jog);
+        Assert.Equal((204d, 1), (sprint.DistanceM, sprint.Sprints));
     }
 
     [Fact]
@@ -164,12 +172,58 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
     }
 
     [Fact]
+    public void Nothing_about_a_phone_is_left_after_it_goes_or_the_session_runs_out()
+    {
+        var now = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
+        var sessions = new LiveSessions();
+        var session = sessions.Open(now)!;
+        session.Join("a", "Kai", isTest: false);
+        session.Join("b", "Sam", isTest: false);
+        session.Move("a", Lat, Lon, 5, 0);
+        session.Leave("a");
+        Assert.Equal("Sam", Assert.Single(session.Everyone()).Name);
+        session.Leave("b");
+        Assert.False(session.KnowsAPlace); // the centre goes with the last phone
+
+        // Three hours later it is removed once, so its phones are told once, and nobody can find it again.
+        Assert.Empty(sessions.RemoveExpired(now.AddHours(2.9)));
+        Assert.Same(session, Assert.Single(sessions.RemoveExpired(now.AddHours(3))));
+        Assert.Empty(sessions.RemoveExpired(now.AddHours(3)));
+        Assert.Null(sessions.Find(session.Code, now));
+    }
+
+    [Fact]
+    public async Task A_player_who_is_not_fully_back_is_never_called_normal()
+    {
+        // Liam's recent jumps are above his recent tests, but still below his level before the injury.
+        int liam = api.Id("Liam Petersen");
+        var coach = (await api.Client("Coach").GetFromJsonAsync<AthleteSummaryDto>($"/api/athletes/{liam}/summary"))!;
+        Assert.Equal("Liam is training, but not fully available yet", coach.PlainVerdict);
+        var self = (await api.Client("Athlete", liam).GetFromJsonAsync<AthleteSummaryDto>($"/api/athletes/{liam}/summary"))!;
+        Assert.Equal("You're training, but not fully available yet", self.PlainVerdict);
+    }
+
+    [Fact]
+    public async Task A_coach_cannot_tell_a_refusal_from_missing_data()
+    {
+        // Dylan said no to wellness; Kayden only just joined. The coach reads the same words for both.
+        var coach = api.Client("Coach");
+        foreach (string name in new[] { "Dylan", "Kayden" })
+        {
+            var overview = (await coach.GetFromJsonAsync<SquadOverviewDto>("/api/squad/overview"))!;
+            int id = overview.Players.Single(a => a.FirstName == name).Id;
+            var summary = (await coach.GetFromJsonAsync<AthleteSummaryDto>($"/api/athletes/{id}/summary"))!;
+            Assert.Equal("Readiness status not available", summary.Reasons[0]);
+        }
+    }
+
+    [Fact]
     public async Task Plain_sentences_reach_every_role_without_numbers_from_health_data()
     {
         int sipho = api.Id("Sipho Ndlovu");
         var coach = (await api.Client("Coach").GetFromJsonAsync<AthleteSummaryDto>($"/api/athletes/{sipho}/summary"))!;
         Assert.Equal("Talk to Sipho today", coach.PlainVerdict);
-        Assert.Equal(["Morning answers lower than usual", "Heart-rate variability as usual", "Jumping 4.5% lower than usual"], coach.Domains.Select(d => d.Plain));
+        Assert.Equal(["Morning answers lower than usual", "Heart-rate variability as usual", "Jumping 4.5% lower than in recent tests"], coach.Domains.Select(d => d.Plain));
         Assert.Contains("Training about 1.6 times the usual amount", coach.LoadFlags.Select(f => f.Plain));
 
         var overview = (await api.Client("Coach").GetFromJsonAsync<SquadOverviewDto>("/api/squad/overview"))!;

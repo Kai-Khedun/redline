@@ -47,8 +47,8 @@ public sealed record SessionToRateDto(int SessionId, DateOnly Date, string Title
 
 /// <summary>The athlete's own week; never compared with anyone else.</summary>
 /// <param name="Days">Each of the last 7 days.</param>
-/// <param name="ThisWeekAu">Load over the last 7 days (null without performance consent).</param>
-/// <param name="LastWeekAu">Load over the 7 days before.</param>
+/// <param name="ThisWeekAu">Load over the last 7 days (null without performance consent, or before a full week of history).</param>
+/// <param name="LastWeekAu">Load over the 7 days before (null without two full weeks of history).</param>
 /// <param name="CheckIns">Check-ins done in the last 7 days.</param>
 public sealed record MyWeekDto(IReadOnlyList<MyDayDto> Days, double? ThisWeekAu, double? LastWeekAu, int Sessions, int CheckIns);
 

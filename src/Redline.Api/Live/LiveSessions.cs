@@ -7,8 +7,9 @@ using Redline.Api.Contracts;
 namespace Redline.Api.Live;
 
 /// <summary>
-/// Live sessions, in memory only: when one ends or the server stops, everything about it is gone. A phone's latitude and
-/// longitude are turned into metres from the session's centre as they arrive and are not kept, logged or passed on.
+/// Live sessions, in memory only: when one ends, expires or the server stops, everything about it is gone. A phone's
+/// latitude and longitude are turned into metres from its session's centre as they arrive, and never logged or passed on.
+/// The one place kept is that centre (where the first phone started), until the last phone leaves or the session ends.
 /// </summary>
 public sealed class LiveSessions
 {
@@ -22,10 +23,7 @@ public sealed class LiveSessions
     /// <summary>Opens a session, or null when too many are open.</summary>
     public LiveSession? Open(DateTime nowUtc)
     {
-        foreach (var old in _sessions.Values.Where(s => s.ExpiresUtc <= nowUtc))
-        {
-            _sessions.TryRemove(old.Code, out _);
-        }
+        RemoveExpired(nowUtc);
         if (_sessions.Count >= MaxSessions)
         {
             return null;
@@ -36,6 +34,10 @@ public sealed class LiveSessions
 
     public LiveSession? Find(string? code, DateTime nowUtc) =>
         code is not null && _sessions.TryGetValue(code.Trim().ToUpperInvariant(), out var session) && session.ExpiresUtc > nowUtc ? session : null;
+
+    /// <summary>Forgets every session that has run its time, and returns them so their phones can be told.</summary>
+    public IReadOnlyList<LiveSession> RemoveExpired(DateTime nowUtc) =>
+        [.. _sessions.Values.Where(s => s.ExpiresUtc <= nowUtc).Where(s => _sessions.TryRemove(s.Code, out _))];
 
     public bool Close(string code) => _sessions.TryRemove(code.Trim().ToUpperInvariant(), out _);
 }
@@ -124,6 +126,9 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
         }
     }
 
+    /// <summary>Whether a place on Earth is still remembered (for the tests that check it isn't).</summary>
+    public bool KnowsAPlace { get { lock (_gate) { return _centre is not null || _runners.Values.Any(r => r.Origin is not null); } } }
+
     /// <summary>Everyone taking part now, for a screen that has just opened.</summary>
     public IReadOnlyList<LiveRunnerDto> Everyone()
     {
@@ -138,7 +143,12 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     {
         lock (_gate)
         {
-            return _runners.Remove(connectionId, out var runner) ? runner.Id : null;
+            int? id = _runners.Remove(connectionId, out var runner) ? runner.Id : null;
+            if (_runners.Count == 0)
+            {
+                _centre = null;
+            }
+            return id;
         }
     }
 

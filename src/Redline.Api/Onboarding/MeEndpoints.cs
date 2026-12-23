@@ -184,13 +184,14 @@ public static class MeEndpoints
         var sessions = mine.Where(p => p.Session.Date >= today.AddDays(-RateDaysBack) && p.Session.Date <= today)
             .OrderByDescending(p => p.Session.Date).Select(p => new SessionToRateDto(p.SessionId, p.Session.Date, p.Session.Title, p.DurationMin, p.Rpe)).ToList();
 
-        // The week from the engine's own daily series (rest days 0; missing RPEs imputed as in Player 360).
+        // The week from the engine's own daily series (rest days 0; missing RPEs imputed as in Player 360). Days before the
+        // player joined aren't in it: they are unknown, never 0.
         var daily = performance ? data.Analyse(athlete, today).Load.Daily.ToDictionary(d => d.Date, d => d.LoadAu) : [];
         var days = Enumerable.Range(0, 7).Select(i => today.AddDays(i - 6)).Select(d => new MyDayDto(
             d,
-            performance ? Math.Round(daily.GetValueOrDefault(d), 0) : null,
+            daily.TryGetValue(d, out double load) ? Math.Round(load, 0) : null,
             entries.TryGetValue(d, out var e) ? Math.Round((e.Fatigue + e.Sleep + e.Soreness + e.Stress + e.Mood) / 5.0, 1) : null)).ToList();
-        double? Sum(int fromDaysAgo, int toDaysAgo) => performance
+        double? Sum(int fromDaysAgo, int toDaysAgo) => daily.ContainsKey(today.AddDays(-fromDaysAgo))
             ? Enumerable.Range(toDaysAgo, fromDaysAgo - toDaysAgo + 1).Sum(i => daily.GetValueOrDefault(today.AddDays(-i)))
             : null;
         var week = new MyWeekDto(days, Sum(6, 0), Sum(13, 7), mine.Count(p => p.Session.Date > today.AddDays(-7) && p.Session.Date <= today), days.Count(d => d.WellnessMean is not null));

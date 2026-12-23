@@ -42,6 +42,42 @@ public class GpsRunTests
         Assert.Equal(22, run.FastestStartS!.Value, 6);
     }
 
+    /// <summary>30 s at 3 m/s, 3 s at 8 m/s, 30 s at 3 m/s: 90 + 24 + 90 = 204 m.</summary>
+    private static double JogSprintJog(double t) => t <= 30 ? 3 * t : t <= 33 ? 90 + 8 * (t - 30) : 114 + 3 * (t - 33);
+
+    [Fact]
+    public void A_three_second_sprint_from_a_vest_is_still_a_sprint()
+    {
+        // 8 m/s is above the 7 m/s sprint line and 3 s is longer than its minimum. The match engine smooths the cleaned
+        // fixes once over 0.7 s, so the sprint survives.
+        var run = GpsRun.FromFixes(Line(0, 63, 0.1, JogSprintJog));
+        var load = ExternalLoad.FromPositions([.. run.Cleaned.Select(f => new PositionSample(f.TimeS, f.X, f.Y))], run.SampleRateHz, AnalyticsConfig.Default);
+        Assert.Equal(1, load.SprintEfforts);
+        Assert.Equal(204, load.TotalDistanceM, 0);
+        Assert.Equal(204, run.DistanceM, 3);
+        // Fastest 5 s: 3 s × 8 + 2 s × 3 = 30 m in 5 s = 6 m/s.
+        Assert.Equal(6, run.FastestMs!.Value, 1);
+    }
+
+    [Fact]
+    public void Once_a_second_a_short_burst_reads_slow_as_the_app_says()
+    {
+        // 30 s at 3 m/s, 5 s at 8 m/s, 30 s at 3 m/s, one fix a second. Averaging five fixes makes each second's speed the
+        // mean of five: 8 in the middle, then 7, then 6 at the edges.
+        // Over the 5 s that is (8 + 7×2 + 6×2) / 5 = 6.8 m/s.
+        var run = GpsRun.FromFixes(Line(0, 65, 1, t => t <= 30 ? 3 * t : t <= 35 ? 90 + 8 * (t - 30) : 130 + 3 * (t - 35)));
+        Assert.Equal(6.8, run.FastestMs!.Value, 6);
+        Assert.False(run.SprintsAreReliable);
+    }
+
+    [Fact]
+    public void A_vest_keeps_the_length_of_tight_turns()
+    {
+        // A circle of 3 m radius at 3 m/s for 120 s: 360 m. Smoothing over ±0.35 s shortens it by about 1.5%.
+        var fixes = Enumerable.Range(0, 1201).Select(i => new LocalFix(i * 0.1, 3 * Math.Cos(i * 0.1), 3 * Math.Sin(i * 0.1), null)).ToList();
+        Assert.InRange(GpsRun.FromFixes(fixes).DistanceM, 352, 360);
+    }
+
     [Fact]
     public void Standing_still_adds_no_distance_and_a_pause_is_not_bridged()
     {

@@ -75,6 +75,7 @@ builder.Services.AddSingleton<SquadDataCache>();
 builder.Services.AddSingleton<ReplayLibrary>();
 builder.Services.AddSingleton<PulseSessions>();
 builder.Services.AddSingleton<LiveSessions>();
+builder.Services.AddHostedService<LiveSessionCleaner>();
 builder.Services.AddHostedService<PulseTicker>();
 builder.Services.AddHostedService<ReplayWarmup>();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

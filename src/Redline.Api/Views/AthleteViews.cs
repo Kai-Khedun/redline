@@ -4,6 +4,7 @@ using Redline.Analytics.Growth;
 using Redline.Analytics.Hrv;
 using Redline.Analytics.Load;
 using Redline.Analytics.Neuromuscular;
+using Redline.Analytics.Readiness;
 using Redline.Analytics.Wellness;
 using Redline.Api.Contracts;
 using Redline.Api.Data;
@@ -41,14 +42,19 @@ public static class AthleteViews
             RoleText.Index(day.Readiness, full, unavailable: a.Status == AvailabilityStatus.Unavailable),
             tabs,
             a.Status == AvailabilityStatus.Available ? null : TodaysBrief.AvailabilityText(data, a, user),
-            (a.Status == AvailabilityStatus.Unavailable, IsSelf: user.Role == UserRole.Athlete) switch
-            {
-                (true, IsSelf: true) => "You're marked as unavailable right now",
-                (true, _) => $"{a.FirstName} isn't available right now",
-                (_, IsSelf: true) => PlainWords.VerdictForPlayer(day.Readiness.Status),
-                _ => PlainWords.Verdict(day.Readiness.Status, a.FirstName),
-            });
+            PlainVerdict(a, day.Readiness.Status, isSelf: user.Role == UserRole.Athlete));
     }
+
+    /// <summary>
+    /// The one line under a player's name. Availability comes first: after an injury the recent tests are the baseline, so
+    /// "nothing is below normal" would be the wrong thing to say about someone who isn't back yet.
+    /// </summary>
+    private static string PlainVerdict(Athlete a, ReadinessStatus status, bool isSelf) => a.Status switch
+    {
+        AvailabilityStatus.Unavailable => isSelf ? "You're marked as unavailable right now" : $"{a.FirstName} isn't available right now",
+        AvailabilityStatus.Modified => isSelf ? "You're training, but not fully available yet" : $"{a.FirstName} is training, but not fully available yet",
+        _ => isSelf ? PlainWords.VerdictForPlayer(status) : PlainWords.Verdict(status, a.FirstName),
+    };
 
     // ------------------------------------------------------------ Load
 

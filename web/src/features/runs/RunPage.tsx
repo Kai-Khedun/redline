@@ -49,7 +49,7 @@ export function Replay({ run, highlight = false }: { run: Run; highlight?: boole
     ["Distance", distance(run.distanceM)],
     ["Time moving", time(run.movingS)],
     ["Fastest 5 seconds", run.fastestKmh === null ? "too short" : `${run.fastestKmh.toFixed(1)} km/h`],
-    run.sprintsReliable ? ["Sprints", String(run.sprints ?? 0)] : ["Positions", `${run.sampleRateHz.toFixed(0)} a second`],
+    run.sprintsReliable ? ["Sprints", String(run.sprints ?? 0)] : ["Positions", run.sampleRateHz >= 0.75 ? `${run.sampleRateHz.toFixed(0)} a second` : `one every ${(1 / run.sampleRateHz).toFixed(0)} s`],
   ];
 
   return (

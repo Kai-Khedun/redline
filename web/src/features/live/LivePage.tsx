@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ApiError, apiDelete, apiPost } from "../../api/client";
 import type { LiveRunner, LiveSession } from "../../api/types";
-import { RUNNER_COLOURS } from "../stadium/track";
+import { RUNNER_COLOURS, sizeNote } from "../stadium/track";
 import { useLiveWatch, useTestRunner } from "./useLive";
 
 const RunStage = lazy(() => import("../stadium/RunStage"));
@@ -92,7 +92,7 @@ export default function LivePage() {
         </Suspense>
         <p className="pointer-events-none absolute top-4 left-4 flex items-center gap-2 rounded-full bg-bg/75 px-3.5 py-1.5 text-sm"><span aria-hidden="true" className="live-dot size-2 rounded-full bg-volt" />Live</p>
         {runners.length === 0 && <p className="pointer-events-none absolute inset-x-0 bottom-[18%] text-center text-lg">Waiting for the first phone</p>}
-        <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-md bg-bg/75 px-2.5 py-1 text-xs text-muted">The ring around a dot is how far out the phone may be.</p>
+        <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-md bg-bg/75 px-2.5 py-1 text-xs text-muted">The ring around a dot is how far out the phone may be.{stage.model.fit.scale < 0.99 ? ` ${sizeNote(stage.model.fit)}.` : ""}</p>
       </section>
       <aside className="space-y-6">
         <Invite code={session.code} />
@@ -102,7 +102,7 @@ export default function LivePage() {
           <button type="button" onClick={test.toggle} className="rounded-full bg-raised px-4 py-2 text-sm hover:bg-line">{test.on ? "Remove the test runner" : "Add a test runner"}</button>
           <button type="button" onClick={() => end.mutate(session.code)} className="rounded-full bg-raised px-4 py-2 text-sm hover:bg-line">End session</button>
         </div>
-        <p className="text-xs text-muted">Nothing here is saved. When a phone leaves, its dot and everything it sent are gone.</p>
+        <p className="text-xs text-muted">Nothing here is saved. When a phone leaves, its dot and track are deleted. Everything else goes when the session ends.</p>
       </aside>
     </div>
   );
