@@ -38,9 +38,9 @@ export async function apiDelete(path: string): Promise<void> {
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
-    // A 401 means the token expired or was refused: sign out, and the app shows the sign-in page.
+    // A 401 means the token expired or was refused: the app then shows the front door or the sign-in page.
     if (response.status === 401 && useSession.getState().token) {
-      useSession.getState().signOut();
+      useSession.getState().expire();
     }
     let detail = response.statusText;
     try {

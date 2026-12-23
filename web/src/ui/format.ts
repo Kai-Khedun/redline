@@ -17,3 +17,6 @@ export const signed = (value: number | null | undefined, digits = 1) =>
 
 /** "MD-3" style labels from the API's codes. */
 export const mdLabel = (code: string) => code.replace("-", "−");
+
+/** "Sipho, Dylan and Pieter". */
+export const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);

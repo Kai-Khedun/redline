@@ -49,6 +49,21 @@ export function setCell(plan: PlanState, athleteId: number | null, date: string,
   return { ...plan, overrides: { ...plan.overrides, [athleteId]: mine } };
 }
 
+/**
+ * One session for the whole squad on a day, as the week's bars set it: it replaces what players had from their last
+ * match, but not a change staff made for one player. Back at the club's own session, the last-match plans return too.
+ */
+export function setSquadDay(setup: PlannerSetup, plan: PlanState, date: string, key: string): PlanState {
+  const club = initialPlan(setup);
+  const defaults: PlanState["defaults"] = {};
+  for (const [id, days] of Object.entries(club.defaults)) {
+    const others = Object.fromEntries(Object.entries(plan.defaults[Number(id)] ?? {}).filter(([d]) => d !== date));
+    const fromLastMatch = days[date];
+    defaults[Number(id)] = key === club.squad[date] && fromLastMatch ? { ...others, [date]: fromLastMatch } : others;
+  }
+  return { ...plan, defaults, squad: { ...plan.squad, [date]: key } };
+}
+
 export function applySuggestion(plan: PlanState, athleteId: number, suggestion: PlanSuggestion): PlanState {
   return setCell(plan, athleteId, suggestion.date, suggestion.toTemplateKey);
 }

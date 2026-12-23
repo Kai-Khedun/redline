@@ -36,8 +36,8 @@ test("the demo opens at the top of Today, even from the end of the landing page"
   expect(await page.evaluate(() => scrollY)).toBe(0);
   // Going to another page starts at its top as well.
   await page.evaluate(() => scrollTo(0, 600));
-  await page.getByRole("link", { name: "Data trust" }).click();
-  await expect(page).toHaveURL(/data-trust$/);
+  await page.getByRole("link", { name: "Weekly report" }).click();
+  await expect(page).toHaveURL(/weekly$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -46,6 +46,17 @@ test("a page that needs a sign-in asks for one, then opens", async ({ page }) =>
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("button", { name: /Head of Performance/ }).click();
   await expect(page).toHaveURL(/\/planner$/);
+});
+
+test("a demo player whose sign-in has ended is back at the front door, not stuck at the sign-in page", async ({ page }) => {
+  await page.goto("/login");
+  await page.evaluate(() => {
+    const state = { token: "no longer good", expiresUtc: "2099-01-01T00:00:00Z", role: "Athlete", athleteId: 8, displayName: "Liam", isDemo: true };
+    localStorage["redline.session"] = JSON.stringify({ state, version: 2 });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Open the demo" }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("your run: the sample plays in the stadium without an account", async ({ page }) => {
@@ -147,7 +158,10 @@ test("match replay", async ({ page }) => {
   const replays = await apiGet<{ sessionId: number }[]>(page, token, "/api/pulse");
   await page.goto(`/pulse/${replays[0]!.sessionId}`);
   await expect(page.getByRole("heading", { name: "Match replay" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({ timeout: 20_000 }); // the hub connected with the token
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeEnabled({ timeout: 20_000 }); // connected, and playing by itself
+  await expect(page.getByRole("list").getByRole("button", { name: /Sipho|Thabo|Ricardo/ }).first()).toBeVisible(); // the race has started
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
   await expectAccessible(page);
   expect(errors.filter((e) => !/WebGL|GPU/i.test(e))).toEqual([]);
 });
@@ -156,7 +170,19 @@ test("what-if planner", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "HeadOfPerformance");
   await page.goto("/planner");
-  await expect(page.getByRole("heading", { name: /planner/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "More than usual for Sipho, Dylan and Pieter" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play the week" })).toBeVisible({ timeout: 15_000 }); // the week has played through once
+  await expectAccessible(page);
+
+  // An easier Tuesday and Wednesday for everyone, set from the keyboard: the headline answers.
+  for (const day of [/^Tue/, /^Wed/]) {
+    const bar = page.getByRole("slider", { name: day });
+    await bar.focus();
+    for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowDown");
+  }
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("More than usual for Sipho, Dylan and Pieter", { timeout: 10_000 });
+  await page.getByRole("button", { name: "Science" }).click();
+  await expect(page.getByRole("heading", { name: "Projections" })).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
@@ -165,8 +191,11 @@ test("return-to-play board (physio)", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "Physio");
   await page.goto("/rtp");
+  await expect(page.getByRole("heading", { level: 1, name: /on the way back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Liam Petersen" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Science" }).click();
   await expect(page.getByRole("heading", { name: "Return to play" })).toBeVisible();
-  await expect(page.getByText("Liam Petersen").first()).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
@@ -175,6 +204,9 @@ test("data trust", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "HeadOfPerformance");
   await page.goto("/data-trust");
+  await expect(page.getByRole("heading", { level: 1, name: /gaps/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Science" }).click();
   await expect(page.getByRole("heading", { name: /data trust/i })).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
@@ -246,4 +278,35 @@ test("reduced motion: nothing keeps moving and numbers show straight away", asyn
   const endless = await page.evaluate(() =>
     document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === Infinity).length);
   expect(endless).toBe(0);
+});
+
+test("staff can reach every page from a phone", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, "HeadOfPerformance");
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await menu.getByRole("link", { name: "Planner" }).click();
+  await expect(page).toHaveURL(/planner$/);
+  await menu.getByRole("button", { name: "More" }).click();
+  await expectAccessible(page);
+  await menu.getByRole("link", { name: "Return to play" }).click();
+  await expect(page).toHaveURL(/rtp$/);
+  await expect(menu.getByRole("link", { name: "Data trust" })).toHaveCount(0); // the menu closed behind us
+  // Nothing is wider than the phone on any staff page.
+  for (const path of ["/", "/planner", "/rtp", "/pulse", "/live", "/run", "/reports/weekly", "/data-trust", "/setup", "/players/13"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+  expect(errors.filter((e) => !/WebGL|GPU/i.test(e))).toEqual([]);
+});
+
+test("an unknown address says so and leads back", async ({ page }) => {
+  await signIn(page, "Coach");
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { level: 1, name: "Offside" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Back to Today" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Talk to/ })).toBeVisible();
 });

@@ -4,7 +4,9 @@ import { ApiError, apiGet } from "../../api/client";
 import type { AthleteTrust, DataTrust, TrustShare } from "../../api/types";
 import { useSession } from "../../state/session";
 import { formatDate, formatShortDate } from "../../ui/format";
+import { useView } from "../../state/view";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { PlainTrust } from "./PlainTrust";
 
 /** States whose detail adds numbers ("13 of 28 days"); for the others the state says it all. */
 const WITH_DETAIL = new Set(["BuildingBaseline", "LowCompliance", "InsufficientData", "NotApplicable"]);
@@ -72,9 +74,11 @@ function Row({ a }: { a: AthleteTrust }) {
 /** /data-trust (brief §4.8): bad data creates false flags, so how much of the data arrived is shown next to everything. */
 export default function DataTrustPage() {
   const { role, athleteId } = useSession();
+  const science = useView((v) => v.science);
   const trust = useQuery<DataTrust, ApiError>({ queryKey: [role, athleteId, "/api/data-trust"], queryFn: () => apiGet("/api/data-trust"), retry: false });
   if (trust.isPending) return <Loading label="Loading data trust" />;
   if (trust.isError) return <QueryError error={trust.error} />;
+  if (!science) return <PlainTrust trust={trust.data} />;
   const t = trust.data;
   const low = t.athletes.filter((a) => [a.checkIns, a.rpe, a.gps].some((s) => s.low)).length;
   return (

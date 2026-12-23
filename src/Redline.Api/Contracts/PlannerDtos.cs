@@ -25,8 +25,9 @@ public sealed record PlannerDayDto(DateOnly Date, string DefaultTemplateKey);
 /// <summary>A session template.</summary>
 /// <param name="ExpectedLoadAu">RPE × duration.</param>
 /// <param name="HsrSharePct">Expected HSR as a % of the player's own match HSR (per 90 min).</param>
+/// <param name="Effort">How hard it is meant to be, in words ("easy", "hard").</param>
 /// <param name="Source">Where duration and RPE come from (a club template, or this season's match appearances).</param>
-public sealed record PlannerTemplateDto(string Key, string Title, string MatchDayCode, int DurationMin, int Rpe, int ExpectedLoadAu, double HsrSharePct, bool IsMatch, string Source);
+public sealed record PlannerTemplateDto(string Key, string Title, string MatchDayCode, int DurationMin, int Rpe, int ExpectedLoadAu, double HsrSharePct, bool IsMatch, string Effort, string Source);
 
 /// <summary>An athlete in the planner.</summary>
 /// <param name="Availability">Available / Modified / Unavailable (unavailable players are planned by the medical team).</param>

@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const meta = { clubName: "Durban Breakers FC", squadName: "First team", credits: ["All athletes are fictional."], hostingNotice: "Demo deployment." };
 const demoOptions = {
-  demoSignIn: true, minPasswordLength: 12,
+  demoSignIn: true, publicDemo: false, minPasswordLength: 12,
   roles: [{ key: "HeadOfPerformance", label: "Head of Performance", sees: "Everything" }, { key: "Coach", label: "Coach", sees: "Status only" }, { key: "Athlete", label: "Athlete", sees: "Own data" }],
   athletes: [{ id: 13, name: "Thabo Mkhize", shirtNumber: 9 }],
 };

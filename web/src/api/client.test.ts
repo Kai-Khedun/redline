@@ -35,5 +35,6 @@ describe("apiGet", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ title: "Not signed in" }), { status: 401 })));
     await apiGet("/api/squad/overview").catch(() => undefined);
     expect(useSession.getState().token).toBeNull();
+    expect(useSession.getState().isDemo).toBe(true); // so a demo player goes back to the front door, not the sign-in page
   });
 });

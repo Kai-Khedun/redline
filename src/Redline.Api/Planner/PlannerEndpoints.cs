@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Redline.Analytics.Explain;
 using Redline.Analytics.Load;
 using Redline.Analytics.Planning;
 using Redline.Api.Contracts;
@@ -56,7 +57,7 @@ public static class PlannerEndpoints
             data.Today,
             days,
             [.. templates.Select(t => new PlannerTemplateDto(t.Template.Key, t.Template.Title, t.Template.MatchDayCode, t.Template.DurationMin, t.Template.Rpe,
-                t.Template.ExpectedLoadAu, Math.Round(t.Template.HsrShareOfMatch * 100), t.Template.IsMatch, t.Source))],
+                t.Template.ExpectedLoadAu, Math.Round(t.Template.HsrShareOfMatch * 100), t.Template.IsMatch, PlainWords.Effort(t.Template.Rpe), t.Source))],
             [.. data.Athletes.OrderBy(a => a.ShirtNumber).Select(a => new PlannerAthleteDto(a.Id, a.FullName, a.ShirtNumber, a.Position.ToString(), a.Status.ToString()))],
             new PlannerBandsDto(c.AcwrTypicalRangeLow, c.AcwrTypicalRangeHigh, c.AcwrReviewThreshold, c.WeekChangeReviewPct, c.MonotonyHeuristicThreshold, c.MinChronicHistoryDays),
             PlannerSuggestion.Rule,

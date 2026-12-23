@@ -87,7 +87,7 @@ public sealed class ReportApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         var liam = (await api.Client("Athlete", api.Id("Liam Petersen")).GetFromJsonAsync<MeDto>("/api/me"))!;
         Assert.NotNull(liam.Rtp);
         Assert.Equal(("ReturnToSport", "Full training", "Available"), (liam.Rtp!.Stage, liam.Rtp.StageTitle, liam.Rtp.DataAvailability));
-        Assert.Contains(liam.Rtp.Guides, g => g.Title == "Top speed" && g.ValuePct == 93 && g.Reached == true);
+        Assert.Contains(liam.Rtp.Guides, g => g.Title == "Fastest recent run" && g.ValuePct == 93 && g.Reached == true);
         string raw = await api.Client("Athlete", api.Id("Liam Petersen")).GetStringAsync("/api/me");
         Assert.DoesNotContain("imaging", raw, StringComparison.OrdinalIgnoreCase);
 

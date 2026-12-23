@@ -72,7 +72,7 @@ export default function LandingPage() {
   const options = useAuthOptions();
   const demo = useDemoLogin();
   const movement = useMovement();
-  const canDemo = options.data?.demoSignIn === true;
+  const canDemo = options.data?.demoSignIn !== false; // offered from the first moment, before the server has answered
   const hero = options.data?.athletes.find((a) => a.name === HERO);
   const openDemo = () => demo.mutate({ role: "HeadOfPerformance", dot: hero?.id });
   const total = movement ? (Math.round(movement.totalM / 10) * 10).toLocaleString("en-ZA") : null;

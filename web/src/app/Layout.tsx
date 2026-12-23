@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useMeta } from "../api/hooks";
 import { useAuthOptions, useDemoLogin, useSignOut } from "../features/auth/api";
@@ -6,19 +7,22 @@ import { useView } from "../state/view";
 import { NavIcon, type IconName } from "../ui/Icons";
 import { formatDate } from "../ui/format";
 
-interface NavItem { to: string; label: string; icon: IconName }
+interface NavItem { to: string; label: string; icon: IconName; coach?: false }
 
+/** The staff pages. `coach: false` marks the ones the API doesn't open for a coach, so the menu doesn't lead there. */
 const NAV: NavItem[] = [
   { to: "/", label: "Today", icon: "squad" },
   { to: "/planner", label: "Week planner", icon: "planner" },
-  { to: "/rtp", label: "Return to play", icon: "rtp" },
+  { to: "/rtp", label: "Return to play", icon: "rtp", coach: false },
   { to: "/pulse", label: "Match replay", icon: "pulse" },
   { to: "/live", label: "Live", icon: "live" },
   { to: "/run", label: "Your run", icon: "run" },
   { to: "/reports/weekly", label: "Weekly report", icon: "report" },
-  { to: "/data-trust", label: "Data trust", icon: "trust" },
+  { to: "/data-trust", label: "Data trust", icon: "trust", coach: false },
   { to: "/setup", label: "Setup", icon: "setup" },
 ];
+
+const staffPages = (role: string) => NAV.filter((n) => role !== "Coach" || n.coach !== false);
 
 /** The athlete app's own pages (the staff pages are role-gated in the API anyway). */
 const ATHLETE_NAV: NavItem[] = [
@@ -26,6 +30,9 @@ const ATHLETE_NAV: NavItem[] = [
   { to: "/run", label: "My runs", icon: "run" },
   { to: "/me/privacy", label: "My privacy", icon: "privacy" },
 ];
+
+/** Pages where a visitor can type or change something. On the public demo they say up front that nothing is saved. */
+const FORM_PAGES = ["/me", "/me/privacy", "/rtp", "/setup"];
 
 /**
  * Who is signed in, and Sign out. On a demo stack the presenter can also switch role in one click (a new demo sign-in:
@@ -84,6 +91,39 @@ function WordsSwitch({ className }: { className: string }) {
   );
 }
 
+/** On a phone these four sit under your thumb; the rest open from More. */
+const PHONE_TABS = ["/", "/planner", "/pulse", "/live"];
+
+/** The phone's menu: a bar along the bottom of the screen. Athletes have tabs at the top of their own pages instead. */
+function PhoneNav({ pages }: { pages: NavItem[] }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const tab = (active: boolean) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${active ? "text-text [&_svg]:text-volt" : "text-muted"}`;
+  const more = pages.filter((n) => !PHONE_TABS.includes(n.to));
+  return (
+    <nav aria-label="Main" className="vt-phone-nav sticky bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      {open && (
+        <ul id="more-pages" className="rise grid grid-cols-2 gap-1 border-b border-line p-3">
+          {more.map((n) => (
+            <li key={n.to}>
+              <NavLink to={n.to} onClick={() => setOpen(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm ${isActive ? "bg-raised text-text [&_svg]:text-volt" : "text-muted"}`}>
+                <NavIcon name={n.icon} /><span>{n.label}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex">
+        {pages.filter((n) => PHONE_TABS.includes(n.to)).map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => tab(isActive && !open)}><NavIcon name={n.icon} /><span>{n.label.replace("Week planner", "Planner").replace("Match replay", "Replay")}</span></NavLink>
+        ))}
+        <button type="button" aria-expanded={open} aria-controls="more-pages" onClick={() => setOpen(!open)} className={tab(open || more.some((n) => pathname.startsWith(n.to)))}><NavIcon name="more" /><span>More</span></button>
+      </div>
+    </nav>
+  );
+}
+
 export function Layout() {
   const meta = useMeta();
   const options = useAuthOptions();
@@ -99,7 +139,7 @@ export function Layout() {
       <nav aria-label="Main" className="vt-nav sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-bg px-3 py-5 md:flex print:hidden">
         <NavLink to="/" className="display mb-8 px-3 text-3xl font-extrabold uppercase tracking-wider text-volt">Redline</NavLink>
         <ul className="space-y-1">
-          {(role === "Athlete" ? ATHLETE_NAV : NAV).map((n) => (
+          {(role === "Athlete" ? ATHLETE_NAV : staffPages(role)).map((n) => (
             <li key={n.to}>
               <NavLink
                 to={n.to}
@@ -125,7 +165,7 @@ export function Layout() {
             </div>
             {meta.data?.isSynthetic && (
               <span className="shrink-0 rounded border border-line px-2 py-0.5 text-[11px] uppercase tracking-wider text-muted" title={meta.data.credits[0]}>
-                Demo data
+                {options.data?.publicDemo ? "Public demo" : "Demo data"}
               </span>
             )}
           </div>
@@ -139,6 +179,9 @@ export function Layout() {
 
         {/* At least a screen tall, so the footer starts below the fold and doesn't jump when the page's data arrives. */}
         <main data-page={pathname} className="min-h-screen flex-1 px-5 py-6 print:min-h-0 print:p-0">
+          {options.data?.publicDemo && FORM_PAGES.includes(pathname) && (
+            <p className="mb-5 max-w-2xl text-sm text-muted">Public demo: look around freely. The players are made up, and saving is switched off.</p>
+          )}
           <Outlet />
         </main>
 
@@ -146,6 +189,7 @@ export function Layout() {
           {meta.data?.credits.map((c) => <p key={c}>{c}</p>)}
           {meta.data && <p>{meta.data.hostingNotice}</p>}
         </footer>
+        {role !== "Athlete" && <PhoneNav key={pathname} pages={staffPages(role)} />}
       </div>
     </div>
   );

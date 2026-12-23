@@ -26,7 +26,7 @@ export function Microcycle({ days }: { days: MicrocycleDay[] }) {
               <p className="mt-1 truncate text-xs sm:text-sm" title={d.label}>{science ? d.label : plainSession(d.label)}</p>
               {science
                 ? <p className="mt-0.5 text-xs text-muted"><span className="num">{fmt(d.loadAu)}</span> AU {planned ? "planned (template)" : "actual (mean per player)"}<span className="num block">{mdLabel(d.code)} · {formatShortDate(d.date)}</span></p>
-                : planned && d.effort && <p className="mt-0.5 text-xs text-muted">{match ? "" : "planned "}{d.effort}</p>}
+                : planned && d.effort && <p className="mt-0.5 hidden text-xs text-muted sm:block">{match ? "" : "planned "}{d.effort}</p>}
             </div>
           </li>
         );

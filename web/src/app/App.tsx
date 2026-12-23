@@ -1,6 +1,6 @@
 import { Suspense, lazy, useLayoutEffect } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router";
-import { ComingSoon } from "../features/placeholders/ComingSoon";
+import { NotFound } from "../features/notfound/NotFound";
 import { Loading } from "../ui/Panel";
 import { isSignedIn, useSession } from "../state/session";
 import { Layout } from "./Layout";
@@ -33,6 +33,9 @@ function RequireSignIn() {
   const location = useLocation();
   if (!isSignedIn(session)) {
     if (location.pathname === "/") return <Suspense fallback={<div className="min-h-screen bg-bg" data-loading="" />}><LandingPage /></Suspense>;
+    // "/" sends a signed-in player on to /me. When a demo player's sign-in has ended, that must not strand them on the
+    // sign-in page: back to the front door.
+    if (location.pathname === "/me" && session.isDemo) return <Navigate to="/" replace />;
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
   return <Layout />;
@@ -83,7 +86,7 @@ export function App() {
         <Route path="data-trust" element={<Suspense fallback={<Loading />}><DataTrustPage /></Suspense>} />
         <Route path="reports/weekly" element={<Suspense fallback={<Loading />}><WeeklyReportPage /></Suspense>} />
         <Route path="setup" element={<Suspense fallback={<Loading />}><SetupPage /></Suspense>} />
-        <Route path="*" element={<ComingSoon title="Not found" phase={3} />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

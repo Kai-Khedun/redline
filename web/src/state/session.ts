@@ -24,6 +24,8 @@ interface SessionState {
   isDemo: boolean;
   signIn: (session: AuthSession) => void;
   signOut: () => void;
+  /** The server no longer accepts the token. Remembers whether it was a demo sign-in, so the app knows where to go next. */
+  expire: () => void;
 }
 
 const SIGNED_OUT = { token: null, expiresUtc: null, role: "HeadOfPerformance" as Role, athleteId: null, displayName: "", isDemo: false };
@@ -46,6 +48,7 @@ export const useSession = create<SessionState>()(
           isDemo: s.isDemo,
         }),
       signOut: () => set(SIGNED_OUT),
+      expire: () => set({ token: null, expiresUtc: null }),
     }),
     { name: "redline.session", version: 2, migrate: () => SIGNED_OUT }, // v1 held a demo role without a token
   ),

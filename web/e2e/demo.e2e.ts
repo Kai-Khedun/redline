@@ -55,24 +55,23 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   // 4. What-If Planner (30 s): the suggested lighter session for Sipho brings his projection back.
   step("4. What-If Planner");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Week planner" }).click();
-  await page.getByRole("table").getByRole("button", { name: /Sipho Ndlovu/ }).first().click();
-  const apply = page.getByRole("button", { name: /Apply suggestion to Sipho Ndlovu/ });
+  await expect(page.getByRole("heading", { level: 1, name: /^More than usual for Sipho/ })).toBeVisible();
+  const apply = page.getByRole("button", { name: "Try it for Sipho" });
   await expect(apply).toBeEnabled({ timeout: 15_000 });
+  await expect(page.getByText("Thursday, Saturday and Wednesday")).toBeVisible();
   await apply.click();
-  await expect(page.getByText(/Suggestion:/)).toBeVisible();
+  await expect(page.getByText("Thursday, Saturday and Wednesday")).toHaveCount(0, { timeout: 10_000 }); // one step-up day fewer
 
-  // 5. The Pulse (40 s): fly-in, play at 4×, jump to a sprint, sort by sprint distance, follow a player.
+  // 5. The Pulse (40 s): the match plays by itself; 4×, jump to a sprint, rank by fast running, follow a player.
   step("5. Match replay");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Match replay" }).click();
-  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeEnabled({ timeout: 20_000 });
   await page.getByRole("button", { name: "4×" }).click();
-  await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.getByRole("button", { name: /^Sprint: / }).first().click();
-  await page.getByRole("columnheader", { name: /Sprint/ }).getByRole("button").click();
-  await expect(page.getByRole("columnheader", { name: /Sprint/ })).toHaveAttribute("aria-sort", "descending");
-  const top = page.getByRole("table").locator("tbody tr").first().getByRole("button");
-  await top.click();
-  await expect(top).toHaveAttribute("aria-pressed", "true");             // followed by the camera
+  await page.getByRole("button", { name: "Most fast running" }).click();
+  const race = page.getByRole("region", { name: "Who has run the most" });
+  await race.getByRole("listitem").first().getByRole("button").click();
+  await expect(race.getByRole("listitem").getByRole("button", { pressed: true })).toHaveCount(1); // followed by the camera
 
   // 6. Onboarding (20 s): Kayden's invite on a phone, his last baseline test, then the Card Mint.
   step("6. Onboarding + Card Mint (Kayden)");

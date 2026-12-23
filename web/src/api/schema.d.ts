@@ -3121,8 +3121,10 @@ export interface components {
         };
         /** @description What the sign-in page can offer before anyone is signed in. */
         AuthOptionsDto: {
-            /** @description True when the server allows demo sign-in (a local demo stack, never a real deployment). */
+            /** @description True when the server allows demo sign-in (fictional data only, never a real club). */
             demoSignIn: boolean;
+            /** @description True on the public demo, where nothing a visitor enters is saved. */
+            publicDemo: boolean;
             /** @description Demo roles to pick from (empty when demo sign-in is off). */
             roles: components["schemas"]["RoleDto"][];
             /** @description Fictional athletes to sign in as (empty when demo sign-in is off). */
@@ -3954,6 +3956,8 @@ export interface components {
              */
             hsrSharePct: number;
             isMatch: boolean;
+            /** @description How hard it is meant to be, in words ("easy", "hard"). */
+            effort: string;
             /** @description Where duration and RPE come from (a club template, or this season's match appearances). */
             source: string;
         };
@@ -4557,6 +4561,8 @@ export interface components {
             formula: string;
             /** @description Set when the reference is a fallback (e.g. no full match before the injury), shown under the value. */
             basis: null | string;
+            /** @description What is measured, in plain words, e.g. "Top speed". */
+            plainLabel: string;
         };
         RtpDto: {
             stage: string;
@@ -4613,6 +4619,8 @@ export interface components {
             key: string;
             title: string;
             description: string;
+            /** @description The step in plain words, e.g. "Full training". */
+            plainTitle: string;
         };
         /** @description Change a criterion's target (% of the athlete's own reference). */
         RtpTargetDto: {

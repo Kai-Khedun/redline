@@ -4,10 +4,12 @@ import { Navigate, useParams } from "react-router";
 import { usePulseHeatmap, usePulseManifest, usePulseReplays, usePulseSummary } from "../../api/hooks";
 import type { PulseManifest } from "../../api/types";
 import { useSession } from "../../state/session";
+import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt } from "../../ui/format";
 import { KMH_PER_MS, TEAM_COLOUR, nearest, teamShape } from "./geometry";
+import { Leaders } from "./Leaders";
 import { MetersPanel } from "./MetersPanel";
 import { Pitch2D, type Overlays } from "./Pitch2D";
 import { Scrubber } from "./Scrubber";
@@ -151,7 +153,7 @@ function Scoreboard({ manifest, hud }: { manifest: PulseManifest; hud: PulseHud 
   return (
     <div className="pointer-events-none absolute top-3 left-3 z-10 flex overflow-hidden rounded-md text-sm" aria-hidden="true">
       <span className="num bg-volt px-3 py-1.5 font-semibold text-bg">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</span>
-      <span className="flex items-center gap-2 bg-raised/95 px-3 py-1.5">
+      <span className="hidden items-center gap-2 bg-raised/95 px-3 py-1.5 sm:flex">
         <span className="h-3 w-1 rounded-full" style={{ background: TEAM_COLOUR.Home }} />{manifest.homeTeam}
       </span>
       <span className="hidden items-center gap-2 border-l border-line bg-raised/95 px-3 py-1.5 sm:flex">
@@ -188,6 +190,7 @@ function Telemetry({ player, meter, manifest }: { player: PulseManifest["players
 function PulseView({ manifest }: { manifest: PulseManifest }) {
   const [controller] = useState(() => new PulseController(manifest.frameRateHz));
   const stream = usePulseStream(manifest.sessionId, controller);
+  const science = useView((v) => v.science);
   const reducedMotion = useReducedMotion() ?? false;
   const ready3d = useDeferred3d();
   const [view, setView] = useState<"3d" | "2d">(() => (hasWebGl() ? "3d" : "2d"));
@@ -197,7 +200,12 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
   const readout = useReadout(controller, manifest, selectedId);
   const heatmap = usePulseHeatmap(manifest.sessionId, overlays.heatmap ? selectedId : null);
   const summary = usePulseSummary(manifest.sessionId, stream.hud.ended);
-  const { cutaway, dismissCutaway } = stream;
+  const { cutaway, dismissCutaway, status, play } = stream;
+
+  // The match starts by itself, like any video you open. Not with reduced motion: then it waits for Play.
+  useEffect(() => {
+    if (status === "ready" && !reducedMotion) play();
+  }, [status, reducedMotion, play]);
 
   useEffect(() => {
     if (!cutaway) return;
@@ -219,47 +227,24 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="display text-5xl leading-none font-extrabold uppercase">Match replay</h1>
-          <p className="text-sm text-muted">
-            <span style={{ color: TEAM_COLOUR.Home }}>●</span> {manifest.homeTeam}
-            <span className="mx-2">vs</span>
-            <span style={{ color: TEAM_COLOUR.Away }}>●</span> {manifest.awayTeam}
-          </p>
-        </div>
-        <p className="rounded-md border border-tracking/40 px-2 py-1 text-xs text-tracking">{manifest.label}</p>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <h1 className="display text-5xl leading-none font-extrabold uppercase">Match replay</h1>
+        <p className="text-sm text-muted">{science ? manifest.label : "A real match, with made-up names. Tap a player to follow them."}</p>
       </header>
 
-      <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex gap-1" role="group" aria-label="View">
+      {/* One object, like a video player: the picture on top, its controls attached underneath. */}
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="relative aspect-[4/3] overflow-hidden bg-bg md:aspect-[21/9]">
+          <Scoreboard manifest={manifest} hud={stream.hud} />
+          {selected && <Telemetry player={selected} meter={selectedMeter} manifest={manifest} />}
+          <div className="absolute top-3 right-3 z-10 flex gap-1 rounded-md bg-bg/80 p-1 text-xs" role="group" aria-label="View">
             {(["3d", "2d"] as const).map((v) => (
               <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-                className={`rounded-md border px-2 py-1 uppercase ${view === v ? "border-volt text-text" : "border-line text-muted hover:text-text"}`}>
-                {v === "3d" ? "3D pitch" : "2D tactical"}
+                className={`min-h-8 rounded px-3 ${view === v ? "bg-raised text-text" : "text-muted hover:text-text"}`}>
+                {v === "3d" ? "Stadium" : "From above"}
               </button>
             ))}
           </div>
-          {view === "3d" ? (
-            <label className="flex items-center gap-1 text-muted">
-              <input type="checkbox" checked={follow} onChange={() => setFollow((f) => !f)} className="accent-volt" />
-              Follow-cam on the selected player
-            </label>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3 text-muted">
-              <label className="flex items-center gap-1"><input type="checkbox" checked={overlays.shape} onChange={() => toggle("shape")} className="accent-volt" />Team shape</label>
-              <InfoChip metricKey="team-shape" />
-              <label className="flex items-center gap-1"><input type="checkbox" checked={overlays.heatmap} onChange={() => toggle("heatmap")} className="accent-volt" />Heatmap</label>
-              <InfoChip metricKey="heatmap" />
-              <label className="flex items-center gap-1"><input type="checkbox" checked={overlays.nearest} onChange={() => toggle("nearest")} className="accent-volt" />Nearest opponent</label>
-              <InfoChip metricKey="nearest-opponent" />
-            </div>
-          )}
-        </div>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-bg md:aspect-[21/9]">
-          <Scoreboard manifest={manifest} hud={stream.hud} />
-          {selected && <Telemetry player={selected} meter={selectedMeter} manifest={manifest} />}
           {view === "3d" ? (
             ready3d ? (
               <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
@@ -281,30 +266,53 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
           )}
           {stream.cutaway && (
             <p role="status" className="absolute top-16 left-1/2 -translate-x-1/2 rounded-md border border-line bg-raised/90 px-3 py-1.5 text-xs text-muted">
-              Broadcast cut-away: {fmt(stream.cutaway.seconds)} s without tracking skipped
+              The TV picture cut away: {fmt(stream.cutaway.seconds)} s skipped
             </p>
           )}
           {view === "2d" && overlays.heatmap && selectedId === null && (
             <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">Select a player to see their heatmap.</p>
           )}
           {view === "2d" && overlays.heatmap && heatmap.data && heatmap.data.trackedSeconds > 0 && (
-            <p className="absolute right-3 top-3 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">
+            <p className="absolute top-16 right-3 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">
               Heatmap: whole replay, second half rotated to face the same way · {fmt((1 - heatmap.data.detectedSeconds / heatmap.data.trackedSeconds) * 100)}% off-camera positions
             </p>
           )}
-          <p className="pointer-events-none absolute bottom-3 left-3 hidden rounded bg-bg/75 px-2 py-1 text-[11px] text-muted sm:block">
-            Trail colour = speed: <span className="text-caution">&gt; {fmt(t.hsrThresholdMs * KMH_PER_MS, 1)} km/h</span> · <span className="text-volt">&gt; {fmt(t.sprintThresholdMs * KMH_PER_MS, 1)} km/h</span> · ⚡ = sprint held {fmt(t.sprintMinDwellS, 1)} s on camera · faded = off camera
-          </p>
         </div>
+        <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
+          onEvent={(objectId) => { if (objectId !== null) setSelectedId(objectId); }} />
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+        {view === "3d" ? (
+          <label className="flex min-h-8 items-center gap-2">
+            <input type="checkbox" checked={follow} onChange={() => setFollow((f) => !f)} className="accent-volt" />
+            Follow the chosen player
+          </label>
+        ) : (
+          <>
+            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={overlays.shape} onChange={() => toggle("shape")} className="accent-volt" />Team shape <InfoChip metricKey="team-shape" /></label>
+            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={overlays.heatmap} onChange={() => toggle("heatmap")} className="accent-volt" />Where they've been <InfoChip metricKey="heatmap" /></label>
+            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={overlays.nearest} onChange={() => toggle("nearest")} className="accent-volt" />Nearest opponent <InfoChip metricKey="nearest-opponent" /></label>
+          </>
+        )}
+        {selected && !science && readout.nearestM !== null && (
+          <p><span className="text-text">{selected.displayName}</span>: nearest opponent {fmt(readout.nearestM, 1)} m away</p>
+        )}
+        {science && (
+          <p className="text-xs">
+            Trail colour = speed: <span className="text-caution">&gt; {fmt(t.hsrThresholdMs * KMH_PER_MS, 1)} km/h</span> · <span className="text-volt">&gt; {fmt(t.sprintThresholdMs * KMH_PER_MS, 1)} km/h</span> · ⚡ = sprint held {fmt(t.sprintMinDwellS, 1)} s on camera · faded = off camera
+          </p>
+        )}
+      </div>
+
+      {!science ? (
+        <div className="pt-6">
+          <Leaders players={manifest.players} meters={stream.meters} selectedId={selectedId} onSelect={select}
+            homeTeam={manifest.homeTeam} awayTeam={manifest.awayTeam} fastKmh={t.hsrThresholdMs * KMH_PER_MS} />
+        </div>
+      ) : (
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_30rem]">
         <div className="space-y-4">
-          <Panel>
-            <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
-              onEvent={(objectId) => { if (objectId !== null) setSelectedId(objectId); }} />
-          </Panel>
-
           <Panel title={selected ? selected.displayName : "Selected player"}>
             {selected ? (
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
@@ -350,6 +358,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
           )}
         </div>
       </div>
+      )}
 
       <p className="text-xs text-muted">{manifest.credit} Source: {manifest.sourceDescription}. Player and team names are fictional; this replay is not part of the squad's season data.</p>
     </div>

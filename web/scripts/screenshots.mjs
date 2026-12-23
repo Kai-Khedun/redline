@@ -82,7 +82,7 @@ const shots = [
     } },
   { name: "player-360", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 3000 },
   { name: "planner", role: "HeadOfPerformance", url: "/planner", wait: 2500,
-    before: async (page) => { await page.getByRole("table").getByRole("button", { name: /Sipho Ndlovu/ }).first().click(); await page.waitForTimeout(1500); } },
+    before: (page) => page.getByRole("button", { name: "Play the week" }).waitFor() }, // the week has played through
   { name: "return-to-play", role: "Physio", url: "/rtp", wait: 2500 },
   { name: "data-trust", role: "HeadOfPerformance", url: "/data-trust", wait: 2500 },
   { name: "weekly-report", role: "HeadOfPerformance", url: "/reports/weekly", wait: 2500 },
@@ -90,7 +90,6 @@ const shots = [
   { name: "pulse", role: "Coach", url: `/pulse/${replay}`, wait: 4500,
     before: async (page) => {
       await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
-      await page.getByRole("button", { name: "Play", exact: true }).click();
       await page.waitForTimeout(2600);
     } },
 ];
@@ -107,10 +106,9 @@ async function takeShot({ name, role, url, wait, view, before }) {
 /** Six seconds of the match replay at 4×, eight frames a second, at half size to keep the file small. */
 async function takeGif() {
   const page = await openPage("Coach", `/pulse/${replay}`);
-  await page.getByRole("button", { name: "Play", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Pause", exact: true }).waitFor(); // it plays by itself
   await page.waitForTimeout(4500);
   await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
-  await page.getByRole("button", { name: "Play", exact: true }).click();
   const box = await page.locator("canvas").first().boundingBox();
   const gif = GIFEncoder();
   const delay = 125;

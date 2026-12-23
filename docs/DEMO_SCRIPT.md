@@ -59,27 +59,27 @@ Leave the landing page on screen while people settle: a real match is playing on
 
 ## 4. What-If Planner (1:20–1:50)
 
-**Click:** **Week planner**, then **Sipho Ndlovu** in the table.
+**Click:** **Week planner**. The week plays by itself: 23 dots slide along the line, one day at a time.
 
-**Show:** next week's plan as a calendar and his projected acute vs chronic load. The highlighted days are above the typical range.
+**Say:** "Every dot is a player, compared only with their own past month. Next week would be more than usual for Sipho, Dylan and Pieter."
 
-**Click:** **Apply suggestion to Sipho Ndlovu**.
+**Click:** drag Wednesday's bar down. The dots slide back. Then **Back to the club's plan**, and **Try it for Sipho**.
 
-**Say:** "The planner runs the same maths forward. The suggestion is a single session swap, never the match, that brings his projected load down without raising his peak; the projection redraws as soon as it's applied. It's labelled as a suggestion with its rule shown: the coach decides. You can also drag any session template onto a day."
+**Say:** "Make a day easier and you see what it does to everyone, before anyone runs. It can suggest one lighter session, never the match, and the coach decides. The ratios and the rule behind it are under Science."
 
 ## 5. Match replay (1:50–2:30)
 
 **Click:** **Match replay**.
 
-**Show:** the camera flies onto the pitch. This is real open tracking data (SkillCorner), with fictional player names.
+**Show:** the camera flies onto the pitch and the match starts by itself. This is real open tracking data (SkillCorner), with fictional player names.
 
-**Click:** **4×**, then **Play**, then one of the **⚡ Sprint** chips under the timeline.
+**Click:** **4×**, then one of the **Sprint** chips under the picture.
 
-**Say:** "Every metre is computed live from raw positions: distance, high-speed running, sprints. A lightning trail means a sprint that lasted a full second on camera, the same rule as the sprint meter. The cut-aways in the broadcast are skipped and marked on the timeline."
+**Say:** "Every metre is worked out live from raw positions. A lightning trail means a sprint that lasted a full second on camera. When the TV cuts away, it's skipped and marked on the timeline."
 
-**Click:** the **Sprint m** column header in Live meters, then the top player's name.
+**Click:** scroll down to **Most fast running**, then the top player.
 
-**Say:** "Sorted by sprint distance. Click a player and the follow-cam picks them up. At the end of the match these live meters match the backend's post-session numbers within 1%."
+**Say:** "They overtake each other as the match plays. Pick one and the camera follows them. By the end, these live numbers match the server's own totals within 1%."
 
 ## 6. Onboarding and the Card Mint (2:30–2:50)
 
@@ -105,12 +105,12 @@ fetch('/api/athletes/8/medical', { headers: { Authorization: 'Bearer ' + JSON.pa
 
 - **Your run** (the best one for an audience): press **Try the sample run**, or drop in a run of your own from Garmin or Strava. Then **Your fastest 5 seconds**.
 - **Live**: run `.\scripts\live.ps1` before the demo, press **Start a live session**, and let someone scan the code and walk around outside. **Add a test runner** shows it without a phone.
-- **Return to play** (Physio): Liam's criteria against his own pre-injury numbers. Signing him off needs his own view ("Ask Liam first") and a reason for any criterion not yet met.
+- **Return to play** (Physio): Liam on the fourth of five steps, compared with himself before the injury. Signing him off needs his own view ("Ask Liam first") and a reason for any criterion not yet met.
 - **Weekly report**: one printable page for the week. **Print / save as PDF**.
-- **Data trust**: how much of each player's data actually arrived.
+- **Data trust**: how much of the data arrived, and what Redline won't show because of the gaps.
 - **Athlete app** (role menu → Athlete → Liam): his check-in, his week, and his own return to play in plain words.
 
 ## Accessibility notes for the presenter
 
-- Everything works with the keyboard: Tab through the constellation, and Enter opens a player.
-- With "reduce motion" switched on in the operating system, the fly-in, the count-ups and the pulses are skipped. Every number shows straight away.
+- Everything works with the keyboard: Tab through the squad and Enter opens a player; in the planner, the arrow keys make a day harder or easier.
+- With "reduce motion" switched on in the operating system, the fly-in, the count-ups and the pulses are skipped, and the planner and the replay wait for you to press Play. Every number shows straight away.

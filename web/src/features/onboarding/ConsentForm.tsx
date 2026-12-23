@@ -17,8 +17,11 @@ export function Big({ children, disabled, onClick, kind = "primary" }: { childre
   );
 }
 
-export function ErrorText({ error }: { error: { message: string } | null }) {
-  return error ? <p role="alert" className="rounded-lg border border-flag/40 bg-flag/10 px-3 py-2 text-sm text-text">{error.message}</p> : null;
+/** Why a form didn't go through. A 403 ("not for your role", or the public demo saving nothing) is an answer, not a fault. */
+export function ErrorText({ error }: { error: { message: string; status?: number } | null }) {
+  if (!error) return null;
+  const tone = error.status === 403 ? "border-line bg-raised" : "border-flag/40 bg-flag/10";
+  return <p role="alert" className={`rounded-lg border px-3 py-2 text-sm text-text ${tone}`}>{error.message}</p>;
 }
 
 /** The POPIA s18 notice: who is responsible, sources, why, what's optional, where, how long, rights. */

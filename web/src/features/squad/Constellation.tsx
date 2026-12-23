@@ -14,19 +14,31 @@ const ROWS: { y: number; groups: string[] }[] = [
 ];
 const SIDE: Record<string, number> = { LB: 0, LW: 0, LCB: 1, CB: 2, CDM: 1, CM: 2, GK: 2, ST: 2, CAM: 3, RCB: 3, RB: 4, RW: 4 };
 
+const inRow = (players: ConstellationPlayer[], groups: string[]) => players
+  .filter((p) => groups.includes(p.positionGroup))
+  .sort((a, b) => (SIDE[a.positionLabel] ?? 2) - (SIDE[b.positionLabel] ?? 2) || a.shirtNumber - b.shirtNumber);
+
 /** x/y in % of the pitch for every player, so the layout reads like a squad sheet in formation. */
 export function layout(players: ConstellationPlayer[]) {
-  const placed: { player: ConstellationPlayer; x: number; y: number }[] = [];
-  for (const row of ROWS) {
-    const inRow = players
-      .filter((p) => row.groups.includes(p.positionGroup))
-      .sort((a, b) => (SIDE[a.positionLabel] ?? 2) - (SIDE[b.positionLabel] ?? 2) || a.shirtNumber - b.shirtNumber);
-    inRow.forEach((player, i) => {
-      const x = inRow.length === 1 ? 50 : 8 + (i * 84) / (inRow.length - 1);
-      placed.push({ player, x, y: row.y });
-    });
-  }
-  return placed;
+  return ROWS.flatMap((row) => inRow(players, row.groups).map((player, i, all) => ({
+    player, x: all.length === 1 ? 50 : 8 + (i * 84) / (all.length - 1), y: row.y,
+  })));
+}
+
+/** On a phone a line holds this many dots with room for their names. */
+const PHONE_LINE = 4;
+
+/** The same formation on a phone's tall pitch: a row with too many players becomes two or more lines, one behind the other. */
+export function phoneLayout(players: ConstellationPlayer[]) {
+  const lines = [...ROWS].reverse().flatMap((row) => {
+    const all = inRow(players, row.groups);
+    const count = Math.ceil(all.length / PHONE_LINE);
+    return Array.from({ length: count }, (_, n) => all.filter((_, i) => i % count === n));
+  });
+  return new Map(lines.flatMap((line, l) => line.map((player, i) => [player.id, {
+    x: ((i + 0.5) / line.length) * 100,
+    y: 6 + (l * 86) / Math.max(1, lines.length - 1),
+  }] as const)));
 }
 
 function Pitch() {
@@ -52,11 +64,12 @@ function Pitch() {
 export function Constellation({ players }: { players: ConstellationPlayer[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const placed = layout(players);
+  const onPhone = phoneLayout(players);
 
   return (
     // Respect prefers-reduced-motion for the fade-in (brief §9).
     <MotionConfig reducedMotion="user">
-    <div className="relative aspect-[100/64] w-full overflow-visible rounded-xl bg-[radial-gradient(ellipse_at_50%_38%,#11261d,#0a130f_78%)]">
+    <div className="relative aspect-[100/152] w-full sm:aspect-[100/64] overflow-visible rounded-xl bg-[radial-gradient(ellipse_at_50%_38%,#11261d,#0a130f_78%)]">
       <Pitch />
       {placed.map(({ player, x, y }, i) => {
         const meta = statusMeta(player.displayStatus);
@@ -69,8 +82,8 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
         return (
           <motion.div
             key={player.id}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${x}%`, top: `${y}%` }}
+            className="absolute top-(--phone-y) left-(--phone-x) -translate-x-1/2 -translate-y-1/2 sm:top-(--y) sm:left-(--x)"
+            style={{ ["--x" as string]: `${x}%`, ["--y" as string]: `${y}%`, ["--phone-x" as string]: `${onPhone.get(player.id)?.x ?? 50}%`, ["--phone-y" as string]: `${onPhone.get(player.id)?.y ?? 50}%` }}
             initial={{ opacity: 0, scale: 0.6 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: i * 0.025, duration: 0.35 }}

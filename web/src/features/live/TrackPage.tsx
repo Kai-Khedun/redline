@@ -104,8 +104,8 @@ export default function TrackPage() {
           <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase">You're the dot</h1>
           <p className="mt-4 text-lg">Press start, walk or run around outside, and watch yourself move on the big screen.</p>
           <ul className="mt-6 space-y-2.5 text-sm text-muted">
-            <li>Club staff, and anyone who can see the big screen, see the name you type, how you move, how far and how fast. It doesn't show where you are in the world.</li>
-            <li>Your phone sends its position to {invite.data.clubName}'s session about once a second. Nothing is kept once the session ends.</li>
+            <li>Anyone with this session's code may be able to watch. They see the name you type, how you move, how far and how fast, not where you are in the world.</li>
+            <li>Your phone sends its position to this Redline server about once a second. Nothing is kept once the session ends.</li>
             <li>Stop any time. Closing this page stops it too.</li>
             <li>Under 18? Only start if your parent or guardian has said yes.</li>
           </ul>

@@ -102,7 +102,6 @@ const scenes = [
     say("A real match, replayed in the stadium");
     // Pressed from inside the page, so it doesn't scroll away from the pitch to reach the buttons.
     await page.getByRole("button", { name: /^Sprint: / }).nth(1).evaluate((b) => b.click());
-    await page.getByRole("button", { name: "Play", exact: true }).evaluate((b) => b.click());
     await wait(6500);
   } },
   { name: "run", role: null, url: "/run", ready: async (page) => {

@@ -7,7 +7,8 @@ namespace Redline.Api.Contracts;
 public sealed record RtpBoardDto(DateOnly Today, IReadOnlyList<RtpStageDto> Stages, IReadOnlyList<RtpCardDto> Cases, bool CanMove, string? SignOffAs, string CriteriaNote);
 
 /// <summary>A column of the board (Ardern et al. 2016 return-to-sport continuum; Taberner et al. 2019 control → chaos).</summary>
-public sealed record RtpStageDto(string Key, string Title, string Description);
+/// <param name="PlainTitle">The step in plain words, e.g. "Full training".</param>
+public sealed record RtpStageDto(string Key, string Title, string Description, string PlainTitle);
 
 /// <summary>One case on the board.</summary>
 /// <param name="DataAvailability">Whether the card's medical detail can be shown: Available, or NotConsented (health &amp; medical consent off).</param>
@@ -44,8 +45,9 @@ public sealed record RtpInjuryDto(string BodyRegion, string Type, string Severit
 /// <param name="Met">Whether the target is met, or null when there's no value yet.</param>
 /// <param name="Formula">How the value is worked out (for the "how is this calculated?" drawer).</param>
 /// <param name="Basis">Set when the reference is a fallback (e.g. no full match before the injury), shown under the value.</param>
+/// <param name="PlainLabel">What is measured, in plain words, e.g. "Top speed".</param>
 public sealed record RtpCriterionLiveDto(int Id, string Metric, string Label, string Operator, double TargetPct, double? ValuePct, double? Current,
-    double? Reference, string Unit, DateOnly? CurrentOn, bool? Met, string? Missing, string Formula, string? Basis);
+    double? Reference, string Unit, DateOnly? CurrentOn, bool? Met, string? Missing, string Formula, string? Basis, string PlainLabel);
 
 /// <summary>The shared sign-off for "return to performance": physio and head of performance, each with their reason.</summary>
 /// <param name="PhysioPlayerView">How the player told the physio they feel about returning (Ready or NotSure; null before that sign-off).</param>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlannerSetup } from "../../api/types";
-import { applySuggestion, cellTemplate, initialPlan, setCell, templateValues, toRequest } from "./plan";
+import { applySuggestion, cellTemplate, initialPlan, setCell, setSquadDay, templateValues, toRequest } from "./plan";
 
 const setup = {
   today: "2026-12-09",
@@ -42,6 +42,15 @@ describe("plan", () => {
     expect(cellTemplate(plan, 27, "2026-12-10").source).toBe("own");
     plan = setCell(plan, 27, "2026-12-10", "off");
     expect(cellTemplate(plan, 27, "2026-12-10").source).toBe("last-match");
+  });
+
+  it("moving a day sets it for everyone, keeps a change made for one player, and moving it back restores the club's plan", () => {
+    const start = setCell(initialPlan(setup), 13, "2026-12-10", "off");
+    const moved = setSquadDay(setup, start, "2026-12-10", "md-3-high-intensity");
+    expect(cellTemplate(moved, 8, "2026-12-10").key).toBe("md-3-high-intensity");
+    expect(cellTemplate(moved, 27, "2026-12-10").key).toBe("md-3-high-intensity"); // was "off" from the last match
+    expect(cellTemplate(moved, 13, "2026-12-10")).toEqual({ key: "off", source: "own" });
+    expect(setSquadDay(setup, moved, "2026-12-10", "md+1-recovery")).toEqual(start);
   });
 
   it("edited templates change every day that uses them", () => {

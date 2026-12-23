@@ -27,16 +27,7 @@ public static class RtpEndpoints
     /// <summary>The chronic-load curve starts this many days before the injury, so the pre-injury level is visible.</summary>
     private const int CurveDaysBeforeInjury = 14;
 
-    private static readonly RtpStageDto[] Stages =
-    [
-        new(nameof(RtpStage.Injured), "Injured", "Diagnosis and protection."),
-        new(nameof(RtpStage.RehabControl), "Rehab (control)", "Restoring capacity; running in a controlled setting."),
-        new(nameof(RtpStage.ReturnToParticipation), "Return to participation", "Modified training with the team."),
-        new(nameof(RtpStage.ReturnToSport), "Return to sport", "Full training, not yet match-fit."),
-        new(nameof(RtpStage.ReturnToPerformance), "Return to performance", "Match-fit. Needs both sign-offs: physio and head of performance."),
-    ];
-
-    /// <summary>The stages as an athlete reads them (the athlete app).</summary>
+    /// <summary>The stages in plain words: the athlete app, and the board when it is set to Plain. Declared before the board's stages, which use the titles.</summary>
     private static readonly Dictionary<RtpStage, (string Title, string Text)> AthleteStages = new()
     {
         [RtpStage.Injured] = ("Injured", "The first days: protecting the injury while it settles, with the medical team."),
@@ -45,6 +36,15 @@ public static class RtpEndpoints
         [RtpStage.ReturnToSport] = ("Full training", "Full training with the squad. Back to match play is decided together with you."),
         [RtpStage.ReturnToPerformance] = ("Back to playing", "Signed off by the physio and the head of performance: available for matches again."),
     };
+
+    private static readonly RtpStageDto[] Stages =
+    [
+        new(nameof(RtpStage.Injured), "Injured", "Diagnosis and protection.", AthleteStages[RtpStage.Injured].Title),
+        new(nameof(RtpStage.RehabControl), "Rehab (control)", "Restoring capacity; running in a controlled setting.", AthleteStages[RtpStage.RehabControl].Title),
+        new(nameof(RtpStage.ReturnToParticipation), "Return to participation", "Modified training with the team.", AthleteStages[RtpStage.ReturnToParticipation].Title),
+        new(nameof(RtpStage.ReturnToSport), "Return to sport", "Full training, not yet match-fit.", AthleteStages[RtpStage.ReturnToSport].Title),
+        new(nameof(RtpStage.ReturnToPerformance), "Return to performance", "Match-fit. Needs both sign-offs: physio and head of performance.", AthleteStages[RtpStage.ReturnToPerformance].Title),
+    ];
 
     /// <summary>
     /// The athlete's own case for the athlete app (brief §4.6), or null without a case. Same live values as the board;
@@ -73,10 +73,10 @@ public static class RtpEndpoints
 
     private static string AthleteGuide(string metric) => metric switch
     {
-        nameof(RtpMetric.MaxSpeedPctOfBaselineMss) => "Top speed",
+        nameof(RtpMetric.MaxSpeedPctOfBaselineMss) => "Fastest recent run",
         nameof(RtpMetric.CmjPctOfBaseline) => "Jump height",
-        nameof(RtpMetric.ChronicLoadPctOfPreInjury) => "Training load built back up",
-        _ => "High-speed running",
+        nameof(RtpMetric.ChronicLoadPctOfPreInjury) => "Usual training now",
+        _ => "Most fast running in one session, compared with a full match",
     };
 
     private const string CriteriaNote =
@@ -329,7 +329,7 @@ public static class RtpEndpoints
             bool? met = shown is { } pct ? (c.Operator == CriterionOperator.GreaterOrEqual ? pct >= c.Target : pct <= c.Target) : null;
             int digits = c.Metric switch { RtpMetric.MaxSpeedPctOfBaselineMss => 2, RtpMetric.CmjPctOfBaseline => 1, _ => 0 }; // m/s, cm, AU/day and m
             return new RtpCriterionLiveDto(c.Id, c.Metric.ToString(), label, c.Operator.ToString(), c.Target, shown, Round(value.Current, digits),
-                Round(value.Reference, digits), unit, value.CurrentOn, met, value.Missing, formula, value.Basis);
+                Round(value.Reference, digits), unit, value.CurrentOn, met, value.Missing, formula, value.Basis, AthleteGuide(c.Metric.ToString()));
         }).ToList();
 
         var curve = performance ? RtpCriteria.ChronicCurve(daily, injury.DateOfInjury.AddDays(-CurveDaysBeforeInjury), config) : [];

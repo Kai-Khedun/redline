@@ -82,6 +82,7 @@
 /* Moving between screens (app/transition.tsx): the page changes quickly while the player's dot travels across it. */
 .vt-nav { view-transition-name: app-nav; }
 .vt-header { view-transition-name: app-header; }
+.vt-phone-nav { view-transition-name: app-phone-nav; }
 ::view-transition-old(root) { animation: page-out 0.16s ease-in both; }
 ::view-transition-new(root) { animation: page-in 0.42s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 ::view-transition-group(player-dot) { z-index: 10; animation-duration: 0.62s; animation-timing-function: cubic-bezier(0.6, 0, 0.1, 1); }
