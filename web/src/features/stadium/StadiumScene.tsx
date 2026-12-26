@@ -20,8 +20,11 @@ export function createRenderer(defaults: THREE.WebGLRendererParameters): THREE.W
   return renderer;
 }
 
-/** A stadium drawn slower than this (seconds a frame, so under 25 a second) is drawn with fewer pixels instead. */
-const SLOW_FRAME_S = 0.04;
+/**
+ * A stadium drawn slower than this (seconds a frame) is drawn with fewer pixels instead. Going from extra sharp to
+ * normal happens early, at under 45 a second; softer than normal only when it would stutter, at under 25.
+ */
+const SLOW_FRAME_S = [0.022, 0.04] as const;
 const FRAMES_PER_CHECK = 12;
 /** Sharpest first. Each step after the second draws about half as many pixels as the one before. */
 const PIXEL_RATIOS: Dpr[] = [[1, 2], 1, 0.7, 0.5];
@@ -30,16 +33,16 @@ const PIXEL_RATIOS: Dpr[] = [[1, 2], 1, 0.7, 0.5];
 export function usePixelRatio() {
   const [step, setStep] = useState(0);
   const lower = useCallback(() => setStep((s) => Math.min(s + 1, PIXEL_RATIOS.length - 1)), []);
-  return { dpr: PIXEL_RATIOS[step], lower };
+  return { dpr: PIXEL_RATIOS[step], slowFrameS: step === 0 ? SLOW_FRAME_S[0] : SLOW_FRAME_S[1], lower };
 }
 
 /** Calls `onSlow` whenever most of the last few frames were slow. One long pause, such as another tab, doesn't count. */
-export function KeepSmooth({ onSlow }: { onSlow: () => void }) {
+export function KeepSmooth({ slowFrameS, onSlow }: { slowFrameS: number; onSlow: () => void }) {
   const count = useRef({ frames: 0, slow: 0 });
   useFrame((_, deltaS) => {
     const c = count.current;
     c.frames += 1;
-    if (deltaS > SLOW_FRAME_S) c.slow += 1;
+    if (deltaS > slowFrameS) c.slow += 1;
     if (c.frames < FRAMES_PER_CHECK) return;
     if (c.slow > FRAMES_PER_CHECK / 2) onSlow();
     count.current = { frames: 0, slow: 0 };
@@ -197,7 +200,7 @@ function Beam({ texture, from, to }: { texture: THREE.Texture; from: [number, nu
   return (
     <mesh position={position} quaternion={quaternion}>
       <cylinderGeometry args={[0.6, 17, length, 28, 1, true]} />
-      <meshBasicMaterial map={texture} transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} fog={false} />
+      <meshBasicMaterial map={texture} transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} forceSinglePass blending={THREE.AdditiveBlending} fog={false} />
     </mesh>
   );
 }
@@ -220,8 +223,12 @@ function beamTexture(): THREE.CanvasTexture {
 }
 
 export function PitchModel({ lengthM, widthM }: { lengthM: number; widthM: number }) {
+  // Every marking as separate short pieces (from, to, from, to…), so the whole pitch is one drawing.
   const lines = useMemo(
-    () => pitchMarkings(lengthM, widthM).map((line) => line.map(([x, y]) => new THREE.Vector3(x, 0.03, -y))),
+    () => pitchMarkings(lengthM, widthM).flatMap((line) => line.slice(1).flatMap(([x, y], i) => {
+      const [fromX, fromY] = line[i]!;
+      return [new THREE.Vector3(fromX, 0.03, -fromY), new THREE.Vector3(x, 0.03, -y)];
+    })),
     [lengthM, widthM],
   );
   const turf = useMemo(() => turfTexture(lengthM, widthM), [lengthM, widthM]);
@@ -232,12 +239,8 @@ export function PitchModel({ lengthM, widthM }: { lengthM: number; widthM: numbe
         <planeGeometry args={[lengthM + TURF_MARGIN_M * 2, widthM + TURF_MARGIN_M * 2]} />
         <meshBasicMaterial map={turf} transparent />
       </mesh>
-      {lines.map((points, i) => (
-        <group key={i}>
-          <Line points={points} color="#cfe8ff" lineWidth={4} transparent opacity={0.06} />
-          <Line points={points} color="#e8edf2" lineWidth={1.2} transparent opacity={0.55} />
-        </group>
-      ))}
+      <Line segments points={lines} color="#cfe8ff" lineWidth={4} transparent opacity={0.06} />
+      <Line segments points={lines} color="#e8edf2" lineWidth={1.2} transparent opacity={0.55} />
     </group>
   );
 }

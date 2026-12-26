@@ -12,6 +12,9 @@ import type { PulseBatch, PulseCutaway, PulseMeter } from "./types";
  */
 const PANEL_INTERVAL_MS = 250;
 
+/** Below the time between two frames on the fastest screens (about 2 ms). */
+const SAME_FRAME_MS = 1;
+
 /** Cut-aways shorter than this are skipped silently. */
 const NOTICE_MIN_S = 2;
 
@@ -33,7 +36,7 @@ export class PulseController {
   private readonly clock: PlaybackClock;
   private playing = false;
   private speed = 1;
-  private lastTickMs = -1;
+  private lastTickMs = -Infinity;
   private index = 0;
 
   constructor(readonly frameRateHz: number) {
@@ -49,9 +52,12 @@ export class PulseController {
     }
   }
 
-  /** The (fractional) frame to draw now. Safe to call from several renderers in the same animation frame. */
+  /**
+   * The (fractional) frame to draw now. The players, the camera and the panels each ask within one animation frame:
+   * calls less than a millisecond apart get the same answer, so they all draw the same moment.
+   */
   frameIndex(nowMs: number): number {
-    if (nowMs !== this.lastTickMs) {
+    if (nowMs - this.lastTickMs >= SAME_FRAME_MS) {
       this.index = this.clock.tick(nowMs, this.buffer.latestIndex, this.playing, this.speed);
       this.lastTickMs = nowMs;
     }

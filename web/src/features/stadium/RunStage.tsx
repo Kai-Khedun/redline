@@ -33,7 +33,7 @@ export interface StageModel {
 /** Runners as dots of light in the stadium, each drawing its route behind it. */
 export default function RunStage({ model, label, reducedMotion }: { model: StageModel; label: string; reducedMotion: boolean }) {
   const [ready, setReady] = useState(false);
-  const { dpr, lower } = usePixelRatio();
+  const { dpr, slowFrameS, lower } = usePixelRatio();
   return (
     <div className="h-full w-full" role="img" aria-label={label}>
       <Canvas frameloop={ready ? "always" : "never"} camera={{ position: reducedMotion ? HOME : FROM, fov: 34, near: 0.5, far: 900 }} dpr={dpr} gl={createRenderer}>
@@ -43,7 +43,7 @@ export default function RunStage({ model, label, reducedMotion }: { model: Stage
         {ready && <Stadium />}
         <Runners model={model} />
         <Rig model={model} reducedMotion={reducedMotion} />
-        <KeepSmooth onSlow={lower} />
+        <KeepSmooth slowFrameS={slowFrameS} onSlow={lower} />
         <WarmUp onReady={() => setReady(true)} />
       </Canvas>
     </div>

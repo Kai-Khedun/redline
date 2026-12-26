@@ -42,10 +42,13 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  */
 export class ReplayBuffer {
   private frames: FrameState[] = [];
+  /** The last answer of `sample`: the players, the camera and the panels all ask for the same moment. */
+  private sampled: { index: number; state: FrameState | null } | null = null;
 
   constructor(private readonly capacity = 600) {}
 
   push(batch: PulseBatch) {
+    this.sampled = null;
     if (batch.reset) {
       this.frames = [];
     }
@@ -89,6 +92,13 @@ export class ReplayBuffer {
 
   /** Positions at a fractional frame index: interpolated between consecutive frames, held across gaps. */
   sample(index: number): FrameState | null {
+    if (this.sampled?.index !== index) {
+      this.sampled = { index, state: this.interpolate(index) };
+    }
+    return this.sampled.state;
+  }
+
+  private interpolate(index: number): FrameState | null {
     const at = this.floor(index);
     const a = this.frames[at];
     if (!a) {
@@ -114,11 +124,13 @@ export class ReplayBuffer {
 
   /**
    * One player's recent path, oldest first: the data frames within `lengthFrames` before `index`, stopping at a gap,
-   * then the interpolated head. Used for the speed-coloured trails.
+   * then the interpolated head. Used for the speed-coloured trails. Pass `into` to reuse a list instead of making a new
+   * one: this runs for every player on every frame.
    */
-  trail(objectId: number, index: number, lengthFrames: number): PlayerPoint[] {
+  trail(objectId: number, index: number, lengthFrames: number, into: PlayerPoint[] = []): PlayerPoint[] {
     const at = this.floor(index);
-    const points: PlayerPoint[] = [];
+    const points = into;
+    points.length = 0;
     for (let k = at; k >= 0; k--) {
       const f = this.frames[k];
       const newer = this.frames[k + 1];

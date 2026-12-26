@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import type { PulsePlayer } from "../../api/types";
+import { Bar } from "../../ui/Bar";
 import { fmt } from "../../ui/format";
 import { KMH_PER_MS, TEAM_COLOUR } from "./geometry";
 import type { PulseMeter } from "./types";
@@ -36,6 +37,7 @@ export function Leaders({ players, meters, selectedId, onSelect, homeTeam, awayT
     .filter((r) => r.player?.team === team && r.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, ROWS);
+  const order = rows.map((r) => r.meter.objectId).join();
   const most = rows[0]?.value ?? 1;
   const distanceM = rows.reduce((sum, r) => sum + r.meter.distanceM, 0);
   const estimatedPct = distanceM > 0 ? (rows.reduce((sum, r) => sum + r.meter.estimatedDistanceM, 0) / distanceM) * 100 : null;
@@ -59,14 +61,12 @@ export function Leaders({ players, meters, selectedId, onSelect, homeTeam, awayT
       {rows.length === 0 ? <p className="py-10 text-muted">The race starts with the match.</p> : (
         <ol className="mt-4 space-y-1">
           {rows.map(({ player, meter, value }) => (
-            <motion.li key={meter.objectId} layout="position" transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
+            <motion.li key={meter.objectId} layout="position" layoutDependency={order} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
               <button type="button" aria-pressed={meter.objectId === selectedId} onClick={() => onSelect(meter.objectId)}
                 className={`grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left sm:grid-cols-[2.25rem_11rem_minmax(0,1fr)_6rem] ${meter.objectId === selectedId ? "bg-raised" : "hover:bg-raised/60"}`}>
                 <span className="display text-center text-2xl leading-none font-extrabold">{player!.shirtNumber}</span>
                 <span className="truncate text-sm">{player!.displayName}</span>
-                <span className="col-span-3 row-start-2 h-1.5 rounded-full bg-line sm:col-span-1 sm:row-start-auto" aria-hidden="true">
-                  <span className="block h-full rounded-full transition-[width] duration-300" style={{ width: `${(value / most) * 100}%`, background: TEAM_COLOUR[team] }} />
-                </span>
+                <span className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto"><Bar share={value / most} colour={TEAM_COLOUR[team]} /></span>
                 <span className="display text-right text-xl leading-none tabular-nums">{race.show(value)}</span>
               </button>
             </motion.li>

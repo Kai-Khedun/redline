@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import type { PulseManifest } from "../../api/types";
 import { useView } from "../../state/view";
 import { formatClock, formatReplayTime } from "./geometry";
@@ -21,7 +21,6 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
   const fps = manifest.frameRateHz;
   const last = manifest.frameCount - 1;
   const position = dragging ?? hud.index;
-  const pct = (i: number) => `${(i / last) * 100}%`;
   const commit = () => {
     if (dragging !== null) onSeek(dragging / fps);
     setDragging(null);
@@ -31,16 +30,8 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
     <div className="relative h-7">
       {/* Tracked stretches; the gaps are broadcast cut-aways (replays, close-ups) with no tracking. */}
       <div className="absolute inset-x-0 top-3 h-1.5 rounded bg-line" aria-hidden="true">
-        {manifest.coverage.map((c) => (
-          <div key={c.startIndex} className="absolute h-full bg-tracking/50" style={{ left: pct(c.startIndex), width: pct(c.endIndex - c.startIndex + 1) }} />
-        ))}
-        {manifest.periods.slice(1).map((p) => (
-          <div key={p.period} className="absolute -top-1 h-3.5 w-px bg-text" style={{ left: pct(p.startIndex) }} />
-        ))}
-        {manifest.events.filter((e) => e.kind === "sprint").map((e) => (
-          <div key={`${e.index}-${e.objectId}`} className="absolute -top-1.5 h-1 w-1 rounded-full bg-volt" style={{ left: pct(e.index) }} />
-        ))}
-        <div className="absolute -top-1 h-3.5 w-0.5 bg-volt" style={{ left: pct(position) }} />
+        <Marks manifest={manifest} />
+        <div className="absolute inset-0" style={{ transform: `translateX(${(position / last) * 100}%)` }}><div className="absolute -top-1 h-3.5 w-0.5 bg-volt" /></div>
       </div>
       <input
         type="range" min={0} max={last} step={fps} value={position}
@@ -76,15 +67,44 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
         <p className="ml-auto text-xs text-muted">{science ? "Gaps in the line = broadcast cut-aways without tracking" : "Dots on the line are sprints"}</p>
       </div>
 
-      <div className="-mx-4 mt-3 flex gap-1.5 relative overflow-x-auto px-4 pb-1" role="group" aria-label="Jump to">
-        {manifest.events.map((e) => (
-          <button key={`${e.kind}-${e.index}-${e.objectId ?? ""}`} type="button"
-            onClick={() => { onSeek(e.index / fps); onEvent(e.objectId ?? null); }}
-            className="flex min-h-9 shrink-0 items-center gap-2 rounded-full bg-raised px-3 text-xs text-muted hover:text-text">
-            {e.kind === "sprint" && <span aria-hidden="true" className="size-1.5 rounded-full bg-volt" />}{e.label}
-          </button>
-        ))}
-      </div>
+      <JumpTo manifest={manifest} onSeek={onSeek} onEvent={onEvent} />
     </div>
   );
 }
+
+/** The fixed marks on the timeline: tracked stretches, half time and sprints. They never change while the match plays. */
+const Marks = memo(function Marks({ manifest }: { manifest: PulseManifest }) {
+  const pct = (i: number) => `${(i / (manifest.frameCount - 1)) * 100}%`;
+  return (
+    <>
+      {manifest.coverage.map((c) => (
+        <div key={c.startIndex} className="absolute h-full bg-tracking/50" style={{ left: pct(c.startIndex), width: pct(c.endIndex - c.startIndex + 1) }} />
+      ))}
+      {manifest.periods.slice(1).map((p) => (
+        <div key={p.period} className="absolute -top-1 h-3.5 w-px bg-text" style={{ left: pct(p.startIndex) }} />
+      ))}
+      {manifest.events.filter((e) => e.kind === "sprint").map((e) => (
+        <div key={`${e.index}-${e.objectId}`} className="absolute -top-1.5 h-1 w-1 rounded-full bg-volt" style={{ left: pct(e.index) }} />
+      ))}
+    </>
+  );
+});
+
+/** The moments you can jump to, as a row of buttons. */
+const JumpTo = memo(function JumpTo({ manifest, onSeek, onEvent }: {
+  manifest: PulseManifest;
+  onSeek: (replayTimeS: number) => void;
+  onEvent: (objectId: number | null) => void;
+}) {
+  return (
+    <div className="-mx-4 mt-3 flex gap-1.5 relative overflow-x-auto px-4 pb-1" role="group" aria-label="Jump to">
+      {manifest.events.map((e) => (
+        <button key={`${e.kind}-${e.index}-${e.objectId ?? ""}`} type="button"
+          onClick={() => { onSeek(e.index / manifest.frameRateHz); onEvent(e.objectId ?? null); }}
+          className="flex min-h-9 shrink-0 items-center gap-2 rounded-full bg-raised px-3 text-xs text-muted hover:text-text">
+          {e.kind === "sprint" && <span aria-hidden="true" className="size-1.5 rounded-full bg-volt" />}{e.label}
+        </button>
+      ))}
+    </div>
+  );
+});

@@ -1,10 +1,11 @@
 import { useReducedMotion } from "motion/react";
-import { Component, Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 import { usePulseHeatmap, usePulseManifest, usePulseReplays, usePulseSummary } from "../../api/hooks";
 import type { PulseManifest } from "../../api/types";
 import { useSession } from "../../state/session";
 import { useView } from "../../state/view";
+import { Bar } from "../../ui/Bar";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt } from "../../ui/format";
@@ -179,8 +180,8 @@ function Telemetry({ player, meter, manifest }: { player: PulseManifest["players
       <p className="display mt-1 text-6xl leading-none font-extrabold tabular-nums" style={{ color: colour }}>
         {kmh === null ? "–" : `${meter?.estimated ? "~" : ""}${fmt(kmh, 1)}`}<span className="ml-1.5 text-xl font-semibold text-muted">km/h</span>
       </p>
-      <div className="relative mt-2 h-1.5 rounded-full bg-line">
-        <div className="h-full rounded-full transition-[width] duration-150" style={{ width: share(kmh ?? 0), background: colour }} />
+      <div className="relative mt-2">
+        <Bar share={(kmh ?? 0) / SPEED_BAR_MAX_KMH} colour={colour} durationMs={150} />
         {[hsr, sprint].map((t) => <span key={t} className="absolute -top-1 h-3.5 w-px bg-muted" style={{ left: share(t) }} />)}
       </div>
     </div>
@@ -223,6 +224,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
   const t = manifest.thresholds;
   const toggle = (key: keyof Overlays) => setOverlays((o) => ({ ...o, [key]: !o[key] }));
   const select = (objectId: number) => setSelectedId((current) => (current === objectId ? null : objectId));
+  const chooseFromEvent = useCallback((objectId: number | null) => { if (objectId !== null) setSelectedId(objectId); }, []);
   const difference = summary.data && stream.hud.ended ? largestDifferencePct(stream.meters, summary.data.players) : null;
 
   return (
@@ -279,7 +281,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
           )}
         </div>
         <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
-          onEvent={(objectId) => { if (objectId !== null) setSelectedId(objectId); }} />
+          onEvent={chooseFromEvent} />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
