@@ -15,6 +15,10 @@ public sealed class SquadData
 {
     private readonly ConcurrentDictionary<(int AthleteId, DateOnly Day), AthleteDaySnapshot> _snapshots = new();
     private Func<Session, double?>? _sessionMedianRpe;
+    private ILookup<int, SessionParticipation>? _participations;
+    private ILookup<int, WellnessEntry>? _wellness;
+    private ILookup<int, HrvReading>? _hrv;
+    private ILookup<int, CmjTest>? _cmj;
 
     public required SeedRun SeedRun { get; init; }
     public required Club Club { get; init; }
@@ -52,10 +56,11 @@ public sealed class SquadData
         _sessionMedianRpe ??= AnalyticsInputMapper.SessionMedianRpeLookup(Participations, Consents, ConsentDay);
         return AnalyticsInputMapper.ForAthlete(
             athlete,
-            Participations.Where(p => p.AthleteId == athlete.Id),
-            Wellness.Where(w => w.AthleteId == athlete.Id),
-            Hrv.Where(h => h.AthleteId == athlete.Id),
-            Cmj.Where(c => c.AthleteId == athlete.Id),
+            // Grouped by athlete once: these are the long lists, and every analysis needs one athlete's part of them.
+            (_participations ??= Participations.ToLookup(p => p.AthleteId))[athlete.Id],
+            (_wellness ??= Wellness.ToLookup(w => w.AthleteId))[athlete.Id],
+            (_hrv ??= Hrv.ToLookup(h => h.AthleteId))[athlete.Id],
+            (_cmj ??= Cmj.ToLookup(c => c.AthleteId))[athlete.Id],
             BaselineTests.Where(b => b.AthleteId == athlete.Id),
             Consents.Where(c => c.AthleteId == athlete.Id),
             asOf,
@@ -66,6 +71,21 @@ public sealed class SquadData
     /// <summary>The engine's analysis of one athlete on one day (memoised).</summary>
     public AthleteDaySnapshot Analyse(Athlete athlete, DateOnly asOf) =>
         _snapshots.GetOrAdd((athlete.Id, asOf), key => AthleteDay.Analyse(InputFor(athlete, key.Day), key.Day, Config));
+
+    /// <summary>Days the weekly report looks back over.</summary>
+    private const int ReportDays = 7;
+
+    /// <summary>Analyses everyone for today and the week the report covers, so the first page to ask doesn't have to.</summary>
+    public void Prepare()
+    {
+        foreach (var athlete in Athletes)
+        {
+            for (int daysAgo = 0; daysAgo < ReportDays; daysAgo++)
+            {
+                Analyse(athlete, Today.AddDays(-daysAgo));
+            }
+        }
+    }
 
     public bool HasConsent(Athlete athlete, ConsentType type) =>
         AnalyticsInputMapper.HasConsent(Consents.Where(c => c.AthleteId == athlete.Id), type, ConsentDay, athlete.IsMinorOn(ConsentDay));
@@ -123,38 +143,32 @@ public sealed class SquadData
     }
 }
 
-/// <summary>Holds the loaded <see cref="SquadData"/> for a few minutes (the demo data only changes when reseeded).</summary>
-public sealed class SquadDataCache(IServiceScopeFactory scopes)
+/// <summary>
+/// The loaded <see cref="SquadData"/>, shared by every request. Every change made through the app drops it at once
+/// (<see cref="Invalidate"/>); the lifetime is only there to notice a reseed from outside.
+/// </summary>
+public sealed class SquadDataCache(IServiceScopeFactory scopes, ILogger<SquadDataCache> log)
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private (SquadData Data, DateTime LoadedUtc)? _current;
 
-    public async Task<SquadData> GetAsync(CancellationToken ct)
-    {
-        if (_current is { } current && DateTime.UtcNow - current.LoadedUtc < Lifetime)
+    private readonly LoadedCopy<SquadData> _copy = new(async (inBackground, ct) =>
         {
-            return current.Data;
-        }
-        await _gate.WaitAsync(ct);
-        try
-        {
-            if (_current is { } again && DateTime.UtcNow - again.LoadedUtc < Lifetime)
-            {
-                return again.Data;
-            }
             using var scope = scopes.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<RedlineDbContext>();
-            var data = await SquadData.LoadAsync(db, ct);
-            _current = (data, DateTime.UtcNow);
+            var data = await SquadData.LoadAsync(scope.ServiceProvider.GetRequiredService<RedlineDbContext>(), ct);
+            if (inBackground)
+            {
+                data.Prepare(); // nobody is waiting, so do the slow part now
+            }
             return data;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+        },
+        Lifetime, grace: Lifetime, TimeProvider.System,
+        ex => log.LogWarning(ex, "Could not refresh the squad's data; the last copy stays in use a little longer."));
 
-    /// <summary>Drop the cache (after a write, or when tests reseed).</summary>
-    public void Invalidate() => _current = null;
+    public Task<SquadData> GetAsync(CancellationToken ct) => _copy.GetAsync(ct);
+
+    /// <summary>Loads and analyses everyone before the first visitor asks. Someone who asks meanwhile gets the data as soon as it is read.</summary>
+    public async Task WarmUpAsync(CancellationToken ct) => (await GetAsync(ct)).Prepare();
+
+    /// <summary>Drop the data (after a write, or when tests reseed). Nobody who asks after this gets what was read before it.</summary>
+    public void Invalidate() => _copy.Invalidate();
 }

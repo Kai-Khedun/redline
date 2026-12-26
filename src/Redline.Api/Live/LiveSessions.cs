@@ -9,7 +9,8 @@ namespace Redline.Api.Live;
 /// <summary>
 /// Live sessions, in memory only: when one ends, expires or the server stops, everything about it is gone. A phone's
 /// latitude and longitude are turned into metres from its session's centre as they arrive, and never logged or passed on.
-/// The one place kept is that centre (where the first phone started), until the last phone leaves or the session ends.
+/// The one place kept is that centre (where the first phone started), until the last phone leaves or the session ends. Of
+/// each route only the last few seconds are kept, because the totals don't need more (see <see cref="LiveRun"/>).
 /// </summary>
 public sealed class LiveSessions
 {
@@ -52,7 +53,6 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     private const double MinFixGapS = 0.2;
     /// <summary>Someone joining from further away than this starts from the centre instead of off the edge of the world.</summary>
     private const double SamePlaceM = 500;
-    private const int SpeedPoints = 3;
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Runner> _runners = [];
@@ -73,7 +73,10 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
         public bool IsTest { get; } = isTest;
         public (double Lat, double Lon)? Origin { get; set; }
         public double StartMs { get; set; }
-        public List<LocalFix> Fixes { get; } = [];
+        public LiveRun Run { get; } = new();
+        public int FixCount { get; set; }
+        public double LastFixS { get; set; }
+        public double? LastAccuracyM { get; set; }
     }
 
     /// <summary>Adds a phone, or returns null when the session is full.</summary>
@@ -104,7 +107,7 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
         }
         lock (_gate)
         {
-            if (!_runners.TryGetValue(connectionId, out var runner) || runner.Fixes.Count >= MaxFixes)
+            if (!_runners.TryGetValue(connectionId, out var runner) || runner.FixCount >= MaxFixes)
             {
                 return null;
             }
@@ -116,12 +119,15 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
                 runner.StartMs = timeMs;
             }
             double timeS = (timeMs - runner.StartMs) / 1000;
-            if (runner.Fixes.Count > 0 && timeS - runner.Fixes[^1].TimeS < MinFixGapS)
+            if (runner.FixCount > 0 && timeS - runner.LastFixS < MinFixGapS)
             {
                 return null;
             }
             var (x, y) = GpsRun.ToMetres(runner.Origin!.Value.Lat, runner.Origin.Value.Lon, lat, lon);
-            runner.Fixes.Add(new LocalFix(timeS, x, y, accuracyM));
+            runner.Run.Add(new LocalFix(timeS, x, y, accuracyM));
+            runner.FixCount++;
+            runner.LastFixS = timeS;
+            runner.LastAccuracyM = accuracyM;
             return ToDto(runner);
         }
     }
@@ -154,12 +160,9 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
 
     private static LiveRunnerDto ToDto(Runner r)
     {
-        var run = GpsRun.FromFixes(r.Fixes);
-        // The newest smoothed points: a phone's single-second speed jumps about too much to show.
-        var recent = run.Path.TakeLast(SpeedPoints).ToList();
-        double? kmh = recent.Count == SpeedPoints ? recent.Average(p => p.SpeedMs) * AnalyticsDefaults.KmhPerMs : null;
-        var last = run.Path.Count > 0 ? run.Path[^1] : default;
-        return new LiveRunnerDto(r.Id, r.Name, (r.Id - 1) % Colours, Math.Round(last.X, 2), Math.Round(last.Y, 2), r.Fixes.Count > 0 ? r.Fixes[^1].AccuracyM : null,
-            kmh is { } v ? Math.Round(v, 1) : null, Math.Round(run.DistanceM), run.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(run.DurationS), r.IsTest);
+        var now = r.Run.Now();
+        return new LiveRunnerDto(r.Id, r.Name, (r.Id - 1) % Colours, Math.Round(now.X, 2), Math.Round(now.Y, 2), r.LastAccuracyM,
+            now.SpeedMs is { } v ? Math.Round(v * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DistanceM),
+            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS), r.IsTest);
     }
 }

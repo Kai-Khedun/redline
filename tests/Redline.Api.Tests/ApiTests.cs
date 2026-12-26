@@ -68,6 +68,40 @@ public sealed class ApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Your_line_opens_with_the_area_that_needs_a_look_and_a_coach_gets_no_health_numbers()
+    {
+        string path = $"/api/athletes/{api.Id("Thabo Mkhize")}/lines";
+        var full = await Get<UsualLinesDto>(Hop, path);
+        Assert.Equal(["mornings", "heart", "jump", "training"], full.Lines.Select(l => l.Key));
+        var first = full.Lines.Single(l => l.Key == full.First);
+        Assert.Contains(first.Level, new[] { "Red", "Amber" });
+        Assert.Equal("Below", first.Points[^1].Side);
+        Assert.All(full.Lines.Where(l => l.Key != "jump"), l => Assert.Equal(28, l.Points.Count));
+        Assert.All(full.Lines, l => Assert.Equal((0, 0), (l.Have, l.Need))); // counts only while a baseline is building
+
+        var coach = await Get<UsualLinesDto>(Coach, path);
+        foreach (var line in coach.Lines.Where(l => l.Key is "mornings" or "heart"))
+        {
+            Assert.False(line.Numbers);
+            Assert.Empty(line.Points);
+            Assert.Equal((0, 0), (line.Have, line.Need));
+            Assert.DoesNotMatch(@"\d", line.Text + line.Reason);
+        }
+        Assert.Contains(coach.Lines, l => l.Key == "training" && l.Points.Count == 28);
+        Assert.DoesNotContain(coach.First, new[] { "mornings", "heart" });
+
+        // The same on Today: the reason's line comes with the name, but only for roles that may see it.
+        foreach (string role in new[] { Hop, Coach })
+        {
+            var brief = (await Get<SquadOverviewDto>(role, "/api/squad/overview")).Brief;
+            Assert.All(brief.Items.Where(i => i.Section != "needs-a-look"), i => Assert.Null(i.Line));
+            Assert.All(brief.Items.Where(i => i.Line is not null), i => Assert.True(i.Line!.Numbers && i.Line.Points.Count > 1));
+            var thabo = brief.Items.Single(i => i.AthleteId == api.Id("Thabo Mkhize"));
+            Assert.Equal("jump", thabo.Line?.Key); // his strongest reason, and performance data, so a coach may see it too
+        }
+    }
+
+    [Fact]
     public async Task Athletes_see_only_their_own_data()
     {
         int thabo = api.Id("Thabo Mkhize");

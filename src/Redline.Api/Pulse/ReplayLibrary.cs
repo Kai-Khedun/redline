@@ -80,22 +80,3 @@ public sealed class ReplayLibrary(IServiceScopeFactory scopes, SquadDataCache sq
         return dataset;
     }
 }
-
-/// <summary>Prepares every replay in the background when the API starts, so the first viewer doesn't wait for it.</summary>
-public sealed class ReplayWarmup(ReplayLibrary library, ILogger<ReplayWarmup> log) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        try
-        {
-            foreach (var row in await library.ListAsync(stoppingToken))
-            {
-                await library.GetAsync(row.SessionId, stoppingToken);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            log.LogWarning(ex, "Replay warm-up failed; replays will load on first use.");
-        }
-    }
-}

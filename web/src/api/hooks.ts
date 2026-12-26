@@ -4,7 +4,7 @@ import { useSession } from "../state/session";
 import { ApiError, apiGet, apiPost } from "./client";
 import type {
   AthleteSummary, CmjView, GrowthView, HrvView, LoadView, MedicalView, Meta, MetricInfo, PulseHeatmap, PulseManifest, PulseReplay,
-  PlannerRequest, PlannerResponse, PlannerSetup, PulseSummary, SquadOverview, WellnessView,
+  PlannerRequest, PlannerResponse, PlannerSetup, PulseSummary, SquadOverview, UsualLines, WellnessView,
 } from "./types";
 
 /** Every query is keyed by role, so switching role refetches and nothing cached for one role leaks to another. */
@@ -36,6 +36,7 @@ export function useMeta() {
 export const useMetrics = (enabled: boolean) => useApi<MetricInfo[]>("/api/metrics", enabled);
 export const useOverview = (enabled = true) => useApi<SquadOverview>("/api/squad/overview", enabled);
 export const useSummary = (id: number) => useApi<AthleteSummary>(`/api/athletes/${id}/summary`);
+export const useLines = (id: number) => useApi<UsualLines>(`/api/athletes/${id}/lines`);
 export const useLoad = (id: number) => useApi<LoadView>(`/api/athletes/${id}/load`);
 export const useWellness = (id: number, enabled: boolean) => useApi<WellnessView>(`/api/athletes/${id}/wellness`, enabled);
 export const useHrv = (id: number, enabled: boolean) => useApi<HrvView>(`/api/athletes/${id}/hrv`, enabled);

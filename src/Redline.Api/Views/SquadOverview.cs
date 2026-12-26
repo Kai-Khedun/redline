@@ -164,7 +164,8 @@ public static class TodaysBrief
                     reasons.Add("load in the typical range");
                     plain.Add("Training load looks ordinary");
                 }
-                items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "needs-a-look", "flag", $"{athlete.FullName}: {Join(reasons)}.", plain));
+                items.Add(new BriefItemDto(athlete.Id, athlete.FullName, "needs-a-look", "flag", $"{athlete.FullName}: {Join(reasons)}.", plain,
+                    UsualLines.WhyFlagged(data, athlete, user)));
             }
             else if (readiness.Status == ReadinessStatus.Caution || readiness.LoadFlags.Count > 0)
             {

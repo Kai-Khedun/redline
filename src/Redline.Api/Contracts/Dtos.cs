@@ -69,7 +69,28 @@ public sealed record TodaysBriefDto(string Headline, IReadOnlyList<BriefItemDto>
 /// <param name="Section">"needs-a-look", "keep-an-eye-on" or "availability".</param>
 /// <param name="Text">The finding in sport-science words, with its numbers.</param>
 /// <param name="Plain">The same finding as short everyday sentences.</param>
-public sealed record BriefItemDto(int AthleteId, string Name, string Section, string Severity, string Text, IReadOnlyList<string> Plain);
+/// <param name="Line">For "needs-a-look": the line that shows why, or null when the caller's role may not see it.</param>
+public sealed record BriefItemDto(int AthleteId, string Name, string Section, string Severity, string Text, IReadOnlyList<string> Plain, UsualLineDto? Line = null);
+
+/// <summary>"Your line": every area of a player against their own usual range.</summary>
+/// <param name="First">Key of the line to open with (the one that most needs a look), or null when none can be drawn yet.</param>
+public sealed record UsualLinesDto(DateOnly AsOf, string? First, IReadOnlyList<UsualLineDto> Lines);
+
+/// <param name="Key">"mornings", "heart", "jump" or "training".</param>
+/// <param name="Level">Red / Amber / Load / Context / Green / Unavailable: the same as the status uses.</param>
+/// <param name="Text">One plain sentence.</param>
+/// <param name="Reason">The same in sport-science words.</param>
+/// <param name="Numbers">False when the caller's role gets the sentence only. Then there are no points and no counts.</param>
+/// <param name="Have">History so far, for "9 of 14 days".</param>
+/// <param name="Need">History needed before there is a usual range.</param>
+/// <param name="Unit">Unit of the points.</param>
+/// <param name="Points">Oldest first: a day each, or a test each for jumps.</param>
+public sealed record UsualLineDto(string Key, string Level, string Availability, string Text, string Reason, bool Numbers, int Have, int Need, string Unit, IReadOnlyList<UsualPointDto> Points);
+
+/// <param name="Value">Null when nothing was measured.</param>
+/// <param name="Low">Lower edge of the player's usual range that day; null while it is still being learned.</param>
+/// <param name="Side">Below / Inside / Above, or null when it can't be said.</param>
+public sealed record UsualPointDto(DateOnly Date, double? Value, double? Low, double? High, string? Side);
 
 /// <param name="Kind">"actual" (squad mean sRPE of the session) or "planned" (template expectation).</param>
 /// <param name="Effort">Planned days: how hard the session is meant to be, in words ("easy", "hard"); null for past days.</param>

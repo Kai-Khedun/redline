@@ -68,6 +68,8 @@ public static class AthleteViews
         var acute = Ewma.Series(loads, config.AcuteWindowDays);
         var chronic = Ewma.Series(loads, config.ChronicWindowDays);
 
+        var ratios = AcuteChronic.RatioSeries(daily, config);
+
         var days = new List<DailyLoadDto>();
         for (int i = 0; i < daily.Count; i++)
         {
@@ -75,11 +77,8 @@ public static class AthleteViews
             {
                 continue;
             }
-            var prefix = daily.Take(i + 1).ToList();
-            var ewma = AcuteChronic.EwmaRatio(prefix, config);
-            var uncoupled = AcuteChronic.UncoupledRolling(prefix, config);
             days.Add(new DailyLoadDto(daily[i].Date, daily[i].LoadAu, daily[i].ImputedSessions,
-                Round(acute[i]), Round(chronic[i]), Round(ewma.Ratio, 3), Round(uncoupled.Ratio, 3)));
+                Round(acute[i]), Round(chronic[i]), Round(ratios[i].Ewma, 3), Round(ratios[i].Uncoupled, 3)));
         }
 
         var weeks = new List<WeekDto>();

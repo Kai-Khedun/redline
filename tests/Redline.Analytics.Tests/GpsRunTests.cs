@@ -42,6 +42,43 @@ public class GpsRunTests
         Assert.Equal(22, run.FastestStartS!.Value, 6);
     }
 
+    [Fact]
+    public void A_live_run_gives_the_same_numbers_as_the_finished_recording_after_every_single_fix()
+    {
+        // A wandering 15-minute run with everything that happens to a phone: uneven gaps, stops, pauses over 10 s, fixes
+        // that are too inaccurate, out of order or impossibly far away. After each fix the two must agree.
+        var random = new Random(2026);
+        var all = new List<LocalFix>();
+        var live = new LiveRun();
+        double t = 0, x = 0, y = 0;
+        for (int i = 0; i < 900; i++)
+        {
+            t += random.Next(100) switch { < 2 => 14, < 6 => -0.5, < 40 => 0.4, _ => 1 };
+            double pace = (i / 60) % 4 == 3 ? 0.1 : 1 + 6 * random.NextDouble();
+            x += pace * Math.Cos(i / 40.0);
+            y += pace * Math.Sin(i / 40.0);
+            double jump = random.Next(50) == 0 ? 400 : 0;
+            var fix = new LocalFix(t, x + jump, y, random.Next(30) == 0 ? 60 : 5);
+            all.Add(fix);
+            live.Add(fix);
+
+            var whole = GpsRun.FromFixes(all);
+            var now = live.Now();
+            if (whole.Path.Count == 0)
+            {
+                continue;
+            }
+            Assert.Equal(whole.Path[^1].X, now.X, 6);
+            Assert.Equal(whole.Path[^1].Y, now.Y, 6);
+            Assert.Equal(whole.DistanceM, now.DistanceM, 6);
+            Assert.Equal(whole.DurationS, now.DurationS, 6);
+            Assert.Equal(whole.FastestMs ?? -1, now.FastestMs ?? -1, 6);
+            Assert.Equal(whole.Path.Count < 3 ? -1 : whole.Path.TakeLast(3).Average(p => p.SpeedMs), now.SpeedMs ?? -1, 6);
+            Assert.InRange(live.RememberedFixes, 1, 12); // about four seconds of positions, never the route
+        }
+        Assert.True(GpsRun.FromFixes(all).DroppedFixes > 20 && live.Now().DistanceM > 1000, "the made-up run should have had some of everything");
+    }
+
     /// <summary>30 s at 3 m/s, 3 s at 8 m/s, 30 s at 3 m/s: 90 + 24 + 90 = 204 m.</summary>
     private static double JogSprintJog(double t) => t <= 30 ? 3 * t : t <= 33 ? 90 + 8 * (t - 30) : 114 + 3 * (t - 33);
 

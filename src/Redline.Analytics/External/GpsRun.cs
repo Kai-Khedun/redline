@@ -153,21 +153,30 @@ public static class GpsRun
         var smooth = new List<LocalFix>(segment.Count);
         for (int i = 0; i < segment.Count; i++)
         {
-            // The same reach on both sides, so a straight run stays exactly as long as it was.
-            int reach = 0;
-            while (i - reach - 1 >= 0 && i + reach + 1 < segment.Count
-                && segment[i].TimeS - segment[i - reach - 1].TimeS <= reachS
-                && segment[i + reach + 1].TimeS - segment[i].TimeS <= reachS)
-            {
-                reach++;
-            }
-            var window = segment.GetRange(i - reach, reach * 2 + 1);
-            smooth.Add(segment[i] with { X = window.Average(f => f.X), Y = window.Average(f => f.Y) });
+            smooth.Add(SmoothAt(segment, i, reachS));
         }
         return smooth;
     }
 
-    private static double Distance(LocalFix a, LocalFix b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+    /// <summary>One fix at the mean position of those within <paramref name="reachS"/> seconds either side of it.</summary>
+    internal static LocalFix SmoothAt(List<LocalFix> segment, int i, double reachS)
+    {
+        // The same reach on both sides, so a straight run stays exactly as long as it was.
+        double sumX = segment[i].X, sumY = segment[i].Y;
+        int reach = 0;
+        while (i - reach - 1 >= 0 && i + reach + 1 < segment.Count
+            && segment[i].TimeS - segment[i - reach - 1].TimeS <= reachS
+            && segment[i + reach + 1].TimeS - segment[i].TimeS <= reachS)
+        {
+            reach++;
+            sumX += segment[i - reach].X + segment[i + reach].X;
+            sumY += segment[i - reach].Y + segment[i + reach].Y;
+        }
+        int count = reach * 2 + 1;
+        return segment[i] with { X = sumX / count, Y = sumY / count };
+    }
+
+    internal static double Distance(LocalFix a, LocalFix b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
     private static double Middle(List<double> sorted) => sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
 }

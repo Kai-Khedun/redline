@@ -82,21 +82,23 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
         PulseStream.JumpTo(playback, 0);
         playback.Playing = true;
         PulseBatchDto batch;
-        int batches = 0, cutaways = 0;
+        int batches = 0, cutaways = 0, withMeters = 0;
         do
         {
             batch = PulseStream.Advance(playback, PulseStream.TickS);
             batches++;
             cutaways += batch.Cutaway is null ? 0 : 1;
+            withMeters += batch.Meters is null ? 0 : 1;
         }
         while (!batch.Ended);
 
         Assert.True(cutaways > 50, $"expected the broadcast cut-aways to be skipped and reported, got {cutaways}");
         Assert.InRange(batches, 1000, 4000);   // ~97 min of play at 16× in 100 ms ticks, minus skipped cut-aways
-        Assert.Equal(summary.Players.Count, batch.Meters.Count);
+        Assert.InRange(withMeters, batches / PulseStream.BatchesPerMeters, batches / PulseStream.BatchesPerMeters + 1); // the heavy part: every third, and the last
+        Assert.Equal(summary.Players.Count, batch.Meters!.Count);
         foreach (var total in summary.Players)
         {
-            var live = batch.Meters.Single(m => m.ObjectId == total.ObjectId);
+            var live = batch.Meters!.Single(m => m.ObjectId == total.ObjectId);
             AssertWithinOnePercent(total.DistanceM, live.DistanceM);
             AssertWithinOnePercent(total.HsrDistanceM, live.HsrDistanceM);
             AssertWithinOnePercent(total.SprintDistanceM, live.SprintDistanceM);
@@ -142,7 +144,7 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.False(last.Playing);
         foreach (var total in summary.Players)
         {
-            AssertWithinOnePercent(total.DistanceM, last.Meters.Single(m => m.ObjectId == total.ObjectId).DistanceM);
+            AssertWithinOnePercent(total.DistanceM, last.Meters!.Single(m => m.ObjectId == total.ObjectId).DistanceM);
         }
         await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("SetSpeed", 3));
     }

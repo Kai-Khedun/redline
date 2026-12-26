@@ -19,14 +19,15 @@ public static class PlainWords
     /// <param name="cmj">The jump result behind the jump area (for its percentage).</param>
     public static string Area(DomainSignal signal, CmjResult cmj) => signal.Domain switch
     {
-        ReadinessDomain.Wellness => Level(signal, "Morning answers", "lower than usual", "much lower than usual"),
+        ReadinessDomain.Wellness => Level(signal, "Morning answers", "lower than usual", "much lower than usual", asUsual: "as usual or better"),
         ReadinessDomain.Hrv => Level(signal, "Heart-rate variability", "below normal", "well below normal"),
         _ => signal.Level == DomainLevel.Unavailable ? Level(signal, "Jump tests", "", "") : Jump(cmj),
     };
 
-    private static string Level(DomainSignal signal, string what, string low, string veryLow) => signal.Level switch
+    /// <summary>Green means "not below usual". For heart-rate variability that is also "not above"; for the others it can be better than usual.</summary>
+    private static string Level(DomainSignal signal, string what, string low, string veryLow, string asUsual = "as usual") => signal.Level switch
     {
-        DomainLevel.Green => $"{what} as usual",
+        DomainLevel.Green => $"{what} {asUsual}",
         DomainLevel.Amber => $"{what} {low}",
         DomainLevel.Red => $"{what} {veryLow}",
         DomainLevel.Context => $"{what} above normal, worth a question",
@@ -53,6 +54,34 @@ public static class PlainWords
             : string.Create(Invariant, $"Training {(flag.Value >= 0 ? "up" : "down")} {Math.Abs(flag.Value):0}% on last week"),
         _ => "Very similar training every day",
     };
+
+    /// <summary>A player's training against what they are used to, in one sentence, by the typical range of the acute vs chronic chart.</summary>
+    /// <param name="load">Today's load.</param>
+    public static string TrainingNow(LoadSummary load)
+    {
+        if (load.AcwrEwma.Availability == MetricAvailability.BuildingBaseline)
+        {
+            return "Training: still learning what's normal";
+        }
+        if (load.AcwrEwma.Availability != MetricAvailability.Available)
+        {
+            return "Training: not available";
+        }
+        if (load.IsLowCompliance)
+        {
+            return "Training: too few ratings to compare";
+        }
+        if (load.Flags.FirstOrDefault(f => f.Kind == LoadFlagKind.RapidIncrease) is { } rapid)
+        {
+            return Training(rapid);
+        }
+        return load.AcwrEwma.Band switch
+        {
+            AcwrBand.BelowTypical => "Training less than usual",
+            AcwrBand.Typical => "Training about as much as usual",
+            _ => "Training more than usual",
+        };
+    }
 
     /// <summary>The squad's training against what it is used to, by the same typical range as the acute vs chronic chart.</summary>
     /// <param name="ratio">Squad acute ÷ chronic load (EWMA), or null while history is building.</param>

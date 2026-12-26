@@ -201,6 +201,26 @@ public class ThirtyFiveDayWorkedExampleTests
 public class AcuteChronicTests
 {
     [Fact]
+    public void The_series_for_the_chart_gives_exactly_the_ratio_of_each_day()
+    {
+        // Two months of made-up loads with rest days and an empty month in the middle (chronic load reaching 0 → no ratio).
+        var random = new Random(7);
+        var daily = Enumerable.Range(1, 110).Select(d => new DailyLoad(Day(1).AddDays(d - 1), d is > 40 and < 75 || random.Next(4) == 0 ? 0 : random.Next(100, 900), 1, 0)).ToList();
+        var series = AcuteChronic.RatioSeries(daily, Config);
+
+        Assert.Equal(daily.Count, series.Count);
+        for (int day = 0; day < daily.Count; day++)
+        {
+            var upToThatDay = daily.Take(day + 1).ToList();
+            Assert.Equal(AcuteChronic.EwmaRatio(upToThatDay, Config).Ratio, series[day].Ewma);
+            Assert.Equal(AcuteChronic.UncoupledRolling(upToThatDay, Config).Ratio, series[day].Uncoupled);
+        }
+        Assert.Null(series[26].Ewma);     // 27 days: still building the baseline
+        Assert.NotNull(series[27].Ewma);  // 28 days
+        Assert.Null(series[73].Uncoupled); // three empty weeks before an empty week
+    }
+
+    [Fact]
     public void Clean_spike_is_a_rapid_increase_hand_calculated_in_closed_form()
     {
         // 28 days at 200 AU then 7 days at 600 AU. Both EWMAs sit at 200 on day 28, then close the gap geometrically:

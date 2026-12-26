@@ -15,6 +15,10 @@ public sealed class PulsePlayback(ReplayDataset dataset)
     public bool Playing { get; set; }
     /// <summary>Play, pause or speed changed and the viewer's page hasn't been told yet. The ticker tells it.</summary>
     public bool ControlsChanged { get; set; }
+    /// <summary>Batches sent since the last one with meters.</summary>
+    public int BatchesSinceMeters { get; set; }
+    /// <summary>The batch on its way to the viewer. While a slow connection is still receiving one, it gets no new one.</summary>
+    public Task Sending { get; set; } = Task.CompletedTask;
     public object Gate { get; } = new();
 }
 
@@ -40,6 +44,9 @@ public static class PulseStream
 {
     /// <summary>The server pushes a batch every 100 ms (10 Hz).</summary>
     public const double TickS = 0.1;
+
+    /// <summary>Every third batch carries the meters: about three times a second, as often as the page shows them.</summary>
+    public const int BatchesPerMeters = 3;
 
     /// <summary>Playback speeds the scrubber offers (brief §4.3: 1×/4×/16×).</summary>
     public static readonly IReadOnlyList<int> Speeds = [1, 4, 16];
@@ -242,6 +249,12 @@ public static class PulseStream
     {
         var d = p.Dataset;
         int index = Math.Max(0, p.LastSent);
+        p.BatchesSinceMeters++;
+        bool withMeters = reset || ended || p.ControlsChanged || p.BatchesSinceMeters >= BatchesPerMeters;
+        if (withMeters)
+        {
+            p.BatchesSinceMeters = 0;
+        }
         return new PulseBatchDto(
             index,
             Math.Round(d.ClockS[index], 1),
@@ -251,7 +264,7 @@ public static class PulseStream
             ended,
             reset,
             [.. frames.Select(i => Frame(d, i))],
-            Meters(d, index),
+            withMeters ? Meters(d, index) : null,
             cutaway);
     }
 }

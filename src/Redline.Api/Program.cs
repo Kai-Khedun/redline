@@ -44,6 +44,10 @@ if (publicDemo)
 {
     builder.Services.AddPublicDemo();
 }
+else
+{
+    builder.Services.AddRequestLimits();
+}
 builder.Services.AddIdentityCore<AppUser>(o =>
     {
         o.User.RequireUniqueEmail = true;
@@ -87,7 +91,7 @@ builder.Services.AddSingleton<PulseSessions>();
 builder.Services.AddSingleton<LiveSessions>();
 builder.Services.AddHostedService<LiveSessionCleaner>();
 builder.Services.AddHostedService<PulseTicker>();
-builder.Services.AddHostedService<ReplayWarmup>();
+builder.Services.AddHostedService<WarmUp>();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
@@ -107,11 +111,16 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseTimings();
 if (publicDemo)
 {
     app.UsePublicDemo(); // before anything else can run: refuses every request that would save something
 }
 app.UseAuthentication();
+if (!publicDemo)
+{
+    app.UseRateLimiter(); // after the sign-in is known: the limits are per person
+}
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

@@ -29,7 +29,7 @@ public static class OnlineRecorder
     private static readonly string[] Everyone = ["/api/metrics", "/api/squad/overview", "/api/planner", "/api/rtp", "/api/data-trust", "/api/thresholds",
         "/api/onboarding/tracker", "/api/reports/weekly", "/api/pulse", "/api/me", "/api/me/card", "/api/me/consent", "/api/me/runs"];
 
-    private static readonly string[] AboutAPlayer = ["summary", "load", "wellness", "hrv", "cmj", "medical", "growth"];
+    private static readonly string[] AboutAPlayer = ["summary", "lines", "load", "wellness", "hrv", "cmj", "medical", "growth"];
 
     /// <summary>The settings to record with: demo sign-in, and the public demo's rules (saving is refused).</summary>
     public static void Configure(IConfigurationManager configuration)

@@ -48,7 +48,8 @@ export interface PulseBatch {
   ended: boolean;
   reset: boolean;
   frames: PulseFrame[];
-  meters: PulseMeter[];
+  /** Null when they aren't due (about two batches in three): keep showing the last ones. */
+  meters: PulseMeter[] | null;
   cutaway: PulseCutaway | null;
 }
 

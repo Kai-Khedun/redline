@@ -128,24 +128,32 @@ public sealed class PulseTicker(PulseSessions sessions, IHubContext<PulseHub> hu
             last = now;
             foreach (var (connectionId, playback) in sessions.All)
             {
-                PulseBatchDto? batch;
-                lock (playback.Gate)
+                // Everyone gets their own batch at the same time. One slow connection only slows its own picture.
+                if (playback.Sending.IsCompleted)
                 {
-                    batch = PulseStream.Tick(playback, elapsed);
-                }
-                if (batch is null)
-                {
-                    continue;
-                }
-                try
-                {
-                    await hub.Clients.Client(connectionId).SendAsync(PulseHub.FramesMethod, batch, stoppingToken);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    log.LogWarning(ex, "Could not send Pulse frames to {ConnectionId}.", connectionId);
+                    playback.Sending = SendNextAsync(connectionId, playback, elapsed, stoppingToken);
                 }
             }
+        }
+    }
+
+    private async Task SendNextAsync(string connectionId, PulsePlayback playback, double elapsedS, CancellationToken ct)
+    {
+        try
+        {
+            PulseBatchDto? batch;
+            lock (playback.Gate)
+            {
+                batch = PulseStream.Tick(playback, elapsedS);
+            }
+            if (batch is not null)
+            {
+                await hub.Clients.Client(connectionId).SendAsync(PulseHub.FramesMethod, batch, ct);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Could not send Pulse frames to {ConnectionId}.", connectionId);
         }
     }
 }

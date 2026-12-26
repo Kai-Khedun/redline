@@ -26,6 +26,7 @@ public static class RedlineEndpoints
 
         var athletes = api.MapGroup("/athletes/{id:int}").WithTags("Athletes");
         athletes.MapGet("/summary", GetSummary);
+        athletes.MapGet("/lines", GetLines);
         athletes.MapGet("/load", GetLoad);
         athletes.MapGet("/wellness", GetWellness);
         athletes.MapGet("/hrv", GetHrv);
@@ -57,6 +58,11 @@ public static class RedlineEndpoints
         if (user.Role is UserRole.HeadOfPerformance or UserRole.Physio)
         {
             Audit(db, user, "Read", "SquadReadiness", null);
+            // Four weeks of one player's health data come along for some of the flagged players: those reads are logged by name.
+            foreach (var item in overview.Brief.Items.Where(i => i.Line?.Key is "mornings" or "heart"))
+            {
+                Audit(db, user, "Read", "UsualLines", item.AthleteId);
+            }
             await db.SaveChangesAsync(ct);
         }
         return TypedResults.Ok(overview);
@@ -70,6 +76,16 @@ public static class RedlineEndpoints
                 Audit(db, user, "Read", "ReadinessSummary", a.Id);
             }
             return AthleteViews.Summary(data, a, user);
+        }, db);
+
+    private static Task<Results<Ok<UsualLinesDto>, ProblemHttpResult>> GetLines(int id, HttpContext http, SquadDataCache cache, RedlineDbContext db, CancellationToken ct) =>
+        WithAthlete(id, http, cache, ct, Access.Athlete, (data, a, user) =>
+        {
+            if (user.CanReadHealthDetail(a.Id))
+            {
+                Audit(db, user, "Read", "UsualLines", a.Id);
+            }
+            return UsualLines.Build(data, a, user);
         }, db);
 
     private static Task<Results<Ok<LoadViewDto>, ProblemHttpResult>> GetLoad(int id, DateOnly? from, DateOnly? to, HttpContext http, SquadDataCache cache, CancellationToken ct) =>

@@ -107,6 +107,7 @@ public sealed record PulseJoinedDto(int SessionId, int FrameCount, double FrameR
 /// <summary>What the server pushes ("frames") about ten times a second while playing, and once after a join or seek.</summary>
 /// <param name="Index">Replay frame the batch ends on (the meters are for this frame).</param>
 /// <param name="Reset">True after a join or seek: drop buffered frames and start from these.</param>
+/// <param name="Meters">Everyone's running meters at <paramref name="Index"/>, or null when they aren't due: they are most of the message, and people read them a few times a second at most. Keep showing the last ones.</param>
 /// <param name="Cutaway">Set when playback skipped a stretch without tracking (a broadcast replay or close-up).</param>
 public sealed record PulseBatchDto(
     int Index,
@@ -117,7 +118,7 @@ public sealed record PulseBatchDto(
     bool Ended,
     bool Reset,
     IReadOnlyList<PulseFrameDto> Frames,
-    IReadOnlyList<PulseMeterDto> Meters,
+    IReadOnlyList<PulseMeterDto>? Meters,
     PulseCutawayDto? Cutaway);
 
 /// <summary>

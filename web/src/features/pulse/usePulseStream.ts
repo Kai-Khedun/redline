@@ -85,8 +85,10 @@ export function usePulseStream(sessionId: number, controller: PulseController) {
 
     let lastPanels = 0;
     let lastState = "";
+    let latestMeters: PulseMeter[] = [];
     hub.on("frames", (batch: PulseBatch) => {
       controller.receive(batch);
+      latestMeters = batch.meters ?? latestMeters;
       if (batch.cutaway && batch.cutaway.seconds >= NOTICE_MIN_S) setCutaway(batch.cutaway);
       const now = performance.now();
       const state = `${batch.playing}-${batch.speed}-${batch.ended}`;
@@ -94,7 +96,7 @@ export function usePulseStream(sessionId: number, controller: PulseController) {
         lastPanels = now;
         lastState = state;
         setHud({ index: batch.index, clockS: batch.clockS, period: batch.period, playing: batch.playing, speed: batch.speed, ended: batch.ended });
-        setMeters(batch.meters);
+        setMeters(latestMeters);
       }
     });
     hub.onreconnected(() => void hub.invoke("JoinSession", sessionId));

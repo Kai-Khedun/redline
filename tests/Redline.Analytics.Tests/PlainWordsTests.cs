@@ -19,6 +19,8 @@ public class PlainWordsTests
     {
         var jump = Jumped(-4.5, noise: false);
         Assert.Equal("Morning answers lower than usual", PlainWords.Area(Signal(ReadinessDomain.Wellness, DomainLevel.Amber), jump));
+        Assert.Equal("Morning answers as usual or better", PlainWords.Area(Signal(ReadinessDomain.Wellness, DomainLevel.Green), jump)); // green only means "not below"
+        Assert.Equal("Heart-rate variability as usual", PlainWords.Area(Signal(ReadinessDomain.Hrv, DomainLevel.Green), jump));
         Assert.Equal("Heart-rate variability well below normal", PlainWords.Area(Signal(ReadinessDomain.Hrv, DomainLevel.Red), jump));
         Assert.Equal("Jumping 4.5% lower than in recent tests", PlainWords.Area(Signal(ReadinessDomain.Cmj, DomainLevel.Amber), jump));
         Assert.Equal("Jumping about the same as in recent tests", PlainWords.Jump(Jumped(-1.1, noise: true)));
@@ -45,6 +47,22 @@ public class PlainWordsTests
     [InlineData(LoadFlagKind.Monotony, 4.2, "Very similar training every day")]
     public void Load_flags_read_as_training(LoadFlagKind kind, double value, string expected) =>
         Assert.Equal(expected, PlainWords.Training(new LoadFlag(kind, value, 0)));
+
+    [Fact]
+    public void Training_now_reads_as_more_or_less_than_usual_and_never_guesses()
+    {
+        static string Now(params int[] loads) => PlainWords.TrainingNow(LoadAnalysis.Analyse(TestData.Series(loads), AnalyticsConfig.Default));
+        int[] month = [.. Enumerable.Repeat(100, 28)];
+
+        Assert.Equal("Training: still learning what's normal", Now(100, 100, 100));
+        Assert.Equal("Training about as much as usual", Now(month));
+        // EWMA after 100s: two days of 300 → acute 187.5, chronic 126.6 → 1.48 (above 1.3, not above 1.5).
+        Assert.Equal("Training more than usual", Now([.. month, 300, 300]));
+        // One day of 500 → 200 / 127.6 = 1.57 (above 1.5).
+        Assert.Equal("Training about 1.6 times the usual amount", Now([.. month, 500]));
+        // Two rest days → 56.25 / 86.7 = 0.65 (under 0.8).
+        Assert.Equal("Training less than usual", Now([.. month, 0, 0]));
+    }
 
     [Fact]
     public void Verdicts_start_a_conversation_and_efforts_follow_the_published_scale()

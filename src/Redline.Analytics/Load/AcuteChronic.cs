@@ -99,6 +99,43 @@ public static class AcuteChronic
     }
 
     /// <summary>
+    /// Both ratios for every day of the series, for a chart: day i holds exactly what <see cref="EwmaRatio"/> and
+    /// <see cref="UncoupledRolling"/> give for the days up to and including i (Williams et al. 2017; Lolli et al. 2019),
+    /// null where they give no ratio. The averages are worked out once instead of again for each day.
+    /// </summary>
+    /// <param name="daily">Daily loads from <see cref="DailyLoadSeries.Build"/>.</param>
+    /// <param name="config">Windows and history rule.</param>
+    public static IReadOnlyList<(double? Ewma, double? Uncoupled)> RatioSeries(IReadOnlyList<DailyLoad> daily, AnalyticsConfig config)
+    {
+        var loads = daily.Select(d => d.LoadAu).ToList();
+        var acute = Ewma.Series(loads, config.AcuteWindowDays);
+        var chronic = Ewma.Series(loads, config.ChronicWindowDays);
+        var ratios = new (double? Ewma, double? Uncoupled)[loads.Count];
+        for (int day = 0; day < loads.Count; day++)
+        {
+            int history = day + 1;
+            if (history < config.MinChronicHistoryDays)
+            {
+                continue; // still building the baseline: no ratio
+            }
+            double acuteWeek = Sum(loads, history - 7, 7);              // days −6..0
+            double chronicWeekly = Sum(loads, history - 28, 21) / 3.0;  // days −27..−7
+            ratios[day] = (chronic[day] > 0 ? acute[day] / chronic[day] : null, chronicWeekly > 0 ? acuteWeek / chronicWeekly : null);
+        }
+        return ratios;
+    }
+
+    private static double Sum(List<double> loads, int from, int count)
+    {
+        double sum = 0;
+        for (int day = Math.Max(0, from); day < Math.Min(loads.Count, Math.Max(0, from) + count); day++)
+        {
+            sum += loads[day];
+        }
+        return sum;
+    }
+
+    /// <summary>
     /// What an uncoupled ratio U would read as a coupled 4-week rolling ratio: coupled = 4U / (U + 3)
     /// (research notes §2.3). U = 1.5 → 1.33; U = 2.0 → 1.60. Shown in the "why is this contested?" drawer.
     /// </summary>

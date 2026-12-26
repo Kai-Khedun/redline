@@ -602,6 +602,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/athletes/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UsualLinesDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/athletes/{id}/load": {
         parameters: {
             query?: never;
@@ -3187,6 +3242,7 @@ export interface components {
             text: string;
             /** @description The same finding as short everyday sentences. */
             plain: string[];
+            line?: null | components["schemas"]["UsualLineDto"];
         };
         /** @description One quality on the card. */
         CardQualityDto: {
@@ -3775,12 +3831,12 @@ export interface components {
             days: components["schemas"]["MyDayDto"][];
             /**
              * Format: double
-             * @description Load over the last 7 days (null without performance consent).
+             * @description Load over the last 7 days (null without performance consent, or before a full week of history).
              */
             thisWeekAu: null | number;
             /**
              * Format: double
-             * @description Load over the 7 days before.
+             * @description Load over the 7 days before (null without two full weeks of history).
              */
             lastWeekAu: null | number;
             /** Format: int32 */
@@ -4821,6 +4877,59 @@ export interface components {
             /** Format: int32 */
             expected: number;
             low: boolean;
+        };
+        UsualLineDto: {
+            /** @description "mornings", "heart", "jump" or "training". */
+            key: string;
+            /** @description Red / Amber / Load / Context / Green / Unavailable: the same as the status uses. */
+            level: string;
+            availability: string;
+            /** @description One plain sentence. */
+            text: string;
+            /** @description The same in sport-science words. */
+            reason: string;
+            /** @description False when the caller's role gets the sentence only. Then there are no points and no counts. */
+            numbers: boolean;
+            /**
+             * Format: int32
+             * @description History so far, for "9 of 14 days".
+             */
+            have: number;
+            /**
+             * Format: int32
+             * @description History needed before there is a usual range.
+             */
+            need: number;
+            /** @description Unit of the points. */
+            unit: string;
+            /** @description Oldest first: a day each, or a test each for jumps. */
+            points: components["schemas"]["UsualPointDto"][];
+        };
+        /** @description "Your line": every area of a player against their own usual range. */
+        UsualLinesDto: {
+            /** Format: date */
+            asOf: string;
+            /** @description Key of the line to open with (the one that most needs a look), or null when none can be drawn yet. */
+            first: null | string;
+            lines: components["schemas"]["UsualLineDto"][];
+        };
+        UsualPointDto: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: double
+             * @description Null when nothing was measured.
+             */
+            value: null | number;
+            /**
+             * Format: double
+             * @description Lower edge of the player's usual range that day; null while it is still being learned.
+             */
+            low: null | number;
+            /** Format: double */
+            high: null | number;
+            /** @description Below / Inside / Above, or null when it can't be said. */
+            side: null | string;
         };
         WaterfallStepDto: {
             key: string;
