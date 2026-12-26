@@ -104,8 +104,11 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
         moment = { ambientS: STILL_S + (now - started) / 1000, clipS: clock.clipS, veil: clock.veil, pointer };
       }
       const { view, fade } = drawFilm(ctx, movement, { width, height, wide: width >= WIDE_PX }, shown, moment);
-      stadium?.draw(view, width, height, ratio, moment.ambientS, fade);
-      if (!still.matches) request = requestAnimationFrame(draw);
+      if (stadium?.ready) {
+        stadium.draw(view, width, height, ratio, moment.ambientS, fade);
+        under.style.opacity = "1";
+      }
+      if (!still.matches || stadium?.ready === false) request = requestAnimationFrame(draw);
     };
     const redraw = () => {
       cancelAnimationFrame(request);
@@ -135,7 +138,7 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
   const layer = "pointer-events-none fixed inset-0 h-full w-full";
   return (
     <>
-      <canvas ref={stadiumRef} aria-hidden="true" className={layer} />
+      <canvas ref={stadiumRef} aria-hidden="true" className={`${layer} opacity-0 transition-opacity duration-700 motion-reduce:transition-none`} />
       <canvas ref={canvasRef} aria-hidden="true" className={layer} />
     </>
   );

@@ -11,7 +11,7 @@ const APRON_M = 13;
 const SEAT_NUMBERS = 5;
 
 const GROUND_VERTEX = `#version 300 es
-  uniform mat4 camera; uniform vec2 halfPitch; in vec2 corner; out vec2 at;
+  uniform mat4 camera; uniform vec2 halfPitch; layout(location = 0) in vec2 corner; out vec2 at;
   void main() { at = corner * (halfPitch + ${APRON_M.toFixed(1)}); gl_Position = camera * vec4(at, 0.0, 1.0); }`;
 
 /** Works out, for the piece of grass under each pixel, which stripe it is in and whether a line runs through it. */
@@ -49,7 +49,7 @@ const GROUND_PIXEL = `#version 300 es
   }`;
 
 const CROWD_VERTEX = `#version 300 es
-  uniform mat4 camera; uniform float timeS; uniform float dotPx; in vec3 seat; in vec2 light; out float bright; out float size;
+  uniform mat4 camera; uniform float timeS; uniform float dotPx; layout(location = 0) in vec3 seat; layout(location = 1) in vec2 light; out float bright; out float size;
   void main() {
     bright = light.y > 0.0 ? 0.4 + 0.6 * abs(sin(timeS * 1.6 + light.y)) : light.x;
     size = dotPx * (light.y > 0.0 ? 2.2 : 1.4) + 1.0;
@@ -105,6 +105,8 @@ export class FilmStadium {
   private readonly stand: WebGLVertexArrayObject;
   private readonly seatCount: number;
   private readonly places = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
+  private readonly parallel: { COMPLETION_STATUS_KHR: number } | null;
+  private prepared = false;
   private empty = false;
 
   /** Null when the browser has no WebGL 2. */
@@ -114,14 +116,25 @@ export class FilmStadium {
   }
 
   private constructor(private readonly gl: WebGL2RenderingContext, private readonly halfLengthM: number, private readonly halfWidthM: number) {
+    this.parallel = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
     this.ground = program(gl, GROUND_VERTEX, GROUND_PIXEL);
     this.crowd = program(gl, CROWD_VERTEX, CROWD_PIXEL);
-    this.corners = numbers(gl, this.ground, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [["corner", 2]]);
+    this.corners = numbers(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [2]);
     const crowd = seats();
-    this.stand = numbers(gl, this.crowd, crowd, [["seat", 3], ["light", 2]]);
+    this.stand = numbers(gl, crowd, [3, 2]);
     this.seatCount = crowd.length / SEAT_NUMBERS;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /**
+   * Whether the graphics chip has finished preparing the two programs. It does that in the background; drawing any
+   * earlier would freeze the page until it is done.
+   */
+  get ready(): boolean {
+    const { gl, parallel } = this;
+    this.prepared ||= !parallel || [this.ground, this.crowd].every((p) => gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR) as boolean);
+    return this.prepared;
   }
 
   /** `fade` is 1 for the match and 0 when another picture is showing; then nothing is drawn at all. */
@@ -165,6 +178,7 @@ function program(gl: WebGL2RenderingContext, vertex: string, pixel: string): Web
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
+    // Asking for the result waits for it, so only while developing.
     if (import.meta.env.DEV && !gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
     gl.attachShader(made, shader);
   }
@@ -172,19 +186,18 @@ function program(gl: WebGL2RenderingContext, vertex: string, pixel: string): Web
   return made;
 }
 
-/** Sends a list of numbers to the graphics chip and says which of them belong together. */
-function numbers(gl: WebGL2RenderingContext, of: WebGLProgram, list: Float32Array, parts: [name: string, count: number][]): WebGLVertexArrayObject {
+/** Sends a list of numbers to the graphics chip and says how many belong to each input (location 0, 1, …) of a program. */
+function numbers(gl: WebGL2RenderingContext, list: Float32Array, parts: number[]): WebGLVertexArrayObject {
   const layout = gl.createVertexArray();
   gl.bindVertexArray(layout);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW);
-  const size = parts.reduce((sum, [, count]) => sum + count, 0);
+  const size = parts.reduce((sum, count) => sum + count, 0);
   let offset = 0;
-  for (const [name, count] of parts) {
-    const at = gl.getAttribLocation(of, name);
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, count, gl.FLOAT, false, size * 4, offset * 4);
+  parts.forEach((count, location) => {
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, count, gl.FLOAT, false, size * 4, offset * 4);
     offset += count;
-  }
+  });
   return layout;
 }
