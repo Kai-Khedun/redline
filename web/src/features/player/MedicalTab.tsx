@@ -29,7 +29,7 @@ export function regionPoint(region: string): { x: number; y: number } {
 function BodyMap({ regions }: { regions: string[] }) {
   return (
     <svg viewBox="0 0 100 200" className="h-56 w-auto" role="img" aria-label={`Body map: ${regions.join(", ")}`}>
-      <g fill="none" stroke="var(--color-line)" strokeWidth={2}>
+      <g fill="none" stroke="white" strokeOpacity={0.3} strokeWidth={1.5}>
         <circle cx="50" cy="16" r="10" />
         <path d="M34 30 h32 l6 48 h-10 l-2 -30 v40 h-20 v-40 l-2 30 h-10 z" />
         <path d="M40 88 l-4 100 h8 l6 -70 l6 70 h8 l-4 -100 z" />
@@ -66,14 +66,14 @@ export function MedicalTab({ athleteId }: { athleteId: number }) {
                     const current = s === injury.rtp!.stage;
                     const done = STAGES.indexOf(s) < STAGES.indexOf(injury.rtp!.stage);
                     return (
-                      <li key={s} aria-current={current ? "step" : undefined} className={`rounded border px-1.5 py-1 ${current ? "border-volt text-text" : done ? "border-line text-muted" : "border-dashed border-line text-nodata"}`}>
+                      <li key={s} aria-current={current ? "step" : undefined} className={`rounded-xl px-2.5 py-2 ${current ? "glass-lit text-text" : done ? "glass text-muted" : "border border-dashed border-white/20 text-muted"}`}>
                         {done ? "✓ " : current ? "● " : ""}{STAGE_LABEL[s]}
                       </li>
                     );
                   })}
                 </ol>
                 <p className="mt-2 text-xs text-muted">In {STAGE_LABEL[injury.rtp.stage]?.toLowerCase()} since {formatShortDate(injury.rtp.stageEnteredOn)}. Moving to return to performance needs a shared sign-off (physio + head of performance){injury.rtp.sharedSignOffComplete ? ": signed off." : "."}</p>
-                <h3 className="mt-4 text-xs uppercase tracking-wider text-muted">Staff-set criteria</h3>
+                <h3 className="mt-4 text-sm font-medium">Staff-set criteria</h3>
                 <ul className="mt-1 space-y-1 text-sm">
                   {injury.rtp.criteria.map((c) => (
                     <li key={c.metric}>{METRIC_LABEL[c.metric] ?? c.metric} {c.operator === "GreaterOrEqual" ? "≥" : "≤"} <span className="num">{c.target}%</span> <span className="text-xs text-muted">· today's value is on Return to play</span></li>

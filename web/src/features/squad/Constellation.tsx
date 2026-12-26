@@ -105,17 +105,17 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
                 <span className={`num ${lit === 2 ? "text-lg font-semibold text-bg" : "text-sm text-text"}`}>{player.shirtNumber}</span>
                 <span aria-hidden="true" className="absolute -right-1 -top-1 text-[11px]" style={{ color: meta.color }}>{meta.glyph}</span>
                 {player.loadFlags.length > 0 && (
-                  <span aria-hidden="true" className="absolute -bottom-1 -right-2 rounded bg-raised px-1 text-[9px] uppercase text-caution">load</span>
+                  <span aria-hidden="true" className="absolute -bottom-1 -right-2 rounded-full bg-[#1a2228] px-1.5 text-[9px] uppercase text-caution">load</span>
                 )}
                 {modified && (
-                  <span aria-hidden="true" className="absolute -bottom-1 -left-2 rounded bg-raised px-1 text-[9px] uppercase text-muted">mod</span>
+                  <span aria-hidden="true" className="absolute -bottom-1 -left-2 rounded-full bg-[#1a2228] px-1.5 text-[9px] uppercase text-muted">mod</span>
                 )}
               </span>
               <span className={`mt-1 whitespace-nowrap group-hover:text-text ${lit === 2 ? "text-sm font-medium text-text" : lit ? "text-[11px] text-text" : "text-[11px] text-muted"}`}>{player.lastName}</span>
               <span className="sr-only">{rest}</span>
             </PlayerLink>
             {hover === player.id && (
-              <div role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-48 -translate-x-1/2 rounded-lg border border-line bg-raised p-3 text-left text-xs shadow-xl">
+              <div role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-48 -translate-x-1/2 rounded-2xl border border-white/13 bg-[#10151a] p-4 text-left text-xs shadow-xl">
                 <p className="text-sm text-text">{player.firstName} {player.lastName}</p>
                 <p className="text-muted">#{player.shirtNumber} · {player.positionLabel}{player.isMinor ? " · U18" : ""}</p>
                 <p className="mt-2 flex items-center gap-1" style={{ color: meta.color }}><span aria-hidden="true">{meta.glyph}</span><span className="text-text">{meta.label}</span></p>

@@ -185,10 +185,10 @@ export function Player360() {
       </div>
 
       <div>
-        <div role="tablist" aria-label="Player data" className="mb-4 flex flex-wrap gap-1 border-b border-line">
+        <div role="tablist" aria-label="Player data" className="mb-5 flex flex-wrap gap-2">
           {visible.map((t) => (
             <button key={t.key} role="tab" aria-selected={active === t.key} onClick={() => setChosen({ ...chosen, tab: t.key })}
-              className={`-mb-px border-b-2 px-2 py-2 text-sm sm:px-3 ${active === t.key ? "border-volt text-text" : "border-transparent text-muted hover:text-text"}`}>
+              className={`min-h-11 rounded-full px-4 text-sm sm:px-5 ${active === t.key ? "glass-lit" : "glass text-muted hover:text-text"}`}>
               {t.label}
             </button>
           ))}

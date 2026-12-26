@@ -83,7 +83,7 @@ export function Projections({ setup, athletes, chosen, stale, onSelect, onApply 
                 const note = availabilityText(a);
                 return (
                   <tr key={a.athleteId} onClick={() => a.days.length > 0 && onSelect(a.athleteId)}
-                    className={`border-t border-line ${a.days.length > 0 ? "cursor-pointer hover:bg-raised/60" : "text-muted"} ${chosen?.athleteId === a.athleteId ? "bg-raised" : ""} ${a.aboveTypicalDays > 0 ? "border-l-2 border-l-caution" : ""}`}>
+                    className={`border-t border-white/8 ${a.days.length > 0 ? "cursor-pointer hover:bg-white/5" : "text-muted"} ${chosen?.athleteId === a.athleteId ? "bg-tracking/15" : ""} ${a.aboveTypicalDays > 0 ? "border-l-2 border-l-caution" : ""}`}>
                     <td className="py-1.5 pr-2 pl-2">
                       <button type="button" disabled={a.days.length === 0} onClick={() => onSelect(a.athleteId)} className="text-left">
                         <span className="num mr-1 text-muted">{a.shirtNumber}</span>{a.name}

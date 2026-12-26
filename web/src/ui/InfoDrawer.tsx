@@ -25,12 +25,12 @@ export function InfoDrawerProvider({ children }: { children: ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="drawer-title"
-              className="drawer-in h-full w-full max-w-md overflow-y-auto border-l border-line bg-raised p-6"
+              className="drawer-in h-full w-full max-w-md overflow-y-auto border-l border-white/12 bg-[#10151a] p-7"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4">
                 <h2 id="drawer-title" className="display text-2xl uppercase">{metric?.name ?? "Loading…"}</h2>
-                <button className="rounded-md border border-line px-2 py-1 text-sm text-muted hover:text-text" onClick={() => setKey(null)} autoFocus>
+                <button className="btn-quiet min-h-9 px-4 py-1" onClick={() => setKey(null)} autoFocus>
                   Close
                 </button>
               </div>
@@ -44,7 +44,7 @@ export function InfoDrawerProvider({ children }: { children: ReactNode }) {
                     <dt className="text-xs uppercase tracking-wider text-muted">Source</dt>
                     <dd className="mt-1 text-muted">{metric.citation}</dd>
                   </div>
-                  <div className="rounded-lg border border-line bg-surface p-3">
+                  <div className="glass rounded-2xl p-4">
                     <dt className="text-xs uppercase tracking-wider text-volt">What this doesn't mean</dt>
                     <dd className="mt-1">{metric.whatItDoesNotMean}</dd>
                   </div>
@@ -65,7 +65,7 @@ export function InfoChip({ metricKey, label = "How is this calculated?" }: { met
       onClick={() => open(metricKey)}
       aria-label={label}
       title={label}
-      className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-line text-[11px] text-muted hover:border-volt hover:text-volt"
+      className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/25 text-[11px] text-muted hover:border-tracking hover:text-text"
     >
       i
     </button>

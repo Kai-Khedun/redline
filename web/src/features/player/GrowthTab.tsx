@@ -3,7 +3,7 @@ import { useGrowth } from "../../api/hooks";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt, formatShortDate } from "../../ui/format";
-import { Frame, YGrid, dateScale, valueScale } from "./chart";
+import { Frame, GLOW, YGrid, dateScale, valueScale } from "./chart";
 
 /** Youth growth tracker (under-18s only, brief §4.2). Never on squad or public leaderboards. */
 export function GrowthTab({ athleteId }: { athleteId: number }) {
@@ -23,7 +23,7 @@ export function GrowthTab({ athleteId }: { athleteId: number }) {
     <Panel title="Growth" action={<InfoChip metricKey="growth-velocity" />}>
       <Frame height={H} label="Standing height over time">
         <YGrid y={y} format={(v) => `${v}`} />
-        <path d={path} fill="none" stroke="var(--color-tracking)" strokeWidth={2} />
+        <path d={path} fill="none" stroke="var(--color-text)" strokeWidth={2.4} style={GLOW} />
         {view.measurements.map((m) => (
           <g key={m.date}>
             <circle cx={x(m.date)} cy={y(m.heightCm)} r={4} fill="var(--color-tracking)"><title>{`${formatShortDate(m.date)}: ${m.heightCm} cm${m.source ? ` (${m.source})` : ""}`}</title></circle>

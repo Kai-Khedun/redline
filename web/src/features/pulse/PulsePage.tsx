@@ -280,10 +280,10 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             </p>
           )}
           {view === "2d" && overlays.heatmap && selectedId === null && (
-            <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">Select a player to see their heatmap.</p>
+            <p className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-bg/80 px-4 py-1.5 text-xs text-muted">Select a player to see their heatmap.</p>
           )}
           {view === "2d" && overlays.heatmap && heatmap.data && heatmap.data.trackedSeconds > 0 && (
-            <p className="absolute top-16 right-3 rounded-md bg-raised/90 px-3 py-1 text-xs text-muted">
+            <p className="absolute top-16 right-3 rounded-full border border-white/12 bg-bg/80 px-4 py-1.5 text-xs text-muted">
               Heatmap: whole replay, second half rotated to face the same way · {fmt((1 - heatmap.data.detectedSeconds / heatmap.data.trackedSeconds) * 100)}% off-camera positions
             </p>
           )}

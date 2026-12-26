@@ -6,7 +6,7 @@ import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { fmt, formatShortDate, signed } from "../../ui/format";
-import { DateAxis, EndLabel, Frame, PAD, W, YGrid, dateScale, valueScale } from "./chart";
+import { DateAxis, EndLabel, Frame, GLOW, PAD, RIBBON, W, YGrid, dateScale, valueScale } from "./chart";
 
 const BAND_TEXT: Record<string, string> = {
   BelowTypical: "Below the typical range",
@@ -32,14 +32,14 @@ function LoadChart({ view, science }: { view: LoadView; science: boolean }) {
       <YGrid y={y} format={(v) => (science ? fmt(v) : "")} />
       {days.map((d) => (
         <rect key={d.date} x={(x(d.date) ?? 0) - bar / 2} y={y(d.loadAu)} width={bar} height={y(0) - y(d.loadAu)} rx={1.5}
-          fill={d.imputedSessions > 0 ? "var(--color-nodata)" : "var(--color-line)"} opacity={d.imputedSessions > 0 ? 0.6 : 1}>
+          fill="white" fillOpacity={d.imputedSessions > 0 ? 0.1 : 0.24}>
           <title>{`${formatShortDate(d.date)}: ${fmt(d.loadAu)} AU${d.imputedSessions ? " (includes an imputed RPE)" : ""}`}</title>
         </rect>
       ))}
       {!locked && (
         <>
           <path d={path("chronicEwmaAu")} fill="none" stroke="var(--color-text)" strokeOpacity={0.7} strokeWidth={2} strokeDasharray="2 4" strokeLinecap="round" />
-          <path d={path("acuteEwmaAu")} fill="none" stroke="var(--color-tracking)" strokeWidth={2.2} strokeLinecap="round" />
+          <path d={path("acuteEwmaAu")} fill="none" stroke="var(--color-tracking)" strokeWidth={2.4} strokeLinecap="round" style={GLOW} />
           {last?.acuteEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.acuteEwmaAu)} color="var(--color-tracking)">{science ? `Acute ${fmt(last.acuteEwmaAu)}` : "Recent"}</EndLabel>}
           {last?.chronicEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.chronicEwmaAu) + 12} color="var(--color-text)">{science ? `Chronic ${fmt(last.chronicEwmaAu)}` : "Used to"}</EndLabel>}
         </>
@@ -65,7 +65,7 @@ function RatioChart({ view, method }: { view: LoadView; method: "Ewma" | "Uncoup
     <Frame height={H} label={`Acute vs chronic load ratio, ${method === "Ewma" ? "EWMA" : "uncoupled rolling"}`}>
       {method === "Ewma" && low !== null && high !== null && (
         <>
-          <rect x={PAD.left} width={W - PAD.left - PAD.right} y={y(high)} height={y(low) - y(high)} fill="var(--color-text)" opacity={0.06} />
+          <rect x={PAD.left} width={W - PAD.left - PAD.right} y={y(high)} height={y(low) - y(high)} {...RIBBON} />
           <text x={W - PAD.right + 6} y={(y(high) + y(low)) / 2} dy="0.32em" fontSize={10} fill="currentColor">typical {low}–{high}</text>
         </>
       )}
@@ -76,7 +76,7 @@ function RatioChart({ view, method }: { view: LoadView; method: "Ewma" | "Uncoup
         </>
       )}
       <YGrid y={y} ticks={4} format={(v) => v.toFixed(1)} />
-      <path d={path} fill="none" stroke="var(--color-volt)" strokeWidth={2} strokeLinecap="round" />
+      <path d={path} fill="none" stroke="var(--color-text)" strokeWidth={2.4} strokeLinecap="round" style={GLOW} />
       <DateAxis x={x} height={H} />
     </Frame>
   );
@@ -89,7 +89,7 @@ function RatioReadout({ acwr }: { acwr: Acwr }) {
   if (acwr.ratio === null) return <p className="text-sm text-muted">n/a (no chronic load yet)</p>;
   return (
     <p className="flex items-baseline gap-3">
-      <span className="display num text-5xl text-text">{fmt(acwr.ratio, 2)}</span>
+      <span className="display text-6xl leading-none font-extrabold text-text tabular-nums">{fmt(acwr.ratio, 2)}</span>
       <span className="text-sm text-muted">{acwr.band ? BAND_TEXT[acwr.band] : "no band on this view"}</span>
     </p>
   );
@@ -101,15 +101,15 @@ const PLAIN_SESSIONS = 6;
 function PlainLoad({ view, locked }: { view: LoadView; locked: boolean }) {
   const sessions = view.gpsSessions.slice(0, PLAIN_SESSIONS);
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <Panel title="Training, day by day">
         <LoadChart view={view} science={false} />
         {locked && <p className="mt-2 text-sm text-muted">The lines appear in {view.ewma.unlocksInDays} days, once there's a month of history to compare with.</p>}
       </Panel>
       {sessions.length > 0 && (
-        <section aria-labelledby="last-sessions">
+        <section aria-labelledby="last-sessions" className="glass rounded-2xl p-5">
           <h3 id="last-sessions" className="text-base font-medium">Last sessions, from the GPS vest</h3>
-          <ul className="mt-2 divide-y divide-line">
+          <ul className="mt-2 divide-y divide-white/8">
             {sessions.map((g) => (
               <li key={`${g.date}-${g.title}`} className="flex flex-wrap items-baseline gap-x-6 py-2.5">
                 <span className="num w-16 text-sm text-muted">{formatShortDate(g.date)}</span>
@@ -144,7 +144,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
           <div className={locked ? "opacity-60" : ""}><LoadChart view={view} science /></div>
           {locked && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <p className="rounded-lg border border-line bg-bg/90 px-4 py-3 text-center text-sm">
+              <p className="glass rounded-2xl bg-bg/90 px-5 py-4 text-center text-sm">
                 Acute vs chronic load unlocks in <span className="num text-volt">{view.ewma.unlocksInDays}</span> days.<br />
                 <span className="text-muted">Chronic load needs {view.ewma.daysNeeded} days of history.</span>
               </p>
@@ -156,10 +156,10 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Panel title="Ratio" action={<InfoChip metricKey={method === "Ewma" ? "acwr-ewma" : "acwr-uncoupled"} />}>
-          <div role="radiogroup" aria-label="Calculation method" className="mb-4 inline-flex rounded-md border border-line p-0.5 text-sm">
+          <div role="radiogroup" aria-label="Calculation method" className="glass mb-4 inline-flex rounded-full p-1 text-sm">
             {(["Ewma", "UncoupledRolling"] as const).map((m) => (
               <button key={m} role="radio" aria-checked={method === m} onClick={() => setMethod(m)}
-                className={`rounded px-3 py-1 ${method === m ? "bg-raised text-text" : "text-muted"}`}>
+                className={`min-h-9 rounded-full px-4 ${method === m ? "bg-white/15 text-text" : "text-muted hover:text-text"}`}>
                 {m === "Ewma" ? "EWMA" : "Uncoupled rolling"}
               </button>
             ))}
@@ -190,7 +190,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
           <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-normal">Week ending</th><th className="font-normal">Load (AU)</th><th className="font-normal">Monotony</th><th className="font-normal">Strain</th></tr></thead>
           <tbody>
             {view.weeks.map((w) => (
-              <tr key={w.weekEnding} className="border-t border-line">
+              <tr key={w.weekEnding} className="border-t border-white/8">
                 <td className="py-1.5">{formatShortDate(w.weekEnding)}</td>
                 <td className="num">{fmt(w.loadAu)}</td>
                 <td className="num">{w.monotony !== null ? fmt(w.monotony, 2) : "n/a"}</td>
@@ -210,7 +210,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
             </thead>
             <tbody>
               {view.gpsSessions.slice(0, 20).map((g) => (
-                <tr key={`${g.date}-${g.title}`} className={`border-t border-line ${g.dataQuality !== "Good" ? "text-muted" : ""}`} title={g.dataQuality !== "Good" ? `GPS quality: ${g.dataQuality}` : undefined}>
+                <tr key={`${g.date}-${g.title}`} className={`border-t border-white/8 ${g.dataQuality !== "Good" ? "text-muted" : ""}`} title={g.dataQuality !== "Good" ? `GPS quality: ${g.dataQuality}` : undefined}>
                   <td className="py-1.5">{formatShortDate(g.date)}</td>
                   <td className="max-w-[14rem] truncate">{g.title}{g.dataQuality !== "Good" ? ` · ${g.dataQuality.toLowerCase()} signal` : ""}</td>
                   <td className="num">{g.durationMin}</td>

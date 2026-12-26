@@ -12,7 +12,7 @@ function TemplateChip({ id, title, detail, isMatch, source }: { id: string; titl
   return (
     <button ref={setNodeRef} type="button" style={style} {...listeners} {...attributes}
       title={source}
-      className={`cursor-grab rounded-md border px-2 py-1.5 text-left text-xs ${isDragging ? "z-10 border-volt bg-raised shadow-lg" : "border-line bg-surface hover:border-muted"} ${isMatch ? "border-l-2 border-l-tracking" : ""}`}>
+      className={`cursor-grab rounded-xl border px-3 py-2 text-left text-xs ${isDragging ? "z-10 border-tracking bg-[#17262e] shadow-lg" : "border-white/13 bg-white/7 hover:border-white/30"} ${isMatch ? "border-l-2 border-l-tracking" : ""}`}>
       <span className="block text-text">{title}</span>
       <span className="num text-muted">{detail}</span>
       <span className="sr-only">. Drag onto a day.</span>
@@ -30,10 +30,10 @@ function DayCell({ setup, plan, athleteId, date, onChange }: {
   const { loadAu } = templateValues(setup, plan, key);
   const row = athleteId === null ? "squad" : (setup.athletes.find((a) => a.athleteId === athleteId)?.name ?? "athlete");
   return (
-    <td ref={setNodeRef} className={`border border-line p-1 align-top ${isOver ? "bg-volt/10" : ""} ${inherited ? "opacity-55" : ""}`}>
+    <td ref={setNodeRef} className={`border border-white/8 p-1.5 align-top ${isOver ? "bg-tracking/15" : ""} ${inherited ? "opacity-55" : ""}`}>
       <select value={key} onChange={(e) => onChange(athleteId, date, e.target.value)}
         aria-label={`${row}, ${formatShortDate(date)}`}
-        className="w-full rounded bg-transparent text-xs text-text focus:bg-raised">
+        className="w-full rounded bg-bg/40 text-xs text-text">
         {setup.templates.map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
       </select>
       <span className="num block px-1 text-[11px] text-muted">{loadAu} AU{source === "squad" ? " · as squad" : source === "last-match" ? " · last match" : ""}</span>
@@ -73,16 +73,16 @@ export function WeekGrid({ setup, plan, rows, onChange, onEditTemplate }: {
           {setup.templates.filter((t) => t.key !== "off").map((t) => {
             const v = templateValues(setup, plan, t.key);
             return (
-              <fieldset key={t.key} className="flex min-w-0 items-center gap-2 rounded-md border border-line px-2 py-1">
+              <fieldset key={t.key} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 px-3 py-2">
                 <legend className="sr-only">{t.title}</legend>
                 <span className="min-w-0 flex-1 truncate text-text">{t.title}</span>
                 <label className="flex items-center gap-1">min
                   <input type="number" min={1} max={240} value={v.durationMin} onChange={(e) => onEditTemplate(t.key, Number(e.target.value), v.rpe)}
-                    className="num w-14 rounded border border-line bg-bg px-1 text-text" />
+                    className="num field min-h-8 w-16 px-2 py-0.5" />
                 </label>
                 <label className="flex items-center gap-1">RPE
                   <input type="number" min={1} max={10} value={v.rpe} onChange={(e) => onEditTemplate(t.key, v.durationMin, Number(e.target.value))}
-                    className="num w-12 rounded border border-line bg-bg px-1 text-text" />
+                    className="num field min-h-8 w-14 px-2 py-0.5" />
                 </label>
               </fieldset>
             );

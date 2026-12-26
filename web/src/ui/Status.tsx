@@ -17,7 +17,7 @@ export function StatusBadge({ status, size = "md" }: { status: string; size?: "s
   const meta = statusMeta(status);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border border-line ${size === "sm" ? "px-1.5 py-0.5 text-xs" : "px-2 py-1 text-sm"}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 ${size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm"}`}
       style={{ color: meta.color }}
     >
       <span aria-hidden="true">{meta.glyph}</span>

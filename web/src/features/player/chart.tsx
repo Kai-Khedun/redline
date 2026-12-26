@@ -4,6 +4,10 @@ import { ScrollStrip } from "../../ui/Panel";
 import { formatShortDate } from "../../ui/format";
 
 export const W = 760;
+/** The glow of a line that matters, and the ribbon of a usual range: the same light as "your line". */
+export const GLOW = { filter: "drop-shadow(0 0 5px var(--color-tracking))" };
+export const RIBBON = { fill: "var(--color-tracking)", fillOpacity: 0.13, stroke: "var(--color-tracking)", strokeOpacity: 0.4, strokeWidth: 1 };
+
 export const PAD = { top: 12, right: 84, bottom: 24, left: 40 };
 
 /**
@@ -33,7 +37,7 @@ export function YGrid({ y, ticks = 4, format = (v: number) => String(v) }: { y: 
     <g>
       {y.ticks(ticks).map((t) => (
         <g key={t}>
-          <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} />
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="white" strokeOpacity={0.08} strokeWidth={1} />
           <text x={PAD.left - 6} y={y(t)} dy="0.32em" textAnchor="end" fontSize={10} fill="currentColor" className="num">{format(t)}</text>
         </g>
       ))}

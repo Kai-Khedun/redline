@@ -18,7 +18,7 @@ export function Panel({ title, action, children, className = "" }: { title?: Rea
 /** Insufficient data is a designed state, never a zero (brief §9, §14.3). Faint pitch-line motif behind the message. */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-lg border border-dashed border-line px-6 py-10 text-center">
+    <div className="relative overflow-hidden rounded-2xl border border-dashed border-white/20 px-6 py-10 text-center">
       <svg aria-hidden="true" className="absolute inset-0 h-full w-full opacity-[0.07]" viewBox="0 0 400 200" preserveAspectRatio="none">
         <rect x="10" y="10" width="380" height="180" fill="none" stroke="currentColor" />
         <line x1="200" y1="10" x2="200" y2="190" stroke="currentColor" />

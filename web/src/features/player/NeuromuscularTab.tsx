@@ -4,7 +4,7 @@ import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt, formatShortDate, signed } from "../../ui/format";
-import { DateAxis, Frame, PAD, YGrid, dateScale, valueScale } from "./chart";
+import { DateAxis, Frame, PAD, RIBBON, YGrid, dateScale, valueScale } from "./chart";
 
 /** CMJ trend vs the rolling baseline. Changes inside the typical error render faded as "within noise" (brief §5.6). */
 export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
@@ -30,14 +30,14 @@ export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
     <div className="space-y-5">
       <Panel title={science ? "Countermovement jump" : "Jump height"} action={<InfoChip metricKey="cmj-change" />}>
         {view.availability === "BuildingBaseline" && (
-          <p className="mb-3 rounded-md border border-line px-3 py-2 text-sm text-muted">Building baseline ({view.baselineTests}/{view.testsNeeded} tests). Changes are shown once there are {view.testsNeeded} earlier tests to compare with.</p>
+          <p className="mb-3 rounded-xl border border-white/13 px-4 py-3 text-sm text-muted">Building baseline ({view.baselineTests}/{view.testsNeeded} tests). Changes are shown once there are {view.testsNeeded} earlier tests to compare with.</p>
         )}
         <Frame height={H} label="CMJ jump height per test against the rolling baseline and its noise band">
-          <path d={noise} fill="var(--color-text)" opacity={0.07} />
+          <path d={noise} {...RIBBON} />
           <YGrid y={y} format={(v) => `${v}`} />
           <path d={base} fill="none" stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="4 3" />
           {tests.map((t) => (
-            <circle key={t.date} cx={x(t.date)} cy={y(t.heightCm)} r={4.5} fill={t.isWithinNoise || t.baselineCm === null ? "var(--color-muted)" : (t.changePct ?? 0) < 0 ? "var(--color-caution)" : "var(--color-tracking)"} opacity={t.isWithinNoise ? 0.45 : 1}>
+            <circle key={t.date} cx={x(t.date)} cy={y(t.heightCm)} r={4.5} fill={t.isWithinNoise || t.baselineCm === null ? "var(--color-text)" : (t.changePct ?? 0) < 0 ? "var(--color-caution)" : "var(--color-tracking)"} opacity={t.isWithinNoise ? 0.6 : 1}>
               <title>{`${formatShortDate(t.date)}: ${fmt(t.heightCm, 1)} cm${t.changePct !== null ? ` (${signed(t.changePct)}% vs baseline, ${t.wording})` : ""}`}</title>
             </circle>
           ))}

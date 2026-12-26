@@ -5,7 +5,7 @@ import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { fmt, formatShortDate } from "../../ui/format";
-import { DateAxis, EndLabel, Frame, PAD, YGrid, dateScale, valueScale } from "./chart";
+import { DateAxis, EndLabel, Frame, GLOW, PAD, RIBBON, YGrid, dateScale, valueScale } from "./chart";
 
 const ITEMS = ["Fatigue", "Sleep", "Soreness", "Stress", "Mood"];
 
@@ -34,7 +34,7 @@ function Heatmap({ view }: { view: WellnessView }) {
                     ? `${item} ${formatShortDate(d.date)}: answered ${cell.raw}/5${cell.z != null ? `, z ${fmt(cell.z, 1)}` : " (building baseline)"}`
                     : `${item} ${formatShortDate(d.date)}: no check-in`;
                   return (
-                    <td key={d.date} title={label} aria-label={label} className="h-5 w-3.5 rounded-sm text-center text-text/70" style={{ background: cell?.raw != null ? zColour(cell.z) : "transparent", outline: cell?.raw == null ? "1px dashed var(--color-line)" : undefined }}>
+                    <td key={d.date} title={label} aria-label={label} className="h-6 w-4 rounded text-center text-text/70" style={{ background: cell?.raw != null ? zColour(cell.z) : "transparent", outline: cell?.raw == null ? "1px dashed var(--color-line)" : undefined }}>
                       {cell?.raw ?? ""}
                     </td>
                   );
@@ -58,13 +58,13 @@ function Today({ view }: { view: WellnessView }) {
       <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-normal">Today</th><th className="font-normal">Answer</th>{science && <th className="font-normal">z vs usual</th>}</tr></thead>
       <tbody>
         {today.items.map((i) => (
-          <tr key={i.item} className="border-t border-line">
+          <tr key={i.item} className="border-t border-white/8">
             <td className="py-1.5">{i.item}</td>
             <td className="num">{i.raw ?? "—"}<span className="text-muted">/5</span></td>
             {science && <td className="num" style={{ color: i.z !== null && i.z < -1 ? "var(--color-caution)" : undefined }}>{fmt(i.z, 1)}</td>}
           </tr>
         ))}
-        {science && <tr className="border-t border-line"><td className="py-1.5 text-muted">Wellness z (mean)</td><td /><td className="num">{fmt(today.wellnessZ, 2)}</td></tr>}
+        {science && <tr className="border-t border-white/8"><td className="py-1.5 text-muted">Wellness z (mean)</td><td /><td className="num">{fmt(today.wellnessZ, 2)}</td></tr>}
       </tbody>
     </table>
   );
@@ -82,15 +82,15 @@ function HrvChart({ view }: { view: HrvView }) {
   const last = [...days].reverse().find((d) => d.rolling7 !== null);
   return (
     <Frame height={H} label="HRV: daily lnRMSSD, 7-day average and the athlete's normal band">
-      <path d={band} fill="var(--color-text)" opacity={0.08} />
+      <path d={band} {...RIBBON} />
       <YGrid y={y} format={(v) => (science ? v.toFixed(2) : "")} />
       {days.filter((d) => d.lnRmssd !== null).map((d) => (
         <circle key={d.date} cx={x(d.date)} cy={y(d.lnRmssd!)} r={2.5} fill="var(--color-muted)" opacity={0.7}>
           <title>{`${formatShortDate(d.date)}: lnRMSSD ${fmt(d.lnRmssd, 2)}${d.restingHr ? `, resting HR ${d.restingHr}` : ""}`}</title>
         </circle>
       ))}
-      <path d={trend} fill="none" stroke="var(--color-tracking)" strokeWidth={2.2} strokeLinecap="round" />
-      {last?.rolling7 != null && <EndLabel x={x(last.date) ?? 0} y={y(last.rolling7)} color="var(--color-tracking)">{science ? `7-day ${fmt(last.rolling7, 2)}` : "7 days"}</EndLabel>}
+      <path d={trend} fill="none" stroke="var(--color-text)" strokeWidth={2.4} strokeLinecap="round" style={GLOW} />
+      {last?.rolling7 != null && <EndLabel x={x(last.date) ?? 0} y={y(last.rolling7)} color="var(--color-text)">{science ? `7-day ${fmt(last.rolling7, 2)}` : "7 days"}</EndLabel>}
       <DateAxis x={x} height={H} />
       <text x={PAD.left} y={8} fontSize={10} fill="currentColor">{science ? "lnRMSSD · shaded = normal band (60-day mean ± 0.5 SD, i.e. SWC = 0.5 × CV)" : "dots: single mornings · line: seven-day average · shaded: normal range"}</text>
     </Frame>
@@ -115,7 +115,7 @@ export function WellnessTab({ athleteId }: { athleteId: number }) {
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div>
               {wellness.data.availability === "BuildingBaseline" && (
-                <p className="mb-3 rounded-md border border-line px-3 py-2 text-sm text-muted">Building baseline ({wellness.data.baselineEntries}/{wellness.data.entriesNeeded} check-ins). z-scores appear once there are {wellness.data.entriesNeeded} in the last 28 days.</p>
+                <p className="mb-3 rounded-xl border border-white/13 px-4 py-3 text-sm text-muted">Building baseline ({wellness.data.baselineEntries}/{wellness.data.entriesNeeded} check-ins). z-scores appear once there are {wellness.data.entriesNeeded} in the last 28 days.</p>
               )}
               <Heatmap view={wellness.data} />
             </div>

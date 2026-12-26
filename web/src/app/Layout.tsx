@@ -174,7 +174,7 @@ export function Layout() {
               </p>
             </div>
             {meta.data?.isSynthetic && (
-              <span className={`shrink-0 rounded border border-line px-2 py-0.5 text-[11px] uppercase tracking-wider text-muted ${role === "Athlete" ? "" : "hidden sm:inline"}`} title={meta.data.credits[0]}>
+              <span className={`shrink-0 rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] text-muted ${role === "Athlete" ? "" : "hidden sm:inline"}`} title={meta.data.credits[0]}>
                 {options.data?.publicDemo ? "Public demo" : "Demo data"}
               </span>
             )}
