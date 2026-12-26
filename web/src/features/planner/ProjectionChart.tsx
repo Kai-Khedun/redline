@@ -1,6 +1,6 @@
 import { line } from "d3-shape";
 import type { AthleteProjection, PlannerSetup } from "../../api/types";
-import { DateAxis, EndLabel, Frame, PAD, W, dateScale, valueScale, YGrid } from "../player/chart";
+import { DateAxis, EndLabel, Frame, GLOW, PAD, RIBBON, W, dateScale, valueScale, YGrid } from "../player/chart";
 
 /** Load and acute vs chronic (EWMA) for the last 21 days and the 7 planned ones; planned days dashed and outlined. */
 export function ProjectionChart({ athlete, setup }: { athlete: AthleteProjection; setup: PlannerSetup }) {
@@ -36,25 +36,25 @@ export function ProjectionChart({ athlete, setup }: { athlete: AthleteProjection
         {todayX !== null && <text x={todayX + 4} y={PAD.top + 8} fontSize={10} fill="currentColor">plan →</text>}
         {days.map((d) => (
           <rect key={d.date} x={(x(d.date) ?? 0) - bar / 2} width={bar} y={y1(d.loadAu)} height={Math.max(0, y1(0) - y1(d.loadAu))}
-            fill={d.isPlanned ? "none" : "var(--color-line)"} stroke={d.isPlanned ? "var(--color-volt)" : "none"} strokeOpacity={0.6} />
+            fill={d.isPlanned ? "none" : "white"} fillOpacity={0.24} stroke={d.isPlanned ? "white" : "none"} strokeOpacity={0.5} />
         ))}
         <path d={ewma("chronicEwmaAu", false)} fill="none" stroke="var(--color-text)" strokeDasharray="5 4" strokeWidth={1.5} />
         <path d={ewma("chronicEwmaAu", true)} fill="none" stroke="var(--color-text)" strokeDasharray="2 4" strokeWidth={1.5} opacity={0.7} />
-        <path d={ewma("acuteEwmaAu", false)} fill="none" stroke="var(--color-tracking)" strokeWidth={2} />
-        <path d={ewma("acuteEwmaAu", true)} fill="none" stroke="var(--color-tracking)" strokeWidth={2} strokeDasharray="4 3" />
+        <path d={ewma("acuteEwmaAu", false)} fill="none" stroke="var(--color-tracking)" strokeWidth={2.4} style={GLOW} />
+        <path d={ewma("acuteEwmaAu", true)} fill="none" stroke="var(--color-tracking)" strokeWidth={2.4} strokeDasharray="4 3" />
         {last?.acuteEwmaAu != null && <EndLabel x={W - PAD.right + 6} y={y1(last.acuteEwmaAu)} color="var(--color-tracking)">Acute</EndLabel>}
         {last?.chronicEwmaAu != null && <EndLabel x={W - PAD.right + 6} y={y1(last.chronicEwmaAu) + 12} color="var(--color-text)">Chronic</EndLabel>}
         <DateAxis x={x} height={H1} />
       </Frame>
       <Frame height={H2} label={`${athlete.name}: acute vs chronic ratio (EWMA), with the typical range and review marker from the squad's thresholds`}>
-        <rect x={PAD.left} width={W - PAD.left - PAD.right} y={y2(high)} height={y2(low) - y2(high)} fill="var(--color-text)" opacity={0.06} />
+        <rect x={PAD.left} width={W - PAD.left - PAD.right} y={y2(high)} height={y2(low) - y2(high)} {...RIBBON} />
         <text x={W - PAD.right + 6} y={(y2(high) + y2(low)) / 2} dy="0.32em" fontSize={10} fill="currentColor">typical {low}–{high}</text>
         <line x1={PAD.left} x2={W - PAD.right} y1={y2(review)} y2={y2(review)} stroke="var(--color-caution)" strokeDasharray="6 4" strokeWidth={1.5} />
         <text x={W - PAD.right + 6} y={y2(review)} dy="0.32em" fontSize={10} fill="var(--color-caution)">{review} review</text>
         <YGrid y={y2} ticks={4} format={(v) => v.toFixed(1)} />
         {todayX !== null && <line x1={todayX} x2={todayX} y1={PAD.top} y2={H2 - PAD.bottom} stroke="var(--color-muted)" strokeDasharray="2 3" />}
-        <path d={ratio(false)} fill="none" stroke="var(--color-volt)" strokeWidth={2} />
-        <path d={ratio(true)} fill="none" stroke="var(--color-volt)" strokeWidth={2} strokeDasharray="4 3" />
+        <path d={ratio(false)} fill="none" stroke="var(--color-text)" strokeWidth={2.4} style={GLOW} />
+        <path d={ratio(true)} fill="none" stroke="var(--color-text)" strokeWidth={2.4} strokeDasharray="4 3" />
         <DateAxis x={x} height={H2} />
       </Frame>
       <p className="text-xs text-muted">Bars: daily load (outlined = planned). Lines: acute (7-day) and chronic (28-day) EWMA; dashed after today = projected with the same maths as the Load tab.</p>

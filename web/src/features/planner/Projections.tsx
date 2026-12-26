@@ -44,11 +44,11 @@ function PlayerDetail({ athlete, setup, stale, onApply }: { athlete: AthleteProj
         </ul>
       )}
       {athlete.suggestion ? (
-        <div className="rounded-lg border border-volt/40 bg-volt/5 p-3 text-sm">
+        <div className="rounded-2xl border border-volt/40 bg-volt/5 p-4 text-sm">
           <p className="text-text"><span className="text-volt">Suggestion:</span> {athlete.suggestion.text}</p>
           <p className="mt-1 text-xs text-muted">Rule: {setup.suggestionRule} A suggestion for staff to weigh up, not a decision.</p>
           <button type="button" disabled={stale} onClick={onApply}
-            className="mt-2 rounded-md bg-volt px-3 py-1.5 text-sm font-semibold text-bg hover:brightness-110 disabled:cursor-wait disabled:opacity-50">
+            className="btn mt-3">
             {stale ? "Updating…" : `Apply suggestion to ${athlete.name}`}
           </button>
         </div>
