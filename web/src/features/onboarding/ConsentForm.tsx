@@ -11,7 +11,7 @@ export const stamp = (iso: string | null | undefined) => (iso ? new Date(iso).to
 export function Big({ children, disabled, onClick, kind = "primary" }: { children: ReactNode; disabled?: boolean; onClick: () => void; kind?: "primary" | "quiet" }) {
   return (
     <button type="button" disabled={disabled} onClick={onClick}
-      className={`w-full rounded-xl px-4 py-3.5 text-base font-semibold disabled:opacity-50 ${kind === "primary" ? "bg-volt text-bg hover:brightness-110" : "border border-line text-text hover:border-muted"}`}>
+      className={`min-h-14 w-full text-lg ${kind === "primary" ? "btn" : "btn-quiet"}`}>
       {children}
     </button>
   );
@@ -20,8 +20,8 @@ export function Big({ children, disabled, onClick, kind = "primary" }: { childre
 /** Why a form didn't go through. A 403 ("not for your role", or the public demo saving nothing) is an answer, not a fault. */
 export function ErrorText({ error }: { error: { message: string; status?: number } | null }) {
   if (!error) return null;
-  const tone = error.status === 403 ? "border-line bg-raised" : "border-flag/40 bg-flag/10";
-  return <p role="alert" className={`rounded-lg border px-3 py-2 text-sm text-text ${tone}`}>{error.message}</p>;
+  const tone = error.status === 403 ? "border-white/13 bg-white/6" : "border-flag/40 bg-flag/10";
+  return <p role="alert" className={`rounded-xl border px-4 py-3 text-sm text-text ${tone}`}>{error.message}</p>;
 }
 
 /** The POPIA s18 notice: who is responsible, sources, why, what's optional, where, how long, rights. */
@@ -36,7 +36,7 @@ export function PrivacyNotice({ version, open = false }: { version: string; open
     ["Your rights", NOTICE.rights],
   ];
   return (
-    <details open={open} className="rounded-xl border border-line p-3 text-sm">
+    <details open={open} className="glass rounded-2xl p-4 text-sm">
       <summary className="cursor-pointer font-semibold">Privacy notice (version {version})</summary>
       <dl className="mt-3 space-y-3 text-muted">
         {rows.map(([title, text]) => <div key={title}><dt className="text-text">{title}</dt><dd>{text}</dd></div>)}
@@ -48,7 +48,7 @@ export function PrivacyNotice({ version, open = false }: { version: string; open
 /** Who sees what: the same rules the API enforces. */
 export function WhoSees({ open = false }: { open?: boolean }) {
   return (
-    <details open={open} className="rounded-xl border border-line p-3 text-sm">
+    <details open={open} className="glass rounded-2xl p-4 text-sm">
       <summary className="cursor-pointer font-semibold">Who sees what</summary>
       <ul className="mt-3 space-y-2 text-muted">
         {WHO_SEES.map((w) => <li key={w.role}><span className="text-text">{w.role}:</span> {w.sees}</li>)}
@@ -82,8 +82,8 @@ export function ConsentForm({ isMinor, version, choices: saved, hasGuardian, gua
 
   return (
     <div className="space-y-5">
-      <p className="rounded-xl border border-volt/40 bg-volt/5 p-3 text-base text-text">{NOTICE.selection}</p>
-      {isMinor && <p className="rounded-xl border border-tracking/40 bg-tracking/5 p-3 text-sm">{NOTICE.minors}</p>}
+      <p className="rounded-2xl border border-volt/40 bg-volt/5 p-4 text-lg text-text">{NOTICE.selection}</p>
+      {isMinor && <p className="rounded-2xl border border-tracking/40 bg-tracking/5 p-4 text-sm">{NOTICE.minors}</p>}
       <PrivacyNotice version={version} />
       <WhoSees open={whoSeesOpen} />
 
@@ -92,11 +92,11 @@ export function ConsentForm({ isMinor, version, choices: saved, hasGuardian, gua
           const text = CONSENT_TEXT[type];
           const choice = saved.find((c) => c.type === type);
           return (
-            <li key={type} className="rounded-xl border border-line p-3">
+            <li key={type} className="glass rounded-2xl p-4">
               <label className="flex items-center justify-between gap-3">
-                <span className="text-base font-semibold">{text.title}</span>
+                <span className="text-lg font-medium">{text.title}</span>
                 <input type="checkbox" role="switch" checked={choices[type]} onChange={(e) => setChoices((c) => ({ ...c, [type]: e.target.checked }))}
-                  className="h-6 w-11 cursor-pointer accent-volt" aria-describedby={`${type}-what`} />
+                  className="switch" aria-describedby={`${type}-what`} />
               </label>
               <p className="mt-1 text-xs text-muted">
                 {choice?.pending ? "Waiting for your guardian to confirm."
@@ -114,13 +114,13 @@ export function ConsentForm({ isMinor, version, choices: saved, hasGuardian, gua
       </ul>
 
       {needsGuardianForm && (
-        <fieldset className="space-y-2 rounded-xl border border-line p-3">
+        <fieldset className="glass space-y-3 rounded-2xl p-4">
           <legend className="px-1 text-sm font-semibold">Your parent or guardian</legend>
           {(["name", "email", "relationship"] as const).map((field) => (
             <label key={field} className="block text-sm text-muted">
               {field === "name" ? "Full name" : field === "email" ? "Email" : "Relationship to you"}
               <input type={field === "email" ? "email" : "text"} value={guardian[field]} onChange={(e) => setGuardian((g) => ({ ...g, [field]: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-base text-text" />
+                className="field mt-1 w-full text-base" />
             </label>
           ))}
         </fieldset>
@@ -128,7 +128,7 @@ export function ConsentForm({ isMinor, version, choices: saved, hasGuardian, gua
 
       <ErrorText error={error} />
       {guardianLink && (
-        <div className="rounded-xl border border-tracking/40 bg-tracking/5 p-3 text-sm">
+        <div className="rounded-2xl border border-tracking/40 bg-tracking/5 p-4 text-sm">
           <p className="text-text">Your guardian needs to confirm. In a real club this link is emailed to them; in the demo you can open it here.</p>
           <a href={guardianLink} target="_blank" rel="noreferrer" className="mt-2 inline-block break-all text-tracking underline">Open the guardian's page</a>
         </div>

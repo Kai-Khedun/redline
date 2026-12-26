@@ -1,8 +1,12 @@
 import { Suspense, lazy, useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link } from "react-router";
+import { useLines } from "../../api/hooks";
 import type { CheckInAnswers, Me, MyRtp, MyWeek, SessionToRate } from "../../api/types";
 import { formatDate, formatShortDate } from "../../ui/format";
+import { AREAS } from "../../ui/line/areas";
+import { LinePicture } from "../../ui/line/LinePicture";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { Stage } from "../../ui/Stage";
 import { Big, ErrorText } from "../onboarding/ConsentForm";
 import { CHECK_IN_INTRO, CR10, RPE_INTRO, WELLNESS_ITEMS, type WellnessKey } from "./checkInCopy";
 import { useView } from "../../state/view";
@@ -13,16 +17,32 @@ const AthleteCardView = lazy(() => import("../onboarding/CardMint").then((m) => 
 
 const weekday = new Intl.DateTimeFormat("en-ZA", { weekday: "short", timeZone: "UTC" });
 
-/** Tabs at the top of the athlete app (phones have no side navigation). */
-export function MeTabs({ athleteId }: { athleteId: number }) {
-  const tab = ({ isActive }: { isActive: boolean }) => `rounded-full border px-2.5 py-1.5 text-sm whitespace-nowrap hover:text-text ${isActive ? "border-text/50 text-text" : "border-line text-muted"}`;
+/** The top of the player's day: their own line. It opens on the mornings, so a check-in moves the end of it. */
+function MyLine({ me }: { me: Me }) {
+  const lines = useLines(me.athleteId);
+  const [choice, setChoice] = useState<string | null>(null);
+  const all = lines.data?.lines ?? [];
+  const shown = all.find((l) => l.key === choice) ?? all[0];
+  const waiting = me.wellnessAllowed && !me.checkIn;
   return (
-    <nav aria-label="My app" className="mb-5 flex flex-wrap gap-1.5">
-      <NavLink to="/me" end className={tab}>My day</NavLink>
-      <NavLink to="/run" className={tab}>My runs</NavLink>
-      <NavLink to="/me/privacy" className={tab}>My privacy</NavLink>
-      <NavLink to={`/players/${athleteId}`} className={tab}>My profile</NavLink>
-    </nav>
+    <Stage title={`Hi ${me.firstName}`}
+      lead={waiting ? "Answer five quick questions and today joins your line." : shown && <span className="text-text first-letter:uppercase">{shown.text}</span>}
+      aside={me.reminder && <p className="text-sm text-muted">Check-in reminder at {me.reminder}</p>}>
+      {lines.isPending && <div className="h-52 md:h-72"><Loading label="Drawing your line" /></div>}
+      {lines.isError && <div className="mt-6"><QueryError error={lines.error} /></div>}
+      {shown && (
+        <>
+          <LinePicture line={shown} mine className="mt-4 h-48 md:h-72" />
+          <div role="group" aria-label="Your lines" className="relative z-10 mt-4 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
+            {all.map((l) => (
+              <button key={l.key} type="button" aria-pressed={l === shown} aria-label={AREAS[l.key]!.plain} onClick={() => setChoice(l.key)}
+                className={`min-h-10 rounded-full px-1 text-[13px] sm:px-5 sm:text-sm ${l === shown ? "glass-lit" : "glass text-muted hover:text-text"}`}>{AREAS[l.key]!.short}</button>
+            ))}
+          </div>
+          <p className="mt-4 max-w-2xl text-sm text-muted">{AREAS[shown.key]!.about("your")}</p>
+        </>
+      )}
+    </Stage>
   );
 }
 
@@ -30,15 +50,15 @@ export function MeTabs({ athleteId }: { athleteId: number }) {
 function ScaleItem({ item, value, onChange }: { item: (typeof WELLNESS_ITEMS)[number]; value: number | undefined; onChange: (v: number) => void }) {
   return (
     <fieldset>
-      <legend className="text-sm font-semibold">{item.label}</legend>
-      <div className="mt-1 grid grid-cols-5 gap-1.5">
+      <legend className="font-medium">{item.label}</legend>
+      <div className="mt-2 grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5].map((v) => (
           <button key={v} type="button" aria-pressed={value === v} aria-label={`${item.label} ${v} of 5${v === 1 ? `: ${item.low}` : v === 5 ? `: ${item.high}` : ""}`}
             onClick={() => onChange(v)}
-            className={`num rounded-lg border py-2.5 text-base ${value === v ? "border-volt bg-volt/10 text-text" : "border-line text-muted"}`}>{v}</button>
+            className={`display min-h-13 rounded-xl text-2xl transition-colors ${value === v ? "glass-lit text-text" : "glass text-muted hover:text-text"}`}>{v}</button>
         ))}
       </div>
-      <div className="mt-0.5 flex justify-between text-[11px] text-muted"><span>{item.low}</span><span>{item.high}</span></div>
+      <div className="mt-1 flex justify-between text-xs text-muted"><span>{item.low}</span><span>{item.high}</span></div>
     </fieldset>
   );
 }
@@ -51,7 +71,7 @@ function CheckInForm({ me, onDone }: { me: Me; onDone: () => void }) {
   const [answers, setAnswers] = useState<Partial<Record<WellnessKey, number>>>(prev ? { fatigue: prev.fatigue, sleep: prev.sleep, soreness: prev.soreness, stress: prev.stress, mood: prev.mood } : {});
   const [extra, setExtra] = useState({ sleepHours: prev?.sleepHours?.toString() ?? "", rmssdMs: prev?.rmssdMs?.toString() ?? "", restingHr: prev?.restingHr?.toString() ?? "" });
   const complete = WELLNESS_ITEMS.every((i) => answers[i.key] !== undefined);
-  const input = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-base text-text";
+  const input = "field mt-1 w-full text-base";
   const submit = () => {
     const body: CheckInAnswers = {
       fatigue: answers.fatigue ?? 0, sleep: answers.sleep ?? 0, soreness: answers.soreness ?? 0, stress: answers.stress ?? 0, mood: answers.mood ?? 0,
@@ -60,10 +80,10 @@ function CheckInForm({ me, onDone }: { me: Me; onDone: () => void }) {
     checkIn.mutate(body, { onSuccess: onDone });
   };
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">{CHECK_IN_INTRO}</p>
+    <div className="space-y-5">
+      <p className="text-muted">{CHECK_IN_INTRO}</p>
       {WELLNESS_ITEMS.map((item) => <ScaleItem key={item.key} item={item} value={answers[item.key]} onChange={(v) => setAnswers((a) => ({ ...a, [item.key]: v }))} />)}
-      <details className="rounded-xl border border-line p-3 text-sm" open={!!prev?.rmssdMs}>
+      <details className="glass rounded-2xl p-4 text-sm" open={!!prev?.rmssdMs}>
         <summary className="cursor-pointer text-muted">Sleep hours and HRV (optional)</summary>
         <div className="mt-2 grid grid-cols-3 gap-2">
           <label className="text-xs text-muted">Sleep (h)<input type="number" inputMode="decimal" value={extra.sleepHours} onChange={(e) => setExtra({ ...extra, sleepHours: e.target.value })} className={input} /></label>
@@ -92,17 +112,17 @@ function CheckInPanel({ me }: { me: Me }) {
     <Panel title="Morning check-in" action={done && !editing ? <button type="button" onClick={() => setEditing(true)} className="text-xs text-tracking underline">Change</button> : undefined}>
       {done && !editing ? (
         <div>
-          <p className="text-sm text-ready">Done for today. Thanks.</p>
-          <ul className="mt-2 grid grid-cols-5 gap-1 text-center text-xs text-muted">
+          <p className="text-ready">Done for today. Thanks.</p>
+          <ul className="mt-4 grid grid-cols-5 gap-1 text-center text-xs text-muted">
             {WELLNESS_ITEMS.map((i) => (
               <li key={i.key}>
-                <span className="num block text-lg text-text">{done[i.key]}</span>{i.short}
+                <span className="display block text-4xl leading-tight font-semibold text-text">{done[i.key]}</span>{i.short}
                 {/* The scale's end words, so "Stress 5" can't be read as "very stressed". */}
                 {(done[i.key] === 1 || done[i.key] === 5) && <span className="block text-[10px] text-nodata">{done[i.key] === 1 ? i.low : i.high}</span>}
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-[11px] text-muted">Each answer 1–5, higher is better.</p>
+          <p className="mt-3 text-xs text-muted">Each answer 1–5, higher is better.</p>
           {done.rmssdMs !== null && <p className="mt-2 text-xs text-muted">HRV <span className="num text-text">{done.rmssdMs} ms</span>{done.restingHr !== null && <> · resting HR <span className="num text-text">{done.restingHr} bpm</span></>}</p>}
         </div>
       ) : <CheckInForm me={me} onDone={() => setEditing(false)} />}
@@ -114,19 +134,17 @@ function RateSession({ session }: { session: SessionToRate }) {
   const rate = useRate();
   const [picked, setPicked] = useState<number | null>(session.rpe);
   return (
-    <li className="rounded-xl border border-line p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold">{session.title}</span>
-        <span className="num text-xs text-muted">{formatShortDate(session.date)} · {session.durationMin} min</span>
-      </div>
-      <div className="mt-2 grid grid-cols-11 gap-1" role="group" aria-label={`How hard was ${session.title}?`}>
+    <li className="glass rounded-2xl p-4">
+      <p className="font-medium">{session.title}</p>
+      <p className="text-xs text-muted">{formatShortDate(session.date)}, {session.durationMin} minutes</p>
+      <div className="mt-3 grid grid-cols-11 gap-1" role="group" aria-label={`How hard was ${session.title}?`}>
         {Array.from({ length: 11 }, (_, v) => (
           <button key={v} type="button" aria-pressed={picked === v} aria-label={`${v}${CR10[v] ? `: ${CR10[v]}` : ""}`} disabled={rate.isPending}
             onClick={() => { setPicked(v); rate.mutate({ sessionId: session.sessionId, rpe: v }); }}
-            className={`num rounded-md border py-2 text-sm ${picked === v ? "border-volt bg-volt/10 text-text" : "border-line text-muted"}`}>{v}</button>
+            className={`display min-h-11 rounded-lg text-lg transition-colors ${picked === v ? "glass-lit text-text" : "bg-white/6 text-muted hover:bg-white/12 hover:text-text"}`}>{v}</button>
         ))}
       </div>
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-2 text-xs text-muted">
         {picked === null ? "Not rated yet." : `${picked}${CR10[picked] ? `: ${CR10[picked]}` : ""}`}
         {session.rpe !== null && picked === session.rpe && " · saved"}
       </p>
@@ -143,7 +161,7 @@ function SessionsPanel({ me }: { me: Me }) {
     <Panel title="Rate your sessions">
       <p className="mb-3 text-sm text-muted">{RPE_INTRO}</p>
       {me.sessions.length === 0 ? <p className="text-sm text-muted">No sessions today or yesterday.</p> : (
-        <ul className="space-y-2">{me.sessions.map((s) => <RateSession key={s.sessionId} session={s} />)}</ul>
+        <ul className="space-y-3">{me.sessions.map((s) => <RateSession key={s.sessionId} session={s} />)}</ul>
       )}
     </Panel>
   );
@@ -162,9 +180,9 @@ function WeekPanel({ week, performance }: { week: MyWeek; performance: boolean }
         {week.days.map((d, i) => (
           <div key={d.date} role="listitem" aria-label={`${formatDate(d.date)}: load ${d.loadAu ?? "not shown"} AU, check-in ${d.wellnessMean ?? "none"}`}>
             {performance && (
-              <div className="flex h-24 flex-col justify-end">
+              <div className="flex h-32 flex-col justify-end">
                 {science && <span className="num text-[10px] text-muted">{d.loadAu ? Math.round(d.loadAu) : ""}</span>}
-                <div className="grow-y rounded-t bg-tracking/70" style={{ height: `${((d.loadAu ?? 0) / max) * 82}%`, ["--i" as string]: i }} />
+                <div className="grow-y rounded-t-md bg-gradient-to-t from-tracking/25 to-tracking" style={{ height: `${((d.loadAu ?? 0) / max) * 82}%`, ["--i" as string]: i }} />
               </div>
             )}
             <p className="mt-1 text-[11px] text-muted">{weekday.format(new Date(`${d.date}T00:00:00Z`))}</p>
@@ -179,7 +197,7 @@ function WeekPanel({ week, performance }: { week: MyWeek; performance: boolean }
             <div key={w.label} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 text-sm">
               <dt className="text-muted">{w.label}</dt>
               <dd className="flex items-center gap-2">
-                <span aria-hidden="true" className={`grow-x h-3 rounded-full ${i ? "bg-text/35" : "bg-tracking"}`} style={{ width: `${((w.au ?? 0) / biggest) * 100}%`, ["--i" as string]: i * 4 }} />
+                <span aria-hidden="true" className={`grow-x h-3 rounded-full ${i ? "bg-white/30" : "bg-tracking"}`} style={{ width: `${((w.au ?? 0) / biggest) * 100}%`, ["--i" as string]: i * 4 }} />
                 <span className={science ? "num shrink-0 text-xs text-muted" : "sr-only"}>{Math.round(w.au ?? 0)} AU</span>
               </dd>
             </div>
@@ -204,13 +222,13 @@ function Highlights() {
             <button type="button" onClick={() => setPlaying(true)} className="group block w-full text-left">
               <span className="display block text-7xl leading-none font-extrabold">{run.data.fastestKmh?.toFixed(1) ?? "–"}<span className="ml-1.5 text-2xl text-muted">km/h</span></span>
               <span className="mt-1 block text-sm text-muted">{run.data.name}</span>
-              <span className="mt-4 inline-block rounded-full bg-volt px-5 py-2.5 text-sm font-medium text-bg">Watch it in the stadium</span>
+              <span className="btn mt-4">Watch it in the stadium</span>
             </button>
           )
         ) : (
           <>
             <p className="text-sm text-muted">Add a run from your watch or phone and see yourself do it again in the stadium. Only you can see it.</p>
-            <Link to="/run" className="mt-3 inline-block rounded-full bg-volt px-5 py-2.5 text-sm font-medium text-bg">Add a run</Link>
+            <Link to="/run" className="btn mt-4">Add a run</Link>
           </>
         )}
       </Panel>
@@ -236,7 +254,7 @@ function RtpPanel({ rtp }: { rtp: MyRtp }) {
   const view = (key: string | null) => (key === "Ready" ? "ready" : key === "NotSure" ? "not sure yet" : null);
   return (
     <Panel title="My return to play">
-      <p className="text-lg font-semibold">{rtp.stageTitle}{rtp.bodyRegion && <span className="text-sm font-normal text-muted"> · {rtp.bodyRegion.toLowerCase()}</span>}</p>
+      <p className="display text-4xl leading-tight font-semibold">{rtp.stageTitle}{rtp.bodyRegion && <span className="font-sans text-sm font-normal text-muted"> · {rtp.bodyRegion.toLowerCase()}</span>}</p>
       <p className="text-sm text-muted">{rtp.stageText}{!rtp.closed && ` Day ${rtp.daysInStage + 1} of this stage.`}</p>
       {rtp.dataAvailability === "NotConsented" ? (
         <p className="mt-3 text-sm text-muted">Your health & medical consent is off, so your return-to-play details aren't shown here. You can change that in My privacy.</p>
@@ -246,12 +264,12 @@ function RtpPanel({ rtp }: { rtp: MyRtp }) {
             The staff's guides, each against your own level before the injury ({reached} of {rtp.guides.length} reached so far). They help you and the
             staff decide together; they never move you on by themselves.
           </p>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-3 space-y-3">
             {rtp.guides.map((g) => (
-              <li key={g.title} className="rounded-xl border border-line p-3 text-sm">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold">{g.title}</span>
-                  <span className={`num ${g.reached ? "text-ready" : "text-text"}`}>{g.valuePct !== null ? `${g.valuePct}%` : "–"}</span>
+              <li key={g.title} className="glass rounded-2xl p-4 text-sm">
+                <div className="mb-1 flex items-start justify-between gap-3">
+                  <span className="font-medium">{g.title}</span>
+                  <span className={`display text-3xl leading-none ${g.reached ? "text-ready" : "text-text"}`}>{g.valuePct !== null ? `${g.valuePct}%` : "–"}</span>
                 </div>
                 <p className="text-xs text-muted">
                   {g.valuePct === null ? g.missing
@@ -283,18 +301,18 @@ export default function MePage() {
   if (me.isError) return <QueryError error={me.error} />;
   const data = me.data;
   return (
-    <div className="mx-auto max-w-md">
-      <MeTabs athleteId={data.athleteId} />
-      <header className="mb-4">
-        <h1 className="display text-5xl leading-none font-extrabold uppercase">Hi {data.firstName}</h1>
-        <p className="num text-xs text-muted">{formatDate(data.today)}{data.reminder && ` · check-in reminder ${data.reminder}`}</p>
-      </header>
-      <div className="space-y-4">
-        {data.rtp && <RtpPanel rtp={data.rtp} />}
-        <CheckInPanel me={data} />
-        <SessionsPanel me={data} />
-        <WeekPanel week={data.week} performance={data.performanceAllowed} />
-        <Highlights />
+    <div className="mx-auto max-w-6xl space-y-5 pb-10">
+      <MyLine me={data} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          {data.rtp && <RtpPanel rtp={data.rtp} />}
+          <CheckInPanel me={data} />
+          <SessionsPanel me={data} />
+        </div>
+        <div className="space-y-5">
+          <WeekPanel week={data.week} performance={data.performanceAllowed} />
+          <Highlights />
+        </div>
       </div>
     </div>
   );

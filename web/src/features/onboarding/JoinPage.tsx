@@ -17,7 +17,8 @@ const DONE = new Set(["Complete", "NotRequired"]);
 /** Mobile-first wrapper for the athlete's and guardian's links: no staff navigation, big touch targets. */
 export function PhoneShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen">
+      <div aria-hidden="true" className="night" />
       <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6">{children}</main>
       <footer className="mx-auto max-w-md px-4 pb-6 text-center text-[11px] text-muted">Redline demo: fictional club and athletes. Data stays in this demo.</footer>
     </div>
@@ -38,7 +39,7 @@ function Progress({ state, viewing, onPick }: { state: Onboarding; viewing: stri
             <li key={s.step} className="flex-1">
               <button type="button" disabled={!reachable || s.step === "GuardianConsent"} onClick={() => onPick(s.step)}
                 aria-current={current ? "step" : undefined} aria-label={`${TITLES[s.step]}: ${s.state}`}
-                className={`h-1.5 w-full rounded-full ${current ? "bg-volt" : done ? "bg-tracking/70" : s.state === "WaitingForGuardian" ? "bg-caution/70" : "bg-line"}`} />
+                className={`h-1.5 w-full rounded-full ${current ? "bg-volt shadow-[0_0_12px_var(--color-volt)]" : done ? "bg-tracking/70" : s.state === "WaitingForGuardian" ? "bg-caution/70" : "bg-white/12"}`} />
             </li>
           );
         })}
@@ -77,14 +78,14 @@ export default function JoinPage() {
   return (
     <PhoneShell>
       <Progress state={state} viewing={viewing} onPick={setPicked} />
-      <div key={viewing}>
+      <div key={viewing} className="rise">
         {viewing === "Welcome" && <Welcome {...props} />}
         {viewing === "Consent" && <Consent {...props} />}
         {waitingForGuardian && (
           <div className="space-y-4">
-            <h2 className="display text-3xl uppercase">Waiting for your guardian</h2>
+            <h2 className="display text-5xl leading-none font-extrabold uppercase">Waiting for your guardian</h2>
             <p className="text-muted">We've asked {state.consent.guardian?.name ?? "your guardian"} to confirm your choices. You can carry on with the steps that don't need them.</p>
-            <button type="button" onClick={next} className="w-full rounded-xl border border-line px-4 py-3.5 text-base">Carry on</button>
+            <button type="button" onClick={next} className="btn-quiet min-h-14 w-full text-lg">Carry on</button>
           </div>
         )}
         {viewing === "Profile" && <Profile {...props} />}

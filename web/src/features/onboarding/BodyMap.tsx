@@ -23,7 +23,7 @@ export const REGIONS: { key: string; label: string; x: number; y: number }[] = [
 export function BodyMap({ selected, onPick }: { selected: string[]; onPick: (key: string) => void }) {
   return (
     <div className="relative mx-auto aspect-[100/220] w-full max-w-[220px]">
-      <svg viewBox="0 0 100 220" className="absolute inset-0 h-full w-full text-line" aria-hidden="true">
+      <svg viewBox="0 0 100 220" className="absolute inset-0 h-full w-full text-white/30" aria-hidden="true">
         <circle cx="50" cy="16" r="11" fill="none" stroke="currentColor" />
         <path d="M30 34 Q50 28 70 34 L76 98 Q66 106 60 104 L62 150 L60 214 L52 214 L50 152 L48 214 L40 214 L38 150 L40 104 Q34 106 24 98 Z" fill="none" stroke="currentColor" />
         <path d="M30 36 L14 112 M70 36 L86 112" stroke="currentColor" fill="none" />
@@ -32,7 +32,7 @@ export function BodyMap({ selected, onPick }: { selected: string[]; onPick: (key
         const on = selected.includes(r.key);
         return (
           <button key={r.key} type="button" onClick={() => onPick(r.key)} aria-pressed={on} aria-label={r.label} title={r.label}
-            className={`absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border text-[10px] ${on ? "border-volt bg-volt/30" : "border-muted/50 bg-raised/70 hover:border-volt"}`}
+            className={`absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border text-[10px] ${on ? "border-tracking bg-tracking/40 shadow-[0_0_14px_var(--color-tracking)]" : "border-white/30 bg-white/8 hover:border-tracking"}`}
             style={{ left: `${r.x}%`, top: `${(r.y / 220) * 100}%` }}>
             <span aria-hidden="true">{on ? "●" : "+"}</span>
           </button>

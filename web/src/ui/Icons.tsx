@@ -29,6 +29,8 @@ const ICONS = {
   run: <><path d="M3.5 16.5c5 0 1.5-6 6-6s2.5-5 5-5" /><circle cx="15.7" cy="5.3" r="1.8" fill="currentColor" /></>,
   setup: <><path d="M3 6h8M15 6h2M3 14h2M9 14h8" /><circle cx="13" cy="6" r="2" /><circle cx="7" cy="14" r="2" /></>,
   day: <><circle cx="10" cy="10" r="3.4" /><path d="M10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M15.3 4.7l-1.1 1.1M5.8 14.2l-1.1 1.1" /></>,
+  // A line in its usual range, with today at the end of it.
+  line: <><path d="M2 6.5c4-3.5 7 1.5 15-1.5M2 16c4-3.5 7 1.5 15-1.5" opacity=".5" /><path d="M2.5 11.5c3-3.5 5.5 2.5 12-1" /><circle cx="15.5" cy="10" r="1.8" fill="currentColor" /></>,
   more: <path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth="2.6" />,
   privacy: <><rect x="4" y="9" width="12" height="8.5" rx="1.5" /><path d="M6.8 9V6.4a3.2 3.2 0 0 1 6.4 0V9" /></>,
 } as const;

@@ -80,6 +80,21 @@
   &:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 
+/* On or off. A real checkbox, drawn as a switch. */
+@utility switch {
+  appearance: none; flex-shrink: 0; cursor: pointer;
+  width: 3.25rem; height: 1.9rem; border-radius: 999px;
+  background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.45);
+  transition: background-color 0.2s, border-color 0.2s;
+  &::before {
+    content: ""; display: block; width: 1.3rem; height: 1.3rem; margin: 0.24rem; border-radius: 999px;
+    background: var(--color-muted);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s;
+  }
+  &:checked { background: var(--color-volt); border-color: var(--color-volt); }
+  &:checked::before { background: var(--color-bg); transform: translateX(1.35rem); }
+}
+
 /* Something to fill in or choose from. */
 @utility field {
   min-height: 2.75rem; padding: 0.5rem 0.85rem;

@@ -41,31 +41,31 @@ export default function GuardianPage() {
   return (
     <PhoneShell>
       <div className="space-y-5">
-        <p className="text-sm uppercase tracking-widest text-muted">{v.clubName}</p>
+        <p className="text-muted">{v.clubName}</p>
         <h1 className="display text-5xl leading-none font-extrabold uppercase">Hello {v.guardianName}</h1>
         <p className="text-muted">
           {name} is under 18, so the club needs your consent before collecting health, wellness or performance data. You can confirm or refuse what {name} asked for, and switch off anything that is on.
         </p>
-        <p className="rounded-xl border border-volt/40 bg-volt/5 p-3 text-text">{NOTICE.selection}</p>
+        <p className="rounded-2xl border border-volt/40 bg-volt/5 p-4 text-lg text-text">{NOTICE.selection}</p>
         <PrivacyNotice version={v.consentVersion} />
         <WhoSees />
         <ul className="space-y-3">
           {CONSENT_ORDER.map((type) => {
             const c = choice(type);
             return (
-              <li key={type} className="rounded-xl border border-line p-3">
+              <li key={type} className="glass rounded-2xl p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold">{CONSENT_TEXT[type].title}</span>
+                  <span className="text-lg font-medium">{CONSENT_TEXT[type].title}</span>
                   {c?.pending ? (
                     <span className="flex shrink-0 gap-1" role="group" aria-label={`Your answer for ${CONSENT_TEXT[type].title}`}>
                       {[true, false].map((yes) => (
                         <button key={String(yes)} type="button" aria-pressed={decision(type) === yes} onClick={() => setEdits((x) => ({ ...x, [type]: yes }))}
-                          className={`rounded-lg border px-3 py-2 text-sm ${decision(type) === yes ? "border-volt text-text" : "border-line text-muted"}`}>{yes ? "Yes" : "No"}</button>
+                          className={`min-h-11 min-w-13 rounded-xl text-sm ${decision(type) === yes ? "glass-lit text-text" : "glass text-muted"}`}>{yes ? "Yes" : "No"}</button>
                       ))}
                     </span>
                   ) : c?.granted ? (
                     <input type="checkbox" role="switch" aria-label={`${CONSENT_TEXT[type].title} on`} checked={decision(type) ?? true}
-                      onChange={(e) => setEdits((x) => ({ ...x, [type]: e.target.checked }))} className="h-6 w-11 accent-volt" />
+                      onChange={(e) => setEdits((x) => ({ ...x, [type]: e.target.checked }))} className="switch" />
                   ) : null}
                 </div>
                 <p className={`mt-1 text-xs ${c?.pending ? "text-tracking" : "text-muted"}`}>

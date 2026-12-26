@@ -104,7 +104,7 @@ export function AthleteCardView({ card, animate }: { card: MintCard; animate: bo
       <div className="rounded-[20px] bg-surface/95 p-5">
         <div className="flex items-start justify-between">
           <div>
-            <p className="display text-6xl leading-none text-volt">{card.overall === null ? "–" : <CountUp value={card.overall} />}</p>
+            <p className="display text-7xl leading-none font-extrabold text-volt">{card.overall === null ? "–" : <CountUp value={card.overall} className="tabular-nums" />}</p>
             <p className="text-xs uppercase tracking-widest text-muted">{card.overall === null ? "overall after 3 tests" : "overall"}</p>
             <p className="mt-0.5 text-[10px] text-muted">vs senior pro reference</p>
           </div>
@@ -133,17 +133,17 @@ export function CardMintStep({ token }: { token: string }) {
   return (
     <MotionConfig reducedMotion="user">
     <div className="space-y-5">
-      <h2 className="display text-3xl uppercase">{data.minted ? "Your Athlete Card" : "Mint your card"}</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">{data.minted ? "Your Athlete Card" : "Mint your card"}</h2>
       {data.minted ? <AthleteCardView card={data} animate={!reduced && mint.isSuccess} /> : (
         <p className="text-sm text-muted">Your baseline tests become your card: {rated} of 6 qualities can be rated from the tests you've done.</p>
       )}
       <p className="text-xs text-muted">{data.referenceNote} {REFERENCE_LEGEND}.</p>
       <ul className="space-y-2 text-sm">
         {data.qualities.map((q) => (
-          <li key={q.quality} className="rounded-xl border border-line p-3">
-            <div className="flex items-baseline justify-between">
+          <li key={q.quality} className="glass rounded-2xl p-4">
+            <div className="mb-1 flex items-start justify-between gap-3">
               <span className="font-semibold">{LABEL[q.quality]}</span>
-              <span className="num text-lg">{q.rating ?? "–"}</span>
+              <span className="display text-3xl leading-none">{q.rating ?? "–"}</span>
             </div>
             {q.rating !== null ? (
               <p className="text-xs text-muted">
@@ -183,27 +183,27 @@ function CreateLogin({ token }: { token: string }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-surface p-4" aria-labelledby="login-title">
+    <form onSubmit={submit} className="glass space-y-4 rounded-2xl p-5" aria-labelledby="login-title">
       <h3 id="login-title" className="text-lg font-semibold">Set up your login</h3>
       <p className="text-sm text-muted">You'll use it to open the Redline app for your daily check-in and to see your own data.</p>
       <div>
         <label htmlFor="new-email" className="block text-sm text-muted">Email</label>
         <input id="new-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-line bg-raised px-3 py-2.5 text-base" />
+          className="field mt-1 w-full text-base" />
       </div>
       <div>
         <label htmlFor="new-password" className="block text-sm text-muted">Password</label>
         <input id="new-password" type="password" autoComplete="new-password" required minLength={minLength} value={password}
           onChange={(e) => setPassword(e.target.value)} aria-describedby="password-rule"
-          className="mt-1 w-full rounded-lg border border-line bg-raised px-3 py-2.5 text-base" />
+          className="field mt-1 w-full text-base" />
         <p id="password-rule" className="mt-1 text-xs text-muted">At least {minLength} characters. A short sentence works well.</p>
       </div>
       {create.error && (
-        <p role="alert" className="rounded-lg border border-flag/40 bg-flag/10 px-3 py-2 text-sm">
+        <p role="alert" className="rounded-xl border border-flag/40 bg-flag/10 px-3 py-2 text-sm">
           {create.error.message} {create.error.status === 409 && <Link to="/login" className="text-tracking underline">Go to sign-in</Link>}
         </p>
       )}
-      <button type="submit" disabled={create.isPending} className="w-full rounded-xl bg-volt px-4 py-3.5 text-base font-semibold text-bg hover:brightness-110 disabled:opacity-50">
+      <button type="submit" disabled={create.isPending} className="btn min-h-14 w-full text-base">
         {create.isPending ? "Setting up…" : "Create my login and open the app"}
       </button>
     </form>

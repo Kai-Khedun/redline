@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { useLines, useSummary } from "../../api/hooks";
-import type { AthleteSummary, UsualLine } from "../../api/types";
+import type { AthleteSummary } from "../../api/types";
 import { Go } from "../../app/transition";
 import { useView } from "../../state/view";
 import { CountUp } from "../../ui/CountUp";
@@ -10,7 +10,7 @@ import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { PlayerDot } from "../../ui/PlayerDot";
 import { StatusBadge, statusMeta } from "../../ui/Status";
 import { AREAS } from "../../ui/line/areas";
-import { YourLine } from "../../ui/line/YourLine";
+import { LinePicture } from "../../ui/line/LinePicture";
 import { useSession } from "../../state/session";
 import { GrowthTab } from "./GrowthTab";
 import { LoadTab } from "./LoadTab";
@@ -76,7 +76,6 @@ function Lines({ summary, lines, choice, onChoose, science, mine }: {
   const area = AREAS[shown.key]!;
   const whose = mine ? "your" : "their";
   const extra = summary.loadFlags.filter((f) => f.kind !== RAPID_INCREASE);
-  const drawable = shown.points.filter((p) => p.value !== null && p.low !== null).length > 1;
 
   return (
     <section aria-labelledby="line" className="glass stage relative overflow-hidden rounded-3xl p-5 md:p-8">
@@ -84,9 +83,7 @@ function Lines({ summary, lines, choice, onChoose, science, mine }: {
         <h2 id="line" className="display text-3xl font-semibold">{science ? area.science : area.plain}</h2>
         <p className="max-w-2xl text-sm text-muted">{science ? area.method : area.about(whose)}</p>
       </header>
-      {drawable
-        ? <YourLine line={shown} className="mt-4 h-64 md:h-80" />
-        : <div className="mt-4 grid h-64 place-items-center md:h-80"><NoLineYet line={shown} mine={mine} /></div>}
+      <LinePicture line={shown} mine={mine} className="mt-4 h-64 md:h-80" />
       <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {all.map((l, i) => {
           const level = LEVEL_GLYPH[l.level] ?? NO_READING;
@@ -107,20 +104,6 @@ function Lines({ summary, lines, choice, onChoose, science, mine }: {
         })}
       </ul>
     </section>
-  );
-}
-
-/** A usual range takes some history. Until then: how far along it is, or that this role can't see it. */
-function NoLineYet({ line, mine }: { line: UsualLine; mine: boolean }) {
-  if (!line.numbers) return <p className="max-w-sm text-center text-muted">{line.text}. A line here would show health data, so only the player and the performance and medical staff can see one.</p>;
-  if (line.availability !== "BuildingBaseline") return <p className="text-muted">{line.text}.</p>;
-  const unit = { mornings: "mornings", heart: "morning readings", jump: "earlier tests", training: "days" }[line.key];
-  return (
-    <div className="w-72 max-w-full text-center">
-      <p className="display text-3xl font-semibold">Building {mine ? "your" : "their"} line</p>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="grow-x h-full rounded-full bg-tracking" style={{ width: `${Math.min(100, (line.have / Math.max(1, line.need)) * 100)}%` }} /></div>
-      <p className="mt-3 text-sm text-muted"><span className="num text-text">{line.have}</span> of <span className="num text-text">{line.need}</span> {unit}. After that there's enough to compare with.</p>
-    </div>
   );
 }
 

@@ -14,12 +14,18 @@ const me: Me = {
   rtp: null,
 };
 
+/** No line yet: enough for the page to stand, without a drawing. */
+const lines = {
+  first: "mornings",
+  lines: [{ key: "mornings", availability: "BuildingBaseline", numbers: true, level: "NotEnoughData", text: "Building a usual range", reason: null, have: 6, need: 14, points: [] }],
+};
+
 function renderWith(data: Me) {
   useSession.setState({ role: "Athlete", athleteId: 13 });
   const calls: { url: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
-    return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify(url.endsWith("/lines") ? lines : data), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -44,6 +50,12 @@ describe("athlete app", () => {
     expect(calls.find((c) => c.url === "/api/checkins/wellness")!.body).toEqual({
       fatigue: 4, sleep: 3, soreness: 2, stress: 5, mood: 4, sleepHours: null, rmssdMs: null, restingHr: null,
     });
+  });
+
+  it("opens on the player's own line, or on how far along it is", async () => {
+    renderWith(me);
+    expect(await screen.findByText("Building your line")).toBeInTheDocument();
+    expect(screen.getByText("Answer five quick questions and today joins your line.")).toBeInTheDocument();
   });
 
   it("asks for nothing the athlete's consent doesn't cover", async () => {

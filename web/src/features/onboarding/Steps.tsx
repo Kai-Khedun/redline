@@ -17,13 +17,13 @@ export const SEE_THE_DOCTOR = "Thanks for telling us. Please see the club doctor
 export function Welcome({ token, state }: StepProps) {
   const step = useStep(token, "welcome");
   return (
-    <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-2 border-volt/60 bg-raised display text-3xl text-volt" aria-hidden="true">DB</div>
+    <div className="space-y-7 pt-[8vh] text-center">
+      <div className="glass-lit display mx-auto flex size-28 items-center justify-center rounded-full text-5xl font-extrabold text-text" aria-hidden="true">DB</div>
       <div>
-        <p className="text-sm uppercase tracking-widest text-muted">{state.clubName}</p>
-        <h1 className="display mt-2 text-5xl uppercase leading-none">You've been called up, {state.firstName}.</h1>
+        <p className="text-muted">{state.clubName}</p>
+        <h1 className="display mt-3 text-7xl leading-[0.9] font-extrabold text-balance uppercase">You've been called up, {state.firstName}.</h1>
       </div>
-      <p className="text-muted">About ten minutes: your privacy choices, a short profile, a few baseline tests, and then your Athlete Card.</p>
+      <p className="text-lg text-muted">About ten minutes: your privacy choices, a short profile, a few baseline tests, and then your Athlete Card.</p>
       <ErrorText error={step.error} />
       <Big disabled={step.isPending} onClick={() => step.mutate({})}>Let's go</Big>
     </div>
@@ -34,7 +34,7 @@ export function Consent({ token, state }: StepProps) {
   const step = useStep(token, "consent");
   return (
     <div className="space-y-5">
-      <h2 className="display text-3xl uppercase">Your data, your choice</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">Your data, your choice</h2>
       <ConsentForm isMinor={state.isMinor} version={state.consentVersion} choices={state.consent.choices} hasGuardian={!!state.consent.guardian}
         guardianLink={step.data?.consent.guardianLink ?? null} saving={step.isPending} error={step.error} saveLabel="Save my choices"
         onSave={(choices, guardian) => step.mutate({ choices, guardian })} />
@@ -47,17 +47,17 @@ const POSITIONS = [["GK", "Goalkeeper"], ["CB", "Centre-back"], ["FB", "Full-bac
 export function Profile({ token, state }: StepProps) {
   const step = useStep(token, "profile");
   const [p, setP] = useState({ ...state.profile });
-  const input = "mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-base text-text";
+  const input = "field mt-1 w-full text-base";
   return (
     <div className="space-y-4">
-      <h2 className="display text-3xl uppercase">About you</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">About you</h2>
       <label className="block text-sm text-muted">Position
         <select value={p.position} onChange={(e) => setP({ ...p, position: e.target.value })} className={input}>
           {POSITIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </label>
       <div className="text-sm text-muted">Date of birth
-        <p className="num mt-1 rounded-lg border border-line/60 px-3 py-2.5 text-base text-text">{p.dateOfBirth}</p>
+        <p className="num mt-1 rounded-xl border border-white/8 px-3.5 py-2.5 text-base text-text">{p.dateOfBirth}</p>
         <p className="mt-1 text-xs">From your club registration. If it's wrong, ask staff to correct it.</p>
       </div>
       <fieldset className="text-sm text-muted">
@@ -65,7 +65,7 @@ export function Profile({ token, state }: StepProps) {
         <div className="mt-1 grid grid-cols-3 gap-2">
           {["Left", "Right", "Both"].map((f) => (
             <button key={f} type="button" aria-pressed={p.dominantFoot === f} onClick={() => setP({ ...p, dominantFoot: f })}
-              className={`rounded-lg border py-2.5 text-base ${p.dominantFoot === f ? "border-volt text-text" : "border-line"}`}>{f}</button>
+              className={`min-h-12 rounded-xl text-base ${p.dominantFoot === f ? "glass-lit text-text" : "glass"}`}>{f}</button>
           ))}
         </div>
       </fieldset>
@@ -108,7 +108,7 @@ export function Health({ token, state, onSkip }: StepProps & { onSkip: () => voi
   if (!state.healthAllowed) {
     return (
       <div className="space-y-4">
-        <h2 className="display text-3xl uppercase">Health screen</h2>
+        <h2 className="display text-5xl leading-none font-extrabold uppercase">Health screen</h2>
         <p className="text-muted">{health?.pending ? "This step opens once your guardian has confirmed health & medical consent." : "You chose not to share health information, so this step is skipped. You can change that in your privacy choices."}</p>
         <Big kind="quiet" onClick={onSkip}>Continue</Big>
       </div>
@@ -120,18 +120,18 @@ export function Health({ token, state, onSkip }: StepProps & { onSkip: () => voi
 
   return (
     <div className="space-y-5">
-      <h2 className="display text-3xl uppercase">Health screen</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">Health screen</h2>
       <p className="text-sm text-muted">Only the club's medical team sees these answers. If something needs a follow-up, the medical team (doctor or physio) will talk to you: there are no wrong answers.</p>
-      {state.medicalReviewOpen && <p role="status" className="rounded-xl border border-caution/50 bg-caution/10 p-3 text-sm text-text">{SEE_THE_DOCTOR}</p>}
+      {state.medicalReviewOpen && <p role="status" className="rounded-2xl border border-caution/50 bg-caution/10 p-4 text-sm text-text">{SEE_THE_DOCTOR}</p>}
       {state.healthCompletedUtc && <p className="text-xs text-muted">Last completed {stamp(state.healthCompletedUtc)}. Saving again adds a new screen.</p>}
       <ul className="space-y-2">
         {QUESTIONS.map(([key, text]) => (
-          <li key={key} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm">
+          <li key={key} className="glass flex items-center justify-between gap-4 rounded-2xl p-4 text-sm">
             <span>{text}</span>
             <span className="flex shrink-0 gap-1">
               {[true, false].map((v) => (
                 <button key={String(v)} type="button" aria-pressed={answers[key] === v} onClick={() => setAnswers((a) => ({ ...a, [key]: v }))}
-                  className={`rounded-lg border px-3 py-2 ${answers[key] === v ? "border-volt text-text" : "border-line text-muted"}`}>{v ? "Yes" : "No"}</button>
+                  className={`min-h-11 min-w-13 rounded-xl ${answers[key] === v ? "glass-lit text-text" : "glass text-muted"}`}>{v ? "Yes" : "No"}</button>
               ))}
             </span>
           </li>
@@ -143,16 +143,16 @@ export function Health({ token, state, onSkip }: StepProps & { onSkip: () => voi
         <BodyMap selected={injuries.map((i) => i.bodyRegion)} onPick={toggleRegion} />
         <ul className="mt-2 space-y-2">
           {injuries.map((i) => (
-            <li key={i.bodyRegion} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-2 text-sm sm:grid-cols-4">
-              <span className="col-span-2 text-text sm:col-span-1">{REGIONS.find((r) => r.key === i.bodyRegion)?.label}</span>
-              <select aria-label="Side" value={i.side} onChange={(e) => update(i.bodyRegion, { side: e.target.value })} className="rounded-lg border border-line bg-bg px-2 py-2">
+            <li key={i.bodyRegion} className="glass grid grid-cols-2 items-center gap-2 rounded-2xl p-3 text-sm">
+              <span className="col-span-2 font-medium text-text">{REGIONS.find((r) => r.key === i.bodyRegion)?.label}</span>
+              <select aria-label="Side" value={i.side} onChange={(e) => update(i.bodyRegion, { side: e.target.value })} className="field px-2">
                 {["Left", "Right", "Central"].map((s) => <option key={s}>{s}</option>)}
               </select>
-              <select aria-label="Kind" value={i.kind} onChange={(e) => update(i.bodyRegion, { kind: e.target.value })} className="rounded-lg border border-line bg-bg px-2 py-2">
+              <select aria-label="Kind" value={i.kind} onChange={(e) => update(i.bodyRegion, { kind: e.target.value })} className="field px-2">
                 {["Muscle", "Tendon", "Ligament", "Bone", "Other"].map((s) => <option key={s}>{s}</option>)}
               </select>
               <input aria-label="Year" type="number" value={i.year} min={year - 30} max={year} onChange={(e) => update(i.bodyRegion, { year: Number(e.target.value) })}
-                className="rounded-lg border border-line bg-bg px-2 py-2" />
+                className="field px-2" />
             </li>
           ))}
         </ul>
@@ -192,16 +192,16 @@ export function Baselines({ token, state }: StepProps) {
   });
   return (
     <div className="space-y-4">
-      <h2 className="display text-3xl uppercase">Baseline tests</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">Baseline tests</h2>
       <p className="text-sm text-muted">Do them with staff, or set a date. The first 2–4 weeks of check-ins and sessions build your personal baseline: daily readiness compares you with yourself. Only your Athlete Card compares your tests with a published reference.</p>
-      {state.medicalReviewOpen && <p role="status" className="rounded-xl border border-caution/50 bg-caution/10 p-3 text-sm text-text">{SEE_THE_DOCTOR} You can still set a date for them.</p>}
+      {state.medicalReviewOpen && <p role="status" className="rounded-2xl border border-caution/50 bg-caution/10 p-4 text-sm text-text">{SEE_THE_DOCTOR} You can still set a date for them.</p>}
       <ul className="space-y-3">
         {state.baselines.map((b) => {
           const t = TESTS[b.type] ?? { label: b.type, how: "" };
           const e = entries[b.type] ?? {};
           const waitForDoctor = state.medicalReviewOpen && MAXIMAL.has(b.type);
           return (
-            <li key={b.type} className={`rounded-xl border p-3 ${b.allowed ? "border-line" : "border-line/50 opacity-60"}`}>
+            <li key={b.type} className={`glass rounded-2xl p-4 ${b.allowed ? "" : "opacity-60"}`}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold">{t.label}</span>
                 <span className="num text-xs text-muted">
@@ -216,12 +216,12 @@ export function Baselines({ token, state }: StepProps) {
                   {waitForDoctor ? <p className="self-center text-xs text-caution">After the doctor's OK</p> : (
                     <label className="text-xs text-muted">Result ({b.unit})
                       <input type="number" inputMode="decimal" value={e.value ?? ""} onChange={(ev) => setEntries((x) => ({ ...x, [b.type]: { ...e, value: ev.target.value } }))}
-                        className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-base text-text" />
+                        className="field mt-1 w-full text-base" />
                     </label>
                   )}
                   <label className="text-xs text-muted">or schedule for
                     <input type="date" min={state.today} value={e.scheduledOn ?? ""} onChange={(ev) => setEntries((x) => ({ ...x, [b.type]: { ...e, scheduledOn: ev.target.value } }))}
-                      className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-base text-text" />
+                      className="field mt-1 w-full text-base" />
                   </label>
                 </div>
               ) : <p className="mt-1 text-xs text-muted">Covered by {CONSENT_LABEL[b.consentType] ?? b.consentType} consent, which is off.</p>}
@@ -230,11 +230,11 @@ export function Baselines({ token, state }: StepProps) {
         })}
       </ul>
       {state.isMinor && state.healthAllowed && (
-        <label className="block rounded-xl border border-line p-3 text-sm">
+        <label className="glass block rounded-2xl p-4 text-sm">
           <span className="font-semibold">Standing height for your growth tracker</span>
           <span className="block text-xs text-muted">Under-18s re-measure every 3–4 months: fast growth is a reason to adapt training.</span>
           <input type="number" inputMode="decimal" placeholder="cm" value={height} onChange={(e) => setHeight(e.target.value)}
-            className="mt-2 w-full rounded-lg border border-line bg-bg px-3 py-2 text-base text-text" />
+            className="field mt-2 w-full text-base" />
         </label>
       )}
       <ErrorText error={step.error} />
@@ -249,7 +249,7 @@ export function Device({ token, state, onSkip }: StepProps & { onSkip: () => voi
   if (!state.deviceAllowed) {
     return (
       <div className="space-y-4">
-        <h2 className="display text-3xl uppercase">Pair your vest</h2>
+        <h2 className="display text-5xl leading-none font-extrabold uppercase">Pair your vest</h2>
         <p className="text-muted">GPS & performance consent is off, so there's no vest to pair.</p>
         <Big kind="quiet" onClick={onSkip}>Continue</Big>
       </div>
@@ -257,11 +257,11 @@ export function Device({ token, state, onSkip }: StepProps & { onSkip: () => voi
   }
   return (
     <div className="space-y-4">
-      <h2 className="display text-3xl uppercase">Pair your vest</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">Pair your vest</h2>
       <p className="text-sm text-muted">Type the serial printed under the QR code on your GPS vest (demo vests are simulated).</p>
       {state.deviceSerial && <p className="text-sm">Paired: <span className="num text-volt">{state.deviceSerial}</span></p>}
       <input value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="DBFC-VEST-026" autoCapitalize="characters"
-        className="num w-full rounded-lg border border-line bg-bg px-3 py-3 text-lg tracking-wider text-text" aria-label="Vest serial" />
+        className="num field min-h-14 w-full text-lg tracking-wider" aria-label="Vest serial" />
       <ErrorText error={step.error} />
       <Big disabled={step.isPending || serial.trim().length === 0} onClick={() => step.mutate({ serial })}>Pair vest</Big>
     </div>
@@ -275,7 +275,7 @@ export function CheckIn({ token, state, onSkip }: StepProps & { onSkip: () => vo
     const pending = state.consent.choices.find((c) => c.type === "HrvWellness")?.pending;
     return (
       <div className="space-y-4">
-        <h2 className="display text-3xl uppercase">Daily check-in</h2>
+        <h2 className="display text-5xl leading-none font-extrabold uppercase">Daily check-in</h2>
         <p className="text-muted">{pending ? "This step opens once your guardian has confirmed HRV & wellness consent." : "HRV & wellness consent is off, so there's no morning check-in to set up."}</p>
         <Big kind="quiet" onClick={onSkip}>Continue</Big>
       </div>
@@ -283,10 +283,10 @@ export function CheckIn({ token, state, onSkip }: StepProps & { onSkip: () => vo
   }
   return (
     <div className="space-y-4">
-      <h2 className="display text-3xl uppercase">Daily check-in</h2>
+      <h2 className="display text-5xl leading-none font-extrabold uppercase">Daily check-in</h2>
       <p className="text-sm text-muted">Each morning: five quick sliders (fatigue, sleep, soreness, stress, mood) and, if you like, your HRV. About 30 seconds. When should we remind you?</p>
       <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Reminder time"
-        className="num w-full rounded-lg border border-line bg-bg px-3 py-3 text-2xl text-text" />
+        className="num field min-h-16 w-full text-3xl" />
       <ErrorText error={step.error} />
       <Big disabled={step.isPending} onClick={() => step.mutate({ reminder: time })}>Set reminder</Big>
     </div>
