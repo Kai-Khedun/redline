@@ -191,22 +191,31 @@
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
 }
 
-/* Athlete Card: a slow holographic sheen on the border (data, not decoration: it marks a minted card). */
+/* Athlete Card: a slow holographic sheen on the border (data, not decoration: it marks a minted card). The colours are
+   painted once on a square behind the card, wide enough for its corners, and only turned: the graphics chip does that
+   without the page having to draw anything again. */
 @keyframes holo-spin {
-  to { --holo-angle: 360deg; }
-}
-@property --holo-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
+  to { transform: rotate(1turn); }
 }
 .card-holo {
-  background: conic-gradient(from var(--holo-angle), #d4ff3a, #3dd9ff, #b388ff, #ffb020, #d4ff3a);
-  animation: holo-spin 8s linear infinite;
+  isolation: isolate;
+  overflow: hidden;
   box-shadow: 0 0 40px rgba(61, 217, 255, 0.15);
 }
+.card-holo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 200%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(#d4ff3a, #3dd9ff, #b388ff, #ffb020, #d4ff3a);
+  animation: holo-spin 8s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .card-holo { animation: none; }
+  .card-holo::before { animation: none; }
 }
 
 /* Print (the weekly report): black on white, no app chrome. Theme colours are variables, so redefining them recolours
