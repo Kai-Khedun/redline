@@ -252,7 +252,7 @@ test("staff setup", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "HeadOfPerformance");
   await page.goto("/setup");
-  await expect(page.getByRole("heading", { name: /setup/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /set up/i })).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });

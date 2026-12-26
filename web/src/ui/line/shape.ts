@@ -29,6 +29,8 @@ export interface Shape {
   plan: number;
 }
 
+export type BadSide = "Below" | "Above" | null;
+
 /** A line that runs on into a plan. */
 export interface Plan {
   /** The last day that really happened. */
@@ -68,11 +70,11 @@ export function smooth(xs: number[], ys: number[]): (x: number) => number {
 
 /**
  * Turns measurements into a shape. `badSide` is the side of the range that needs a look: below for how a player feels
- * and jumps, above for how much they train. A day without a measurement leaves a gap in the line: nothing is made up.
+ * and jumps, above for how much they train, and neither for a player on the way back. A day without a measurement leaves a gap in the line: nothing is made up.
  * Returns null when there is no range to draw yet. With a `plan`, the days after today are planned and the light sits on
  * the day being looked at, instead of on the newest measurement.
  */
-export function shapeOf(points: UsualPoint[], badSide: "Below" | "Above", plan?: Plan): Shape | null {
+export function shapeOf(points: UsualPoint[], badSide: BadSide, plan?: Plan): Shape | null {
   const ranged = points.filter((p) => p.low !== null && p.high !== null);
   const measured = points.filter((p) => p.value !== null);
   if (ranged.length < 2 || measured.length === 0) return null;
@@ -112,7 +114,7 @@ export function shapeOf(points: UsualPoint[], badSide: "Below" | "Above", plan?:
     shape.line[i] = joined.some(([from, to]) => x >= from - HALF_STEP && x <= to + HALF_STEP) ? 1 : 0;
     shape.band[i] = x >= firstRanged && x <= lastRanged ? 1 : 0;
     const outside = badSide === "Below" ? shape.low[i]! - shape.value[i]! : shape.value[i]! - shape.high[i]!;
-    shape.out[i] = shape.band[i] ? Math.min(1, Math.max(0, outside / TURNS_OVER)) : 0;
+    shape.out[i] = shape.band[i] && badSide ? Math.min(1, Math.max(0, outside / TURNS_OVER)) : 0;
   }
   return shape;
 }

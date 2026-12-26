@@ -1,4 +1,5 @@
 import type { UsualPoint } from "../../api/types";
+import type { BadSide } from "./shape";
 
 type Format = (value: number, digits: number) => string;
 
@@ -6,8 +7,8 @@ interface Area {
   /** Its name in everyday words, and in the staff's. */
   plain: string;
   science: string;
-  /** The side of the usual range that is worth a conversation. */
-  badSide: "Below" | "Above";
+  /** The side of the usual range that is worth a conversation, or null when neither is. */
+  badSide: BadSide;
   /** What one point is. */
   each: "day" | "test";
   /** What the ribbon and the line are. `whose` is "Thabo's" or "your". */
@@ -20,7 +21,10 @@ interface Area {
 const against = (point: UsualPoint, below: string, above: string) =>
   point.side === "Below" ? below : point.side === "Above" ? above : point.side === "Inside" ? "in the usual range" : "no usual range yet";
 
-/** The four areas "your line" can show. The numbers and the ranges come from the API; this is only how they are named. */
+/**
+ * What "your line" can show: the four areas of a player's page, and the way back after an injury. The numbers and the
+ * ranges come from the API; this is only how they are named.
+ */
 export const AREAS: Record<string, Area> = {
   mornings: {
     plain: "Morning answers", science: "Wellness", badSide: "Below", each: "day",
@@ -45,5 +49,12 @@ export const AREAS: Record<string, Area> = {
     about: (whose) => `The ribbon is about what ${whose === "your" ? "you're" : "they're"} used to over a month. The line is recent training, where the past week counts most.`,
     method: "Line: acute load (EWMA). Ribbon: the typical range around chronic load (EWMA). It describes training, it doesn't predict injury.",
     read: (p) => against(p, "less than usual", "more than usual"),
+  },
+  // Its ribbon runs up to the player's old level, so the line climbs into it. No side of it is a warning.
+  comeback: {
+    plain: "The way back", science: "Chronic load since the injury", badSide: null, each: "day",
+    about: (whose) => `The line is how much training ${whose === "your" ? "you're" : "they're"} used to, over about a month. The ribbon runs from the staff's guide up to ${whose} level before the injury.`,
+    method: "Line: chronic load (28-day EWMA). Ribbon: from the staff-set target up to the pre-injury chronic load.",
+    read: (p, format) => `${format((p.value! / p.high!) * 100, 0)}% of before the injury`,
   },
 };

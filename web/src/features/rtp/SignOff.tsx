@@ -13,8 +13,8 @@ const PLAYER_VIEWS: { key: string; label: string }[] = [
 /** Shortest reason the API accepts: a sentence, not a tick. */
 const MIN_REASON = 15;
 
-/** The last step: two people sign, each after asking the player. */
-export function SignOff({ card, signOffAs, actions }: { card: RtpCard; signOffAs: string | null; actions: Actions }) {
+/** The last step: two people sign, each after asking the player. Its sizes follow the text size it is given. */
+export function SignOff({ card, signOffAs, actions, className }: { card: RtpCard; signOffAs: string | null; actions: Actions; className: string }) {
   const s = card.signOff;
   const mine = signOffAs === "Physio" ? s.physioUtc : signOffAs === "Performance" ? s.performanceUtc : null;
   const [view, setView] = useState<string>("");
@@ -25,9 +25,9 @@ export function SignOff({ card, signOffAs, actions }: { card: RtpCard; signOffAs
   const notReady = view === "NotReady";
   const said = (key: string | null) => PLAYER_VIEWS.find((v) => v.key === key)?.label.toLowerCase();
   return (
-    <div className="mt-2 rounded-lg border border-line p-2 text-xs">
+    <div className={className}>
       <p className="text-muted">Going back to playing is a shared decision, with {firstName}:</p>
-      <ul className="mt-1 space-y-0.5">
+      <ul className="mt-[0.7em] space-y-[0.5em]">
         <li>{s.physioUtc ? "✓" : "○"} Physio {s.physioUtc && <span className="text-muted">({formatShortDate(s.physioUtc.slice(0, 10))})</span>}
           {s.physioPlayerView && <span className="block pl-3 text-muted">{firstName} told the physio: {said(s.physioPlayerView)}</span>}
           {s.physioNote && <span className="block pl-3 text-muted">“{s.physioNote}”</span>}</li>
@@ -36,12 +36,12 @@ export function SignOff({ card, signOffAs, actions }: { card: RtpCard; signOffAs
           {s.performanceNote && <span className="block pl-3 text-muted">“{s.performanceNote}”</span>}</li>
       </ul>
       {signOffAs && !mine && (
-        <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); actions.signOff.mutate({ caseId: card.caseId, playerView: view, note }); }}>
+        <form className="mt-[1.2em] space-y-[1.2em]" onSubmit={(e) => { e.preventDefault(); actions.signOff.mutate({ caseId: card.caseId, playerView: view, note }); }}>
           <fieldset>
             <legend className="text-muted">Ask {firstName} first: how do they feel about returning?</legend>
-            <div className="mt-1 flex flex-wrap gap-1">
+            <div className="mt-[0.6em] flex flex-wrap gap-[0.5em]">
               {PLAYER_VIEWS.map((v) => (
-                <label key={v.key} className={`cursor-pointer rounded border px-2 py-1 ${view === v.key ? "border-volt text-text" : "border-line text-muted"}`}>
+                <label key={v.key} className={`cursor-pointer rounded-full px-[1em] py-[0.55em] has-focus-visible:outline-2 has-focus-visible:outline-volt ${view === v.key ? "glass-lit text-text" : "glass text-muted hover:text-text"}`}>
                   <input type="radio" name={`view-${card.caseId}`} value={v.key} checked={view === v.key} onChange={() => setView(v.key)} className="sr-only" />
                   {v.label}
                 </label>
@@ -49,7 +49,7 @@ export function SignOff({ card, signOffAs, actions }: { card: RtpCard; signOffAs
             </div>
           </fieldset>
           {notReady && (
-            <p role="status" className="rounded border border-caution/50 bg-caution/10 px-2 py-1.5 text-text">
+            <p role="status" className="rounded-xl border border-caution/50 bg-caution/10 px-[1em] py-[0.7em] text-text">
               Then it isn't time to sign off: talk with {firstName} again first. A player who doesn't feel ready isn't overruled by two signatures.
             </p>
           )}
@@ -58,10 +58,10 @@ export function SignOff({ card, signOffAs, actions }: { card: RtpCard; signOffAs
               ? `Reason for signing off${unmet.length > 0 ? ` with ${unmet.length} criteri${unmet.length === 1 ? "on" : "a"} not met` : ""}${view === "NotSure" ? ` while ${firstName} isn't sure` : ""} (required)`
               : "Note (optional)"}
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500}
-              className="mt-1 block w-full rounded border border-line bg-bg px-1.5 py-1 text-text" />
+              className="field mt-[0.5em] block w-full" />
           </label>
           <button type="submit" disabled={actions.signOff.isPending || view === "" || notReady || (needsReason && note.trim().length < MIN_REASON)}
-            className="w-full rounded-md border border-volt/60 px-2 py-1.5 text-text hover:bg-volt/10 disabled:opacity-50">
+            className="btn w-full">
             Sign off as {signOffAs === "Physio" ? "physio" : "head of performance"}
           </button>
         </form>

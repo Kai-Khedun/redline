@@ -30,23 +30,23 @@ export function Thresholds() {
   const shown = (t: Threshold) => edits[t.key] ?? String(t.value);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <p className="text-sm text-muted">
         Every metric reads these values; the defaults and their sources are in the research notes. {canEdit ? "Changes are checked as a set before they're saved, and every view is recomputed at once." : "Only the Head of Performance can change them."}
       </p>
       {save.error && <p role="alert" className="rounded-lg border border-flag/40 bg-flag/10 px-3 py-2 text-sm">{save.error.message}</p>}
       {canEdit && (
-        <div className="sticky top-16 z-10 flex items-center gap-3 rounded-lg border border-line bg-bg/95 px-3 py-2 text-sm backdrop-blur">
+        <div className="sticky top-16 z-10 flex items-center gap-4 rounded-full border border-white/13 bg-bg/90 py-2 pr-2 pl-5 text-sm backdrop-blur">
           <span className="text-muted">{changed.length === 0 ? "No changes" : `${changed.length} change${changed.length === 1 ? "" : "s"}`}</span>
           <button type="button" disabled={changed.length === 0 || save.isPending} onClick={() => save.mutate(Object.fromEntries(changed.map(([k, v]) => [k, Number(v)])))}
-            className="rounded-md bg-volt px-3 py-1.5 font-semibold text-bg disabled:opacity-40">Save changes</button>
+            className="btn min-h-9 py-1">Save changes</button>
           {changed.length > 0 && <button type="button" onClick={() => setEdits({})} className="text-xs text-muted underline">Discard</button>}
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
         {groups.map((g) => (
           <Panel key={g.key} title={g.title}>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-white/8">
               {g.items.map((t) => {
                 const isDefault = Number(shown(t)) === t.default;
                 return (
@@ -63,7 +63,7 @@ export function Thresholds() {
                       <div className="flex shrink-0 items-center gap-1">
                         <input type="number" step={t.isWhole ? 1 : "any"} value={shown(t)} aria-label={t.description}
                           onChange={(e) => setEdits((x) => ({ ...x, [t.key]: e.target.value }))}
-                          className={`num w-24 rounded border bg-bg px-2 py-1 text-right ${edits[t.key] !== undefined && Number(edits[t.key]) !== t.value ? "border-volt" : "border-line"}`} />
+                          className={`field num min-h-9 w-24 px-2.5 py-1 text-right ${edits[t.key] !== undefined && Number(edits[t.key]) !== t.value ? "border-volt" : ""}`} />
                         {!isDefault && (
                           <button type="button" title="Back to the default" onClick={() => setEdits((x) => ({ ...x, [t.key]: String(t.default) }))}
                             className="text-xs text-muted underline">default</button>

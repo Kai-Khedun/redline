@@ -6,6 +6,7 @@ import type { HealthScreenView, InviteLink, TrackerRow } from "../../api/types";
 import { pageAddress } from "../../online/online";
 import { useSession } from "../../state/session";
 import { Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
+import { Stage } from "../../ui/Stage";
 import { RosterImport } from "../setup/RosterImport";
 import { Thresholds } from "../setup/Thresholds";
 import { QUESTIONS } from "./Steps";
@@ -34,7 +35,7 @@ function InviteQr({ invite }: { invite: InviteLink }) {
     return () => { live = false; };
   }, [url]);
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-4 rounded-lg border border-line p-3">
+    <div className="mt-3 flex flex-wrap items-center gap-5 rounded-2xl border border-white/12 p-4">
       {svg && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} alt="QR code of the invite link" className="h-32 w-32" />}
       <div className="min-w-0 text-sm">
         <p className="text-muted">Demo: links work locally without email. Valid until {new Date(invite.expiresUtc).toLocaleDateString("en-ZA")}; a new link replaces this one.</p>
@@ -68,10 +69,10 @@ function HealthScreenPanel({ row, onClose }: { row: TrackerRow; onClose: () => v
       {v && (
         <div className="space-y-3 text-sm">
           {v.medicalReview === "Needed" && (
-            <div className="rounded-lg border border-caution/50 bg-caution/10 p-3">
+            <div className="rounded-2xl border border-caution/50 bg-caution/10 p-4">
               <p className="text-text">A heart question was answered "yes". Maximal tests (sprints, 30-15 IFT, Yo-Yo) are on hold until a doctor has seen {row.name.split(" ")[0]}.</p>
               <button type="button" disabled={clear.isPending} onClick={() => clear.mutate()}
-                className="mt-2 rounded-md border border-line px-3 py-1.5 text-xs hover:border-volt">Record the doctor's clearance</button>
+                className="btn-quiet mt-3">Record the doctor's clearance</button>
               {clear.error && <p role="alert" className="mt-1 text-xs text-flag">{clear.error.message}</p>}
             </div>
           )}
@@ -83,7 +84,7 @@ function HealthScreenPanel({ row, onClose }: { row: TrackerRow; onClose: () => v
               <p className="text-xs text-muted">Completed {v.completedUtc ? new Date(v.completedUtc).toLocaleDateString("en-ZA") : ""}. This view is logged.</p>
               <ul className="space-y-1">
                 {[...v.answers].sort((a, b) => QUESTION_ORDER.indexOf(a.question) - QUESTION_ORDER.indexOf(b.question)).map((a) => (
-                  <li key={a.question} className="flex justify-between gap-3 border-t border-line py-1">
+                  <li key={a.question} className="flex justify-between gap-3 border-t border-white/8 py-1.5">
                     <span className={a.cardiac ? "text-text" : "text-muted"}>{QUESTION_TEXT[a.question] ?? a.question}</span>
                     <span className={a.answer ? (a.cardiac ? "text-caution" : "text-text") : "text-muted"}>{a.answer ? "Yes" : "No"}</span>
                   </li>
@@ -100,12 +101,17 @@ function HealthScreenPanel({ row, onClose }: { row: TrackerRow; onClose: () => v
   );
 }
 
+const useTracker = (enabled = true) => {
+  const { role, athleteId } = useSession();
+  return useQuery<TrackerRow[], ApiError>({ queryKey: [role, athleteId, "tracker"], queryFn: () => apiGet("/api/onboarding/tracker"), retry: false, enabled });
+};
+
 /** /setup: staff onboarding (brief §4.5): who has done which step, and invite links. */
 function Tracker() {
-  const { role, athleteId } = useSession();
+  const role = useSession((s) => s.role);
   const [screenFor, setScreenFor] = useState<TrackerRow | null>(null);
   const medical = role === "Physio";
-  const tracker = useQuery<TrackerRow[], ApiError>({ queryKey: [role, athleteId, "tracker"], queryFn: () => apiGet("/api/onboarding/tracker"), retry: false });
+  const tracker = useTracker();
   const invite = useMutation<InviteLink, ApiError, number>({ mutationFn: (id) => apiPost("/api/onboarding/invite", { athleteId: id }) });
   if (tracker.isPending) return <Loading label="Loading the onboarding tracker" />;
   if (tracker.isError) return <QueryError error={tracker.error} />;
@@ -113,9 +119,8 @@ function Tracker() {
   const steps = rows[0]?.steps.map((s) => s.step) ?? [];
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">{rows.filter((r) => r.complete).length} of {rows.length} athletes fully onboarded. Create a magic link to send an athlete into their onboarding on their phone.</p>
-      <Panel title="Onboarding tracker">
+    <div className="space-y-6">
+      <Panel title="Who has done what">
         <ScrollStrip label="Onboarding by player">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
@@ -128,8 +133,8 @@ function Tracker() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.athleteId} className="border-t border-line align-top">
-                  <td className="py-1.5 pr-2"><span className="num mr-1 text-muted">{r.shirtNumber}</span>{r.name}{r.isMinor && <span className="ml-1 rounded bg-raised px-1 text-[10px] text-tracking">U18</span>}</td>
+                <tr key={r.athleteId} className="border-t border-white/8">
+                  <td className="py-1.5 pr-2 whitespace-nowrap"><span className="num mr-1 text-muted">{r.shirtNumber}</span>{r.name}{r.isMinor && <span className="ml-1 rounded bg-raised px-1 text-[10px] text-tracking">U18</span>}</td>
                   {r.steps.map((s) => {
                     const dot = DOT[s.state] ?? { glyph: "○", className: "text-muted", label: s.state };
                     return <td key={s.step} className={`px-1 py-1.5 text-center ${dot.className}`} title={`${STEP_LABEL[s.step]}: ${dot.label}`}><span aria-label={`${STEP_LABEL[s.step]}: ${dot.label}`}>{dot.glyph}</span></td>;
@@ -138,12 +143,12 @@ function Tracker() {
                   <td className="py-1.5 pl-2">
                     {medical ? (
                       <button type="button" onClick={() => setScreenFor(r)}
-                        className={`rounded-md border px-2 py-1 text-xs ${r.medicalReview === "Needed" ? "border-caution/60 text-caution" : "border-line text-muted hover:text-text"}`}>
+                        className={`btn-quiet min-h-8 px-3.5 py-1 text-xs whitespace-nowrap ${r.medicalReview === "Needed" ? "border-caution/60 text-caution" : ""}`}>
                         {r.medicalReview === "Needed" ? "Review needed" : r.medicalReview === "Cleared" ? "Cleared" : "Health screen"}
                       </button>
                     ) : (
                       <button type="button" onClick={() => invite.mutate(r.athleteId)} disabled={invite.isPending}
-                        className="rounded-md border border-line px-2 py-1 text-xs text-muted hover:border-volt hover:text-text">Invite link</button>
+                        className="btn-quiet min-h-8 px-3.5 py-1 text-xs whitespace-nowrap">Invite link</button>
                     )}
                   </td>
                 </tr>
@@ -166,10 +171,16 @@ function Tracker() {
 }
 
 const TABS = [
-  { key: "tracker", label: "Onboarding tracker", roles: ["HeadOfPerformance", "Physio"] },
-  { key: "roster", label: "Roster import", roles: ["HeadOfPerformance"] },
+  { key: "tracker", label: "Players", roles: ["HeadOfPerformance", "Physio"] },
+  { key: "roster", label: "Add a squad", roles: ["HeadOfPerformance"] },
   { key: "thresholds", label: "Thresholds", roles: ["HeadOfPerformance", "Physio", "Coach"] },
 ] as const;
+
+const LEAD: Record<string, string> = {
+  tracker: "Send a player a link and they do the rest on their own phone, in about ten minutes.",
+  roster: "Drop in a spreadsheet of players. Every row is checked before anything is saved.",
+  thresholds: "The lines Redline compares with. Every one has a source.",
+};
 
 /** /setup: staff setup (brief §4.5): onboarding tracker and invite links, roster import, thresholds. */
 export default function SetupPage() {
@@ -177,17 +188,21 @@ export default function SetupPage() {
   const tabs = TABS.filter((t) => (t.roles as readonly string[]).includes(role));
   const [picked, setPicked] = useState<string | null>(null);
   const tab = tabs.find((t) => t.key === picked) ?? tabs[0];
+  const rows = useTracker(tabs.some((t) => t.key === "tracker")).data;
+  const waiting = rows?.filter((r) => !r.complete).length;
   return (
-    <div className="space-y-4">
-      <header>
-        <h1 className="display text-5xl leading-none font-extrabold uppercase">Setup</h1>
-        <nav aria-label="Setup" className="mt-2 flex flex-wrap gap-2" role="tablist">
-          {tabs.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={t.key === tab?.key} onClick={() => setPicked(t.key)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${t.key === tab?.key ? "border-volt text-text" : "border-line text-muted hover:text-text"}`}>{t.label}</button>
-          ))}
-        </nav>
-      </header>
+    <div className="mx-auto max-w-7xl space-y-6 pb-10">
+      <Stage title={waiting === undefined ? "Setup" : waiting === 0 ? "Everyone is set up" : `${waiting} player${waiting === 1 ? "" : "s"} still to set up`}
+        lead={LEAD[tab?.key ?? ""]}>
+        {tabs.length > 1 && (
+          <div aria-label="Setup" className="mt-7 flex flex-wrap gap-2" role="tablist">
+            {tabs.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={t.key === tab?.key} onClick={() => setPicked(t.key)}
+                className={`min-h-11 rounded-full px-5 text-sm ${t.key === tab?.key ? "glass-lit" : "glass text-muted hover:text-text"}`}>{t.label}</button>
+            ))}
+          </div>
+        )}
+      </Stage>
       {tab?.key === "tracker" && <Tracker />}
       {tab?.key === "roster" && <RosterImport />}
       {tab?.key === "thresholds" && <Thresholds />}

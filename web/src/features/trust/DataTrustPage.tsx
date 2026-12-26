@@ -30,7 +30,7 @@ function Share({ share, label }: { share: TrustShare; label: string }) {
         <span className={`num ${share.low ? "text-caution" : "text-text"}`}>{share.pct}%</span>
         <span className="num text-[10px] text-muted">{share.done}/{share.expected}{share.low && <span className="ml-1 text-caution">low</span>}</span>
       </div>
-      <div className="mt-0.5 h-1 rounded bg-line">
+      <div className="mt-0.5 h-1 rounded bg-white/12">
         <div className={`h-1 rounded ${share.low ? "bg-caution" : "bg-tracking/70"}`} style={{ width: `${share.pct}%` }} />
       </div>
     </div>
@@ -39,7 +39,7 @@ function Share({ share, label }: { share: TrustShare; label: string }) {
 
 function Row({ a }: { a: AthleteTrust }) {
   return (
-    <tr className="border-t border-line align-top">
+    <tr className="border-t border-white/8 align-top">
       <td className="py-2 pr-2">
         <Link to={`/players/${a.athleteId}`} className="hover:underline"><span className="num mr-1 text-muted">{a.shirtNumber}</span>{a.name}</Link>
         <span className="block text-[11px] text-muted">{a.positionLabel} · {a.historyDays} days of history</span>
@@ -60,7 +60,7 @@ function Row({ a }: { a: AthleteTrust }) {
         {a.suppressed.length === 0 ? <span className="text-xs text-ready">all shown</span> : (
           <ul className="flex flex-wrap gap-1">
             {a.suppressed.map((s) => (
-              <li key={s.metric} className="rounded border border-line px-1.5 py-0.5 text-[11px]" title={s.detail}>
+              <li key={s.metric} className="rounded-full border border-white/13 px-2 py-0.5 text-[11px]" title={s.detail}>
                 <span className="text-text">{s.metric}</span> <span className="text-muted">{STATE_TEXT[s.state] ?? s.state}{WITH_DETAIL.has(s.state) && `: ${s.detail}`}</span>
               </li>
             ))}
@@ -82,14 +82,14 @@ export default function DataTrustPage() {
   const t = trust.data;
   const low = t.athletes.filter((a) => [a.checkIns, a.rpe, a.gps].some((s) => s.low)).length;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="display text-5xl leading-none font-extrabold uppercase">Data trust</h1>
-          <p className="text-sm text-muted">{formatDate(t.from)} – {formatDate(t.to)} ({t.windowDays} days). A share below {t.lowCutoffPct}% is marked low. Days before an athlete's current consent was given are not counted.</p>
+          <h1 className="display text-6xl leading-[0.92] font-extrabold uppercase lg:text-7xl">Data trust</h1>
+          <p className="mt-3 max-w-3xl text-sm text-muted">{formatDate(t.from)} – {formatDate(t.to)} ({t.windowDays} days). A share below {t.lowCutoffPct}% is marked low. Days before an athlete's current consent was given are not counted.</p>
         </div>
         <div className="text-right">
-          <p className="num display text-5xl text-volt">{t.squadScore ?? "–"}<span className="text-xl text-muted">/100</span></p>
+          <p className="display text-7xl leading-none font-extrabold tabular-nums">{t.squadScore ?? "–"}<span className="text-xl text-muted">/100</span></p>
           <p className="text-xs text-muted">squad data quality · {low} athlete{low === 1 ? "" : "s"} with a low share</p>
         </div>
       </header>

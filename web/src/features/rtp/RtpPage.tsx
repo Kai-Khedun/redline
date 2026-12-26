@@ -39,7 +39,7 @@ function Criterion({ c, card, editable, actions }: { c: RtpCriterionLive; card: 
   const state = c.met === null ? { glyph: "–", word: "no value yet", className: "text-nodata" }
     : c.met ? { glyph: "✓", word: "met", className: "text-ready" } : { glyph: "✗", word: "not yet", className: "text-caution" };
   return (
-    <li className="border-t border-line py-1.5 text-xs">
+    <li className="border-t border-white/10 py-1.5 text-xs">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-text">{c.label}</span>
         <span className={`num shrink-0 ${state.className}`}>
@@ -55,8 +55,8 @@ function Criterion({ c, card, editable, actions }: { c: RtpCriterionLive; card: 
         {editable && !card.closed && (
           <label className="mt-1 flex items-center gap-2">Target %
             <input type="number" min={50} max={120} value={target} onChange={(e) => setTarget(e.target.value)}
-              className="num w-16 rounded border border-line bg-bg px-1.5 py-0.5 text-text" />
-            <button type="button" className="rounded border border-line px-2 py-0.5 hover:border-volt" disabled={actions.setTarget.isPending || Number(target) === c.targetPct}
+              className="field num min-h-8 w-18 px-2 py-0.5" />
+            <button type="button" className="btn-quiet min-h-8 px-3 py-0.5 text-xs text-text" disabled={actions.setTarget.isPending || Number(target) === c.targetPct}
               onClick={() => actions.setTarget.mutate({ caseId: card.caseId, criterionId: c.id, targetPct: Number(target) })}>Save</button>
           </label>
         )}
@@ -71,7 +71,7 @@ function CaseCard({ card, board, actions }: { card: RtpCard; board: RtpBoard; ac
   const style = transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined;
   const met = card.criteria.filter((c) => c.met).length;
   return (
-    <article ref={setNodeRef} style={style} className={`rounded-xl border bg-surface p-3 ${isDragging ? "z-10 border-volt shadow-lg" : "border-line"} ${card.closed ? "opacity-70" : ""}`}>
+    <article ref={setNodeRef} style={style} className={`glass rounded-2xl p-4 ${isDragging ? "z-10 bg-raised" : ""} ${card.closed ? "opacity-70" : ""}`}>
       <header className="flex items-start justify-between gap-2">
         <div>
           <Link to={`/players/${card.athleteId}`} className="font-semibold hover:underline"><span className="num mr-1 text-muted">{card.shirtNumber}</span>{card.name}</Link>
@@ -91,11 +91,11 @@ function CaseCard({ card, board, actions }: { card: RtpCard; board: RtpBoard; ac
           <p className="mt-2 text-[11px] uppercase tracking-wider text-muted">Staff-set criteria · {met} of {card.criteria.length} met</p>
           <ul>{card.criteria.map((c) => <Criterion key={c.id} c={c} card={card} editable={board.canMove} actions={actions} />)}</ul>
           {card.injury && <ChronicCurve points={card.chronicCurve} preInjury={card.preInjuryChronicAu} injuryDate={card.injury.dateOfInjury} />}
-          {card.stage === "ReturnToSport" && !card.closed && <SignOff card={card} signOffAs={board.signOffAs} actions={actions} />}
+          {card.stage === "ReturnToSport" && !card.closed && <SignOff card={card} signOffAs={board.signOffAs} actions={actions} className="mt-3 rounded-xl border border-white/10 p-3 text-xs" />}
           {draggable && (
             <label className="mt-2 flex items-center gap-2 text-xs whitespace-nowrap text-muted">Move to
               <select value={card.stage} onChange={(e) => actions.move.mutate({ caseId: card.caseId, stage: e.target.value })}
-                className="min-w-0 flex-1 rounded border border-line bg-bg px-1.5 py-1 text-text">
+                className="field min-h-9 min-w-0 flex-1 px-2 py-1">
                 {board.stages.filter((s) => s.key !== "ReturnToPerformance").map((s) => <option key={s.key} value={s.key}>{s.title}</option>)}
               </select>
             </label>
@@ -110,9 +110,9 @@ function Column({ stage, cards, board, actions }: { stage: RtpBoard["stages"][nu
   const { setNodeRef, isOver } = useDroppable({ id: `stage:${stage.key}` });
   return (
     <section ref={setNodeRef} aria-label={stage.title}
-      className={`flex min-h-48 w-64 shrink-0 flex-col gap-2 rounded-xl border p-2 xl:w-auto xl:min-w-0 ${cards.length > 0 ? "xl:flex-[1.7]" : "xl:flex-1"} ${isOver ? "border-volt bg-volt/5" : "border-line/60"}`}>
+      className={`flex min-h-48 w-64 shrink-0 flex-col gap-3 rounded-2xl border p-3 xl:w-auto xl:min-w-0 ${cards.length > 0 ? "xl:flex-[1.7]" : "xl:flex-1"} ${isOver ? "border-volt bg-volt/5" : "border-white/8 bg-white/[0.02]"}`}>
       <header className="px-1">
-        <h2 className="text-sm font-medium">{stage.title} <span className="num text-sm text-muted">{cards.length}</span></h2>
+        <h2 className="display text-xl leading-tight font-semibold">{stage.title} <span className="num text-sm text-muted">{cards.length}</span></h2>
         <p className="text-[11px] text-muted">{stage.description}</p>
       </header>
       {cards.map((c) => <CaseCard key={c.caseId} card={c} board={board} actions={actions} />)}
@@ -137,10 +137,10 @@ export default function RtpPage() {
   };
   const error = actions.move.error ?? actions.signOff.error ?? actions.setTarget.error;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 pb-10">
       <header>
-        <h1 className="display text-5xl leading-none font-extrabold uppercase">Return to play</h1>
-        <p className="max-w-3xl text-sm text-muted">{board.criteriaNote} Stages follow the return-to-sport continuum (Ardern et al. 2016) and control → chaos running (Taberner et al. 2019).</p>
+        <h1 className="display text-6xl leading-[0.92] font-extrabold uppercase lg:text-7xl">Return to play</h1>
+        <p className="mt-3 max-w-3xl text-sm text-muted">{board.criteriaNote} Stages follow the return-to-sport continuum (Ardern et al. 2016) and control → chaos running (Taberner et al. 2019).</p>
       </header>
       {error && <p role="alert" className="rounded-lg border border-caution/50 bg-caution/10 px-3 py-2 text-sm">{error.message}</p>}
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>

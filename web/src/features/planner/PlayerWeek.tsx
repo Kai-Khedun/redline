@@ -115,7 +115,7 @@ export function PlayerWeek({ athlete, setup, shown, bars, children }: {
       {width > 0 && (
         <>
           {drawable
-            ? <YourLine line={line} plan={{ today, at: shown ?? today }} label={label} className="h-56 md:h-72" />
+            ? <YourLine line={line} plan={{ today, at: shown ?? today }} mark={{ date: today, label: "Today" }} label={label} className="h-56 md:h-72" />
             : <p className="grid h-56 place-items-center text-center text-muted md:h-72">{firstName(athlete.name)}'s line starts after a month of training. The squad's week is below.</p>}
           <div className="relative">
             <div style={barsAt}>{bars}</div>

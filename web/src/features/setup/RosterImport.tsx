@@ -54,17 +54,17 @@ export function RosterImport() {
   const report = commit.data ?? check.data;
   const canImport = !!report && !commit.data && report.fileErrors.length === 0 && report.withErrors === 0 && report.ready > 0;
   return (
-    <Panel title="Roster import">
+    <Panel title="A spreadsheet of players">
       <label
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); void onFiles(e.dataTransfer.files); }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-8 text-center text-sm ${dragging ? "border-volt bg-volt/5" : "border-line"}`}>
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-12 text-center transition-colors ${dragging ? "border-tracking bg-tracking/10" : "border-white/20 hover:border-white/40"}`}>
         <span className="text-text">Drop a CSV here, or click to choose one</span>
         <span className="mt-1 text-xs text-muted">One row per athlete: first name, last name, date of birth, position, shirt number, height and body mass (foot optional).</span>
         <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => void onFiles(e.target.files)} />
       </label>
-      <button type="button" onClick={() => load(SAMPLE, "sample.csv")} className="mt-2 text-xs text-tracking underline">Try the sample file</button>
+      <button type="button" onClick={() => load(SAMPLE, "sample.csv")} className="btn-quiet mt-4">Try the sample file</button>
 
       {check.error && <p role="alert" className="mt-3 text-sm text-flag">{check.error.message}</p>}
       {report && (
@@ -74,12 +74,12 @@ export function RosterImport() {
           </p>
           {report.fileErrors.map((e) => <p key={e} role="alert" className="text-sm text-flag">{e}</p>)}
           <div>
-            <h3 className="text-xs uppercase tracking-wider text-muted">Column mapping</h3>
+            <h3 className="text-sm font-medium">Which column is which</h3>
             <div className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {report.fields.map((f) => (
                 <label key={f.key} className="text-xs text-muted first-letter:uppercase">{f.label}{f.required && " *"}
                   <select value={report.mapping[f.key] ?? ""} disabled={!!commit.data} onChange={(e) => remap(f.key, e.target.value)}
-                    className={`mt-0.5 w-full rounded border bg-bg px-1.5 py-1 text-sm text-text ${f.required && !report.mapping[f.key] ? "border-flag" : "border-line"}`}>
+                    className={`field mt-1 w-full text-sm ${f.required && !report.mapping[f.key] ? "border-flag" : ""}`}>
                     <option value="">(no column)</option>
                     {report.headers.map((h) => <option key={h} value={h}>{h}</option>)}
                   </select>
@@ -101,7 +101,7 @@ export function RosterImport() {
                   {report.rows.map((r) => {
                     const status = STATUS[r.status] ?? { text: r.status, className: "" };
                     return (
-                      <tr key={r.row} className="border-t border-line align-top">
+                      <tr key={r.row} className="border-t border-white/8 align-top">
                         <td className="num py-1 text-muted">{r.row}</td>
                         {report.fields.map((f) => {
                           const issue = r.issues.find((i) => i.field === f.key);
@@ -125,7 +125,7 @@ export function RosterImport() {
             <p className="text-sm text-ready">Imported {commit.data.ready} athletes. Nothing is collected until each one is onboarded: create their invite links in the tracker.</p>
           ) : (
             <button type="button" disabled={!canImport || commit.isPending} onClick={() => csv && commit.mutate({ csv, mapping, dryRun: false })}
-              className="rounded-lg bg-volt px-4 py-2 text-sm font-semibold text-bg disabled:opacity-40">
+              className="btn">
               {canImport ? `Import ${report.ready} athlete${report.ready === 1 ? "" : "s"}` : "Fix the rows marked in red to import"}
             </button>
           )}

@@ -28,9 +28,13 @@ function plotIn(width: number, height: number): Plot {
   return { left: 0, top: 14, width: Math.max(1, width - right), height: Math.max(1, height - 14 - 34) };
 }
 
+/** With more days than this, a dot for each would hide the line. */
+const MOST_DOTS = 40;
+
 /** In words, for people who don't see it: what it is, what it says, and how often it left the range. */
 export function describe(line: UsualLine): string {
   const area = AREAS[line.key]!;
+  if (area.badSide === null) return line.text;
   const known = line.points.filter((p) => p.side !== null);
   const out = known.filter((p) => p.side === area.badSide).length;
   const side = area.badSide === "Below" ? "below" : "above";
@@ -40,9 +44,11 @@ export function describe(line: UsualLine): string {
 /**
  * "Your line": the ribbon is the player's own usual range, the bright line is what was measured, and the glowing end is
  * the newest measurement. Without WebGL, on paper, and until the graphics chip is ready, the same shape is drawn plainly.
- * With a `plan` the line runs on past today, dashed, and the light sits on the day being looked at.
+ * With a `plan` the line runs on past today, dashed, and the light sits on the day being looked at. A `mark` names one day.
  */
-export function YourLine({ line, plan, label, className = "h-72" }: { line: UsualLine; plan?: Plan; label?: string; className?: string }) {
+export function YourLine({ line, plan, mark, label, className = "h-72" }: {
+  line: UsualLine; plan?: Plan; mark?: { date: string; label: string }; label?: string; className?: string;
+}) {
   const area = AREAS[line.key]!;
   const { today, at } = plan ?? {};
   const shape = useMemo(() => shapeOf(line.points, area.badSide, today && at ? { today, at } : undefined), [line.points, area.badSide, today, at]);
@@ -154,6 +160,8 @@ export function YourLine({ line, plan, label, className = "h-72" }: { line: Usua
   /** The dot the light sits on. It needs no mark of its own. */
   const light = (plan && shape.dots.find((dot) => dot.point.date === plan.at)) || newest;
   const last = line.points[line.points.length - 1]!;
+  const marked = mark && line.points.findIndex((p) => p.date === mark.date);
+  const markAt = marked === undefined || marked < 0 ? null : (marked / (line.points.length - 1)) * plot.width;
   const read = near === null ? null : shape.dots[near] ?? null;
 
   const look = (clientX: number) => {
@@ -179,19 +187,18 @@ export function YourLine({ line, plan, label, className = "h-72" }: { line: Usua
             </g>
             {/* A dot for each measurement, so it's clear what was measured and what only joins it up. */}
             <g key={line.key} className="line-dots">
-              {shape.dots.filter((dot) => dot !== light).map((dot) => (
+              {shape.dots.length <= MOST_DOTS && shape.dots.filter((dot) => dot !== light).map((dot) => (
                 dot.planned
                   ? <circle key={dot.point.date} {...spot(dot)} r={4.5} fill="var(--color-bg)" stroke={dot.out ? alarm : "var(--color-text)"} strokeWidth={1.75} />
                   : <circle key={dot.point.date} {...spot(dot)} r={line.key === "jump" ? 3.5 : 2} fill={dot.out ? alarm : "var(--color-text)"} opacity={line.key === "jump" ? 0.95 : 0.55} />
               ))}
             </g>
-            {plan && <line x1={shape.plan * plot.width} x2={shape.plan * plot.width} y1={0} y2={plot.height + 10} stroke="var(--color-text)" strokeOpacity={0.3} strokeDasharray="2 4" />}
+            {markAt !== null && <line x1={markAt} x2={markAt} y1={0} y2={plot.height + 10} stroke="var(--color-text)" strokeOpacity={0.3} strokeDasharray="2 4" />}
             {read && <line x1={spot(read).cx} x2={spot(read).cx} y1={0} y2={plot.height} stroke="var(--color-text)" strokeOpacity={0.25} />}
             <g fill="var(--color-muted)" fontSize={12}>
-              {shape.plan > 0 && <text x={0} y={plot.height + 26}>{formatShortDate(line.points[0]!.date)}</text>}
-              {plan
-                ? <text x={shape.plan * plot.width} y={plot.height + 26} textAnchor={shape.plan > 0 ? "middle" : "start"} fill="var(--color-text)">Today</text>
-                : <text x={spot(newest).cx} y={plot.height + 26} textAnchor="middle" fill="var(--color-text)">{last.value === null || line.key === "jump" ? formatShortDate(newest.point.date) : "Today"}</text>}
+              {(markAt === null || markAt > 90) && <text x={0} y={plot.height + 26}>{formatShortDate(line.points[0]!.date)}</text>}
+              {mark && markAt !== null && <text x={markAt} y={plot.height + 26} textAnchor={markAt > 40 ? "middle" : "start"} fill="var(--color-text)">{mark.label}</text>}
+              {!plan && <text x={spot(newest).cx} y={plot.height + 26} textAnchor="middle" fill="var(--color-text)">{last.value === null || line.key === "jump" ? formatShortDate(newest.point.date) : "Today"}</text>}
             </g>
           </g>
         </svg>
