@@ -118,14 +118,14 @@ const NO_READING = { glyph: "○", color: "var(--color-nodata)", words: "no read
 
 /** How to read each tab's charts, for someone who has never seen one. */
 const HOW_TO_READ: Partial<Record<TabKey, string>> = {
-  load: "Each bar is one day of training: minutes, times how hard the player said it felt. The blue line is recent training, where the past week counts most. The dotted line is what they're used to, over about a month. Blue well above dotted means more than they're used to. Faded bars: no rating was given, so it's estimated from team-mates' ratings of the same session.",
+  load: "Each bar is one day of training: minutes, times how hard the player said it felt. The white line is recent training, where the past week counts most. The dotted blue line is what they're used to, over about a month. White well above dotted means more than they're used to. Faded bars: no rating was given, so it's estimated from team-mates' ratings of the same session.",
   wellness: "Five short questions every morning, compared only with this player's own normal. Heart-rate variability is one sign of how the body is recovering. Single days jump around, so the line to watch is the seven-day average.",
   neuromuscular: "How high this player jumps in a short test, compared with their own recent tests. A lower jump can mean tired legs, so it's a reason to ask.",
 };
 
 /** The same, for a player reading about themselves. */
 const HOW_TO_READ_MINE: typeof HOW_TO_READ = {
-  load: "Each bar is one day of training: minutes, times how hard you said it felt. The blue line is your recent training, where the past week counts most. The dotted line is what you're used to, over about a month. Faded bars: you gave no rating, so it's estimated from team-mates' ratings of the same session.",
+  load: "Each bar is one day of training: minutes, times how hard you said it felt. The white line is your recent training, where the past week counts most. The dotted blue line is what you're used to, over about a month. Faded bars: you gave no rating, so it's estimated from team-mates' ratings of the same session.",
   wellness: "Your answers every morning, compared only with your own normal. Heart-rate variability is one sign of how your body is recovering. Single days jump around, so watch the seven-day average.",
   neuromuscular: "How high you jump in a short test, compared with your own recent tests.",
 };

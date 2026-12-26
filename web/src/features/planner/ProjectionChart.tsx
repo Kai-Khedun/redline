@@ -38,12 +38,12 @@ export function ProjectionChart({ athlete, setup }: { athlete: AthleteProjection
           <rect key={d.date} x={(x(d.date) ?? 0) - bar / 2} width={bar} y={y1(d.loadAu)} height={Math.max(0, y1(0) - y1(d.loadAu))}
             fill={d.isPlanned ? "none" : "white"} fillOpacity={0.24} stroke={d.isPlanned ? "white" : "none"} strokeOpacity={0.5} />
         ))}
-        <path d={ewma("chronicEwmaAu", false)} fill="none" stroke="var(--color-text)" strokeDasharray="5 4" strokeWidth={1.5} />
-        <path d={ewma("chronicEwmaAu", true)} fill="none" stroke="var(--color-text)" strokeDasharray="2 4" strokeWidth={1.5} opacity={0.7} />
-        <path d={ewma("acuteEwmaAu", false)} fill="none" stroke="var(--color-tracking)" strokeWidth={2.4} style={GLOW} />
-        <path d={ewma("acuteEwmaAu", true)} fill="none" stroke="var(--color-tracking)" strokeWidth={2.4} strokeDasharray="4 3" />
-        {last?.acuteEwmaAu != null && <EndLabel x={W - PAD.right + 6} y={y1(last.acuteEwmaAu)} color="var(--color-tracking)">Acute</EndLabel>}
-        {last?.chronicEwmaAu != null && <EndLabel x={W - PAD.right + 6} y={y1(last.chronicEwmaAu) + 12} color="var(--color-text)">Chronic</EndLabel>}
+        <path d={ewma("chronicEwmaAu", false)} fill="none" stroke="var(--color-tracking)" strokeDasharray="2 5" strokeWidth={2} strokeLinecap="round" />
+        <path d={ewma("chronicEwmaAu", true)} fill="none" stroke="var(--color-tracking)" strokeDasharray="2 5" strokeWidth={2} strokeLinecap="round" opacity={0.6} />
+        <path d={ewma("acuteEwmaAu", false)} fill="none" stroke="var(--color-text)" strokeWidth={2.4} style={GLOW} />
+        <path d={ewma("acuteEwmaAu", true)} fill="none" stroke="var(--color-text)" strokeWidth={2.4} strokeDasharray="7 5" />
+        {last?.acuteEwmaAu != null && <EndLabel x={W - PAD.right + 6} y={y1(last.acuteEwmaAu)} color="var(--color-text)">Acute</EndLabel>}
+        {last?.chronicEwmaAu != null && <EndLabel x={W - PAD.right + 6} y={y1(last.chronicEwmaAu) + 12} color="var(--color-tracking)">Chronic</EndLabel>}
         <DateAxis x={x} height={H1} />
       </Frame>
       <Frame height={H2} label={`${athlete.name}: acute vs chronic ratio (EWMA), with the typical range and review marker from the squad's thresholds`}>
@@ -57,7 +57,7 @@ export function ProjectionChart({ athlete, setup }: { athlete: AthleteProjection
         <path d={ratio(true)} fill="none" stroke="var(--color-text)" strokeWidth={2.4} strokeDasharray="4 3" />
         <DateAxis x={x} height={H2} />
       </Frame>
-      <p className="text-xs text-muted">Bars: daily load (outlined = planned). Lines: acute (7-day) and chronic (28-day) EWMA; dashed after today = projected with the same maths as the Load tab.</p>
+      <p className="text-xs text-muted">Bars: daily load (outlined = planned). White: acute load (7-day EWMA). Blue dots: chronic load (28-day EWMA). After today both are projected, with the same maths as the Load tab.</p>
     </div>
   );
 }

@@ -76,17 +76,22 @@ function Microcycle({ days, showsHealth }: { days: ReportDay[]; showsHealth: boo
   );
 }
 
-/** This week's load as a bar, with a mark at the player's own week before. The numbers are in the columns beside it. */
-function LoadBar({ now, before, most }: { now: number | null; before: number | null; most: number }) {
+/**
+ * This week's load as a bar, with a mark at the player's own week before. Each bar has its own scale, so its length never
+ * ranks one player against another. Without a week before there is nothing to compare with, and no bar.
+ */
+function LoadBar({ now, before }: { now: number | null; before: number | null }) {
+  if (before === null) return null;
+  const most = Math.max(1, now ?? 0, before);
   return (
     <span aria-hidden="true" className="relative block h-1.5 w-full min-w-16 rounded-full bg-white/8">
       <span className="grow-x absolute inset-y-0 left-0 rounded-full bg-tracking" style={{ width: `${((now ?? 0) / most) * 100}%` }} />
-      {before !== null && <span className="absolute -inset-y-1 w-0.5 rounded bg-text" style={{ left: `${(before / most) * 100}%` }} />}
+      <span className="absolute -inset-y-1 w-0.5 rounded bg-text" style={{ left: `calc(${(before / most) * 100}% - 1px)` }} />
     </span>
   );
 }
 
-function PlayerRow({ p, report, most }: { p: ReportPlayer; report: WeeklyReport; most: number }) {
+function PlayerRow({ p, report }: { p: ReportPlayer; report: WeeklyReport }) {
   const dates = DAY_NAMES.map((_, i) => {
     const d = new Date(`${report.weekStart}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + i);
@@ -105,7 +110,7 @@ function PlayerRow({ p, report, most }: { p: ReportPlayer; report: WeeklyReport;
       <td className="num px-1 text-right">{p.sessions}</td>
       <td className="num px-1 text-right">{p.matchMinutes || "–"}</td>
       <td className="num pr-1 pl-4 text-right">{load ? round(p.weekLoadAu) : <span className="text-muted">n/a</span>}</td>
-      <td className="px-2 print:hidden">{load && <LoadBar now={p.weekLoadAu} before={p.previousWeekLoadAu} most={most} />}</td>
+      <td className="px-2 print:hidden">{load && <LoadBar now={p.weekLoadAu} before={p.previousWeekLoadAu} />}</td>
       <td className="num px-1 text-right text-muted" title={load && p.previousWeekLoadAu === null ? "Joined during those days: no comparison" : undefined}>{load ? round(p.previousWeekLoadAu) : ""}</td>
       <td className="num px-1 text-right">
         {load ? round(p.hsrM) : ""}
@@ -125,7 +130,6 @@ function PlayerRow({ p, report, most }: { p: ReportPlayer; report: WeeklyReport;
 
 function Players({ report }: { report: WeeklyReport }) {
   const flagged = report.players.filter((p) => p.statuses.includes("Flag")).length;
-  const most = Math.max(1, ...report.players.flatMap((p) => [p.weekLoadAu ?? 0, p.previousWeekLoadAu ?? 0]));
   const caution = report.players.filter((p) => !p.statuses.includes("Flag") && p.statuses.includes("Caution")).length;
   return (
     <section aria-labelledby="players-title" className={PANE}>
@@ -143,14 +147,14 @@ function Players({ report }: { report: WeeklyReport }) {
               <th scope="col" className="px-1 text-right font-normal">Sessions</th>
               <th scope="col" className="px-1 text-right font-normal">Match min</th>
               <th scope="col" className="pr-1 pl-4 text-right font-normal">Load AU</th>
-              <th scope="col" className="w-1/5 px-2 text-left font-normal print:hidden">Mark: {report.isPartial ? "same days last week" : "last week"}</th>
+              <th scope="col" className="w-1/5 px-2 text-left font-normal print:hidden">This week, with a mark at their own {report.isPartial ? "same days last week" : "last week"}. Each bar has its own scale.</th>
               <th scope="col" className="px-1 text-right font-normal">{report.isPartial ? "Same days last wk" : "Last week"}</th>
               <th scope="col" className="px-1 text-right font-normal">HSR m</th>
               <th scope="col" className="px-1 text-right font-normal" title="Acute vs chronic load (EWMA 7:28) at the end of the week">A:C</th>
               {report.showsHealth && <th scope="col" className="px-1 text-right font-normal">Check-ins</th>}
             </tr>
           </thead>
-          <tbody>{report.players.map((p) => <PlayerRow key={p.athleteId} p={p} report={report} most={most} />)}</tbody>
+          <tbody>{report.players.map((p) => <PlayerRow key={p.athleteId} p={p} report={report} />)}</tbody>
         </table>
       </ScrollStrip>
       <p className="mt-1 text-xs text-muted">

@@ -176,11 +176,14 @@ const TABS = [
   { key: "thresholds", label: "Thresholds", roles: ["HeadOfPerformance", "Physio", "Coach"] },
 ] as const;
 
-const LEAD: Record<string, string> = {
-  tracker: "Send a player a link and they do the rest on their own phone, in about ten minutes.",
-  roster: "Drop in a spreadsheet of players. Every row is checked before anything is saved.",
-  thresholds: "The lines Redline compares with. Every one has a source.",
-};
+/** What the open tab is for. Only the Head of Performance can invite a player. */
+function leadOf(tab: string | undefined, role: string): string | undefined {
+  if (tab === "tracker" && role === "Physio") return "Who has done which step. Health screens open for the medical team only.";
+  if (tab === "tracker") return "Send a player a link to do their part on their own phone, in about ten minutes. Under 18, a parent or guardian has to confirm too.";
+  if (tab === "roster") return "Drop in a spreadsheet of players. Every row is checked before anything is saved.";
+  if (tab === "thresholds") return "The lines Redline compares with. Many come from published studies. The others are our own starting choices, and the club can change them.";
+  return undefined;
+}
 
 /** /setup: staff setup (brief §4.5): onboarding tracker and invite links, roster import, thresholds. */
 export default function SetupPage() {
@@ -193,7 +196,7 @@ export default function SetupPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
       <Stage title={waiting === undefined ? "Setup" : waiting === 0 ? "Everyone is set up" : `${waiting} player${waiting === 1 ? "" : "s"} still to set up`}
-        lead={LEAD[tab?.key ?? ""]}>
+        lead={leadOf(tab?.key, role)}>
         {tabs.length > 1 && (
           <div aria-label="Setup" className="mt-7 flex flex-wrap gap-2" role="tablist">
             {tabs.map((t) => (

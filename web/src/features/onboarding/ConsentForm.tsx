@@ -99,7 +99,8 @@ export function ConsentForm({ isMinor, version, choices: saved, hasGuardian, gua
                   className="switch" aria-describedby={`${type}-what`} />
               </label>
               <p className="mt-1 text-xs text-muted">
-                {choice?.pending ? "Waiting for your guardian to confirm."
+                {choices[type] !== current[type] ? "Not saved yet."
+                  : choice?.pending ? "Waiting for your guardian to confirm."
                   : choice?.givenBy ? `${choice.granted ? "On" : "Off"} since ${stamp(choice.since)}${choice.givenBy === "Guardian" ? ", confirmed by your guardian" : ""}.`
                   : "Not chosen yet."}
               </p>

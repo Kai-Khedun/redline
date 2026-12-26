@@ -136,7 +136,7 @@ For a player who goes over, it can suggest one lighter session. It never touches
 
 ![The way back, one step at a time](images/return-to-play.png)
 
-The line shows an injured player's usual training falling away and climbing back towards what it was before. Under it are the five steps from injured to back to playing, and how much has come back, always as a percentage of the player's own level before the injury. Science shows the same cases as a board, with the formulas. Going back to matches needs two signatures, from the physio and the head of performance, and both have to ask the player first:
+The line shows an injured player's usual training: falling while they're out and building up again. Under it are the five steps from injured to back to playing, and how much has come back, always as a percentage of the player's own level before the injury. Science shows the same cases as a board, with the formulas. Going back to matches needs two signatures, from the physio and the head of performance, and both have to ask the player first:
 
 - If he says he doesn't feel ready, neither can sign.
 - If he's unsure, or a criterion isn't met, they must write down why they're signing.

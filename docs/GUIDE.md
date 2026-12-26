@@ -90,7 +90,7 @@ The headline names whoever ends up well over what they're used to. The line is o
 
 ![Return to play](images/return-to-play.png)
 
-The line is the player's usual training since the injury, climbing back towards what it was before. Under it are the five steps from injured to playing, and how much of the player's *own* former level has returned. The last step needs two signatures and the player's own view.
+The line is the player's usual training since the injury: falling while they're out and building up again. Under it are the five steps from injured to playing, and how much of the player's *own* former level has returned. The last step needs two signatures and the player's own view.
 **Switch to Science** for the board and each criterion's formula. The Coach can't open this page.
 
 ### Match replay

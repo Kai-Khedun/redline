@@ -32,7 +32,7 @@ export function Thresholds() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted">
-        Every metric reads these values; the defaults and their sources are in the research notes. {canEdit ? "Changes are checked as a set before they're saved, and every view is recomputed at once." : "Only the Head of Performance can change them."}
+        Every metric reads these values. Where each default comes from, or that it's our own choice, is written beside it in AnalyticsDefaults.cs. {canEdit ? "Changes are checked as a set before they're saved, and every view is recomputed at once." : "Only the Head of Performance can change them."}
       </p>
       {save.error && <p role="alert" className="rounded-lg border border-flag/40 bg-flag/10 px-3 py-2 text-sm">{save.error.message}</p>}
       {canEdit && (

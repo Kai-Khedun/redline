@@ -35,8 +35,8 @@ export const AREAS: Record<string, Area> = {
     read: (p) => against(p, "lower than usual", "better than usual"),
   },
   heart: {
-    plain: "Heart-rate variability", short: "Heart", science: "HRV", badSide: "Below", each: "day",
-    about: (whose) => `The ribbon is ${whose} normal range. The line is a seven-day average, because single mornings jump around.`,
+    plain: "Heart-rate variability", short: "HRV", science: "HRV", badSide: "Below", each: "day",
+    about: (whose) => `The ribbon is ${whose} normal range. The line is a seven-day average, because single mornings jump around. It's one sign of recovery, not a check of the heart.`,
     method: "Line: 7-day mean lnRMSSD. Ribbon: 60-day mean ± half the 60-day SD (the smallest worthwhile change).",
     read: (p) => against(p, "below normal", "above normal"),
   },
@@ -52,10 +52,10 @@ export const AREAS: Record<string, Area> = {
     method: "Line: acute load (EWMA). Ribbon: the typical range around chronic load (EWMA). It describes training, it doesn't predict injury.",
     read: (p) => against(p, "less than usual", "more than usual"),
   },
-  // Its ribbon runs up to the player's old level, so the line climbs into it. No side of it is a warning.
+  // Its ribbon runs up to the player's old level, so the line leaves it after an injury and builds back up to it. No side of it is a warning.
   comeback: {
     plain: "The way back", short: "Way back", science: "Chronic load since the injury", badSide: null, each: "day",
-    about: (whose) => `The line is how much training ${whose === "your" ? "you're" : "they're"} used to, over about a month. The ribbon runs from the staff's guide up to ${whose} level before the injury.`,
+    about: (whose) => `The line is how much training ${whose === "your" ? "you're" : "they're"} used to, over about a month. It falls while a player is out, then builds up again. The ribbon runs from the staff's guide up to ${whose} level before the injury. Being in it isn't a green light: it's one of the things weighed up before playing again.`,
     method: "Line: chronic load (28-day EWMA). Ribbon: from the staff-set target up to the pre-injury chronic load.",
     read: (p, format) => `${format((p.value! / p.high!) * 100, 0)}% of before the injury`,
   },

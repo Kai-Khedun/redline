@@ -125,7 +125,7 @@ function Planner({ setup }: { setup: PlannerSetup }) {
 
   /** The players worth a look, and whoever was picked on the squad's line. */
   const faces = [...steppingUp.slice(0, NAMES_IN_HEADLINE), ...(chosen && !steppingUp.slice(0, NAMES_IN_HEADLINE).includes(chosen) ? [chosen] : [])]
-    .map((a) => ({ id: a.athleteId, name: a.name, firstName: firstName(a.name), number: a.shirtNumber, status: a.aboveTypicalDays > 0 ? "Caution" : "Available" }));
+    .map((a) => ({ id: a.athleteId, name: a.name, firstName: firstName(a.name), number: a.shirtNumber, status: null, ...(a.aboveTypicalDays > 0 ? { note: "more than usual" } : {}) }));
   const pick = (id: number) => {
     setSelected(id);
     picture.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });

@@ -29,6 +29,9 @@ export interface Shape {
   plan: number;
 }
 
+/** Whether there is a line to draw: at least two readings with a usual range to compare them with. */
+export const drawable = (points: UsualPoint[]) => points.filter((p) => p.value !== null && p.low !== null).length > 1;
+
 export type BadSide = "Below" | "Above" | null;
 
 /** A line that runs on into a plan. */

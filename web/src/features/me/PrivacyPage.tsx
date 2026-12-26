@@ -8,7 +8,7 @@ const GIVEN_BY: Record<string, string> = { Self: "you", Guardian: "your guardian
 
 /**
  * /me/privacy: the Consent Centre (brief §4.6). The same toggles and wording as onboarding, who sees what, and the
- * full history of every decision. Switching something off takes effect at once for every staff view.
+ * full history of every decision. Something switched off stops for every staff view as soon as it is saved.
  */
 export default function PrivacyPage() {
   const centre = useConsentCentre();
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
   const c = centre.data;
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-10">
-      <Stage title="My privacy" lead="Change any choice at any time. Switching something off takes effect straight away." />
+      <Stage title="My privacy" lead="Change any choice at any time, then press Save changes. What you switch off stops as soon as it's saved." />
       {c.turnedEighteen && (
         <div role="status" className="rounded-2xl border border-caution/50 bg-caution/10 p-5">
           <p className="font-semibold">You're 18 now: these choices are yours.</p>

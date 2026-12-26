@@ -4,7 +4,7 @@ import { useView } from "../../state/view";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt, formatShortDate, signed } from "../../ui/format";
-import { DateAxis, Frame, PAD, RIBBON, YGrid, dateScale, valueScale } from "./chart";
+import { DateAxis, Frame, PAD, YGrid, dateScale, valueScale } from "./chart";
 
 /** CMJ trend vs the rolling baseline. Changes inside the typical error render faded as "within noise" (brief §5.6). */
 export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
@@ -33,7 +33,7 @@ export function NeuromuscularTab({ athleteId }: { athleteId: number }) {
           <p className="mb-3 rounded-xl border border-white/13 px-4 py-3 text-sm text-muted">Building baseline ({view.baselineTests}/{view.testsNeeded} tests). Changes are shown once there are {view.testsNeeded} earlier tests to compare with.</p>
         )}
         <Frame height={H} label="CMJ jump height per test against the rolling baseline and its noise band">
-          <path d={noise} {...RIBBON} />
+          <path d={noise} fill="var(--color-text)" opacity={0.09} />
           <YGrid y={y} format={(v) => `${v}`} />
           <path d={base} fill="none" stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="4 3" />
           {tests.map((t) => (

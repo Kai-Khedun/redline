@@ -32,16 +32,16 @@ function LoadChart({ view, science }: { view: LoadView; science: boolean }) {
       <YGrid y={y} format={(v) => (science ? fmt(v) : "")} />
       {days.map((d) => (
         <rect key={d.date} x={(x(d.date) ?? 0) - bar / 2} y={y(d.loadAu)} width={bar} height={y(0) - y(d.loadAu)} rx={1.5}
-          fill="white" fillOpacity={d.imputedSessions > 0 ? 0.1 : 0.24}>
+          fill="white" fillOpacity={d.imputedSessions > 0 ? 0.1 : 0.24} {...(d.imputedSessions > 0 ? { stroke: "white", strokeOpacity: 0.45, strokeDasharray: "2 2" } : {})}>
           <title>{`${formatShortDate(d.date)}: ${fmt(d.loadAu)} AU${d.imputedSessions ? " (includes an imputed RPE)" : ""}`}</title>
         </rect>
       ))}
       {!locked && (
         <>
-          <path d={path("chronicEwmaAu")} fill="none" stroke="var(--color-text)" strokeOpacity={0.7} strokeWidth={2} strokeDasharray="2 4" strokeLinecap="round" />
-          <path d={path("acuteEwmaAu")} fill="none" stroke="var(--color-tracking)" strokeWidth={2.4} strokeLinecap="round" style={GLOW} />
-          {last?.acuteEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.acuteEwmaAu)} color="var(--color-tracking)">{science ? `Acute ${fmt(last.acuteEwmaAu)}` : "Recent"}</EndLabel>}
-          {last?.chronicEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.chronicEwmaAu) + 12} color="var(--color-text)">{science ? `Chronic ${fmt(last.chronicEwmaAu)}` : "Used to"}</EndLabel>}
+          <path d={path("chronicEwmaAu")} fill="none" stroke="var(--color-tracking)" strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />
+          <path d={path("acuteEwmaAu")} fill="none" stroke="var(--color-text)" strokeWidth={2.4} strokeLinecap="round" style={GLOW} />
+          {last?.acuteEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.acuteEwmaAu)} color="var(--color-text)">{science ? `Acute ${fmt(last.acuteEwmaAu)}` : "Recent"}</EndLabel>}
+          {last?.chronicEwmaAu != null && <EndLabel x={x(last.date) ?? 0} y={y(last.chronicEwmaAu) + 12} color="var(--color-tracking)">{science ? `Chronic ${fmt(last.chronicEwmaAu)}` : "Used to"}</EndLabel>}
         </>
       )}
       <DateAxis x={x} height={H} />
@@ -181,6 +181,9 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
         </Panel>
         <Panel title={method === "Ewma" ? "Ratio over time (EWMA)" : "Ratio over time (uncoupled rolling)"}>
           {locked ? <EmptyState title={`Not shown until ${view.ewma.daysNeeded} days of history`} /> : <div className={view.isLowCompliance ? "opacity-50" : ""}><RatioChart view={view} method={method} /></div>}
+          {method === "Ewma" && !locked && view.ewma.typicalLow !== null && (
+            <p className="mt-2 text-xs text-muted">Typical range {view.ewma.typicalLow}–{view.ewma.typicalHigh}: one setting for every player. Being inside it doesn't mean safe, and being above it doesn't predict an injury.</p>
+          )}
           {method === "UncoupledRolling" && <p className="mt-2 text-xs text-muted">No band on this view: there is no published "typical range" for the uncoupled ratio.</p>}
         </Panel>
       </div>

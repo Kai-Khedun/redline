@@ -5,6 +5,7 @@ import type { CheckInAnswers, Me, MyRtp, MyWeek, SessionToRate } from "../../api
 import { formatDate, formatShortDate } from "../../ui/format";
 import { AREAS } from "../../ui/line/areas";
 import { LinePicture } from "../../ui/line/LinePicture";
+import { drawable } from "../../ui/line/shape";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
 import { Stage } from "../../ui/Stage";
 import { Big, ErrorText } from "../onboarding/ConsentForm";
@@ -17,16 +18,22 @@ const AthleteCardView = lazy(() => import("../onboarding/CardMint").then((m) => 
 
 const weekday = new Intl.DateTimeFormat("en-ZA", { weekday: "short", timeZone: "UTC" });
 
-/** The top of the player's day: their own line. It opens on the mornings, so a check-in moves the end of it. */
+/**
+ * The top of the player's day: their own line. Until today's check-in is done it opens on training, so yesterday's
+ * answers don't sit above today's questions. It never opens on something the player chose not to share.
+ */
 function MyLine({ me }: { me: Me }) {
   const lines = useLines(me.athleteId);
   const [choice, setChoice] = useState<string | null>(null);
   const all = lines.data?.lines ?? [];
-  const shown = all.find((l) => l.key === choice) ?? all[0];
   const waiting = me.wellnessAllowed && !me.checkIn;
+  const besides = ["training", "jump"].map((key) => all.find((l) => l.key === key)).find((l) => l && drawable(l.points));
+  const opening = waiting || !me.wellnessAllowed ? besides ?? all[0] : all[0];
+  const shown = all.find((l) => l.key === choice) ?? opening;
+  const nudge = waiting && (choice === null || choice === "mornings");
   return (
     <Stage title={`Hi ${me.firstName}`}
-      lead={waiting ? "Answer five quick questions and today joins your line." : shown && <span className="text-text first-letter:uppercase">{shown.text}</span>}
+      lead={nudge ? "Five quick questions are waiting below. There are no right answers." : shown && <span className="text-text first-letter:uppercase">{shown.text}</span>}
       aside={me.reminder && <p className="text-sm text-muted">Check-in reminder at {me.reminder}</p>}>
       {lines.isPending && <div className="h-52 md:h-72"><Loading label="Drawing your line" /></div>}
       {lines.isError && <div className="mt-6"><QueryError error={lines.error} /></div>}
@@ -35,11 +42,16 @@ function MyLine({ me }: { me: Me }) {
           <LinePicture line={shown} mine className="mt-4 h-48 md:h-72" />
           <div role="group" aria-label="Your lines" className="relative z-10 mt-4 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
             {all.map((l) => (
-              <button key={l.key} type="button" aria-pressed={l === shown} aria-label={AREAS[l.key]!.plain} onClick={() => setChoice(l.key)}
+              <button key={l.key} type="button" aria-pressed={l === shown} onClick={() => setChoice(l.key)}
                 className={`min-h-10 rounded-full px-1 text-[13px] sm:px-5 sm:text-sm ${l === shown ? "glass-lit" : "glass text-muted hover:text-text"}`}>{AREAS[l.key]!.short}</button>
             ))}
           </div>
-          <p className="mt-4 max-w-2xl text-sm text-muted">{AREAS[shown.key]!.about("your")}</p>
+          {drawable(shown.points) && (
+            <p className="mt-4 max-w-2xl text-sm text-muted">
+              {AREAS[shown.key]!.about("your")}
+              {shown.key === "mornings" && " There are no right answers. A low morning is something to talk about, not a bad mark."}
+            </p>
+          )}
         </>
       )}
     </Stage>

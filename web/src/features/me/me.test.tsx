@@ -15,12 +15,22 @@ const me: Me = {
 };
 
 /** No line yet: enough for the page to stand, without a drawing. */
-const lines = {
+const building = {
   first: "mornings",
   lines: [{ key: "mornings", availability: "BuildingBaseline", numbers: true, level: "NotEnoughData", text: "Building a usual range", reason: null, have: 6, need: 14, points: [] }],
 };
 
-function renderWith(data: Me) {
+/** Training has a line; the mornings are there, unless the player keeps them to themselves. */
+const twoLines = (mornings: "Available" | "NotConsented") => {
+  const points = [1, 2, 3].map((d) => ({ date: `2026-12-0${d}`, value: 1, low: 0.8, high: 1.3, side: "Inside" }));
+  const line = { numbers: true, level: "Green", reason: null, have: 0, need: 0, availability: "Available", points };
+  return { first: "mornings", lines: [
+    { ...line, key: "mornings", text: mornings === "Available" ? "Morning answers as usual" : "Morning answers: not available", availability: mornings, points: mornings === "Available" ? points : [] },
+    { ...line, key: "training", text: "Training as usual" },
+  ] };
+};
+
+function renderWith(data: Me, lines: object = building) {
   useSession.setState({ role: "Athlete", athleteId: 13 });
   const calls: { url: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
@@ -55,7 +65,21 @@ describe("athlete app", () => {
   it("opens on the player's own line, or on how far along it is", async () => {
     renderWith(me);
     expect(await screen.findByText("Building your line")).toBeInTheDocument();
-    expect(screen.getByText("Answer five quick questions and today joins your line.")).toBeInTheDocument();
+    expect(screen.getByText("Five quick questions are waiting below. There are no right answers.")).toBeInTheDocument();
+  });
+
+  it("keeps yesterday's answers out of sight until today's questions are answered", async () => {
+    renderWith(me, twoLines("Available"));
+    expect(await screen.findByRole("button", { name: "Training" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Mornings" }));
+    expect(screen.getByText(/not a bad mark/)).toBeInTheDocument();
+  });
+
+  it("never opens on what the player chose not to share, and says it was their choice", async () => {
+    renderWith({ ...me, wellnessAllowed: false }, twoLines("NotConsented"));
+    expect(await screen.findByRole("button", { name: "Training" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Mornings" }));
+    expect(screen.getByText(/You've chosen not to share this/)).toBeInTheDocument();
   });
 
   it("asks for nothing the athlete's consent doesn't cover", async () => {

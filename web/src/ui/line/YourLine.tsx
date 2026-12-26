@@ -44,10 +44,10 @@ export function describe(line: UsualLine): string {
 /**
  * "Your line": the ribbon is the player's own usual range, the bright line is what was measured, and the glowing end is
  * the newest measurement. Without WebGL, on paper, and until the graphics chip is ready, the same shape is drawn plainly.
- * With a `plan` the line runs on past today, dashed, and the light sits on the day being looked at. A `mark` names one day.
+ * With a `plan` the line runs on past today, dashed, and the light sits on the day being looked at. A `mark` names one day. `calm` keeps the end from beating, whatever it says.
  */
-export function YourLine({ line, plan, mark, label, className = "h-72" }: {
-  line: UsualLine; plan?: Plan; mark?: { date: string; label: string }; label?: string; className?: string;
+export function YourLine({ line, plan, mark, label, calm = false, className = "h-72" }: {
+  line: UsualLine; plan?: Plan; mark?: { date: string; label: string }; label?: string; calm?: boolean; className?: string;
 }) {
   const area = AREAS[line.key]!;
   const { today, at } = plan ?? {};
@@ -63,7 +63,7 @@ export function YourLine({ line, plan, mark, label, className = "h-72" }: {
   const wake = useRef(() => {});
 
   // A planned line beats only on a day that needs a look.
-  const alert = plan ? shape?.end.out === 1 : line.level === "Red" || line.level === "Amber" || line.level === "Load";
+  const alert = !calm && (plan ? shape?.end.out === 1 : line.level === "Red" || line.level === "Amber" || line.level === "Load");
   useEffect(() => {
     wanted.current = { shape, alarm: line.level === "Red" ? FLAG : CAUTION, alert };
     wake.current();
