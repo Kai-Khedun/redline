@@ -3,7 +3,7 @@ import type { UsualLine } from "../../api/types";
 import { fmt, formatShortDate } from "../format";
 import { AREAS } from "./areas";
 import { LineLight, ROOM, type Plot } from "./light";
-import { between, paths, shapeOf, type Shape } from "./shape";
+import { between, paths, shapeOf, type Plan, type Shape } from "./shape";
 
 /** The line arrives from the left once; after that it flows from one area or player into the next. */
 const ARRIVE_MS = 1300;
@@ -19,9 +19,12 @@ const CAUTION = [1, 0.69, 0.13] as const; // --color-caution
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const arrive = (t: number) => 1 - (1 - t) ** 3;
 
-/** Room around the line: on the right for today's glow and its label, below for the dates. */
+/** Room on the right of the line, for today's glow and its label. */
+export const roomRight = (width: number) => (width < 560 ? 44 : 92);
+
+/** Room around the line: on the right, and below for the dates. */
 function plotIn(width: number, height: number): Plot {
-  const right = width < 560 ? 44 : 92;
+  const right = roomRight(width);
   return { left: 0, top: 14, width: Math.max(1, width - right), height: Math.max(1, height - 14 - 34) };
 }
 
@@ -37,10 +40,12 @@ export function describe(line: UsualLine): string {
 /**
  * "Your line": the ribbon is the player's own usual range, the bright line is what was measured, and the glowing end is
  * the newest measurement. Without WebGL, on paper, and until the graphics chip is ready, the same shape is drawn plainly.
+ * With a `plan` the line runs on past today, dashed, and the light sits on the day being looked at.
  */
-export function YourLine({ line, className = "h-72" }: { line: UsualLine; className?: string }) {
+export function YourLine({ line, plan, label, className = "h-72" }: { line: UsualLine; plan?: Plan; label?: string; className?: string }) {
   const area = AREAS[line.key]!;
-  const shape = useMemo(() => shapeOf(line.points, area.badSide), [line.points, area.badSide]);
+  const { today, at } = plan ?? {};
+  const shape = useMemo(() => shapeOf(line.points, area.badSide, today && at ? { today, at } : undefined), [line.points, area.badSide, today, at]);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -51,7 +56,8 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
 
   const wake = useRef(() => {});
 
-  const alert = line.level === "Red" || line.level === "Amber" || line.level === "Load";
+  // A planned line beats only on a day that needs a look.
+  const alert = plan ? shape?.end.out === 1 : line.level === "Red" || line.level === "Amber" || line.level === "Load";
   useEffect(() => {
     wanted.current = { shape, alarm: line.level === "Red" ? FLAG : CAUTION, alert };
     wake.current();
@@ -145,6 +151,8 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
   const alarm = line.level === "Red" ? "var(--color-flag)" : "var(--color-caution)";
   const spot = (dot: Shape["dots"][number]) => ({ cx: dot.x * plot.width, cy: (1 - dot.y) * plot.height });
   const newest = shape.dots[shape.dots.length - 1]!;
+  /** The dot the light sits on. It needs no mark of its own. */
+  const light = (plan && shape.dots.find((dot) => dot.point.date === plan.at)) || newest;
   const last = line.points[line.points.length - 1]!;
   const read = near === null ? null : shape.dots[near] ?? null;
 
@@ -156,7 +164,7 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
   };
 
   return (
-    <div ref={box} role="img" aria-label={describe(line)} className={`relative ${className}`}
+    <div ref={box} role="img" aria-label={label ?? describe(line)} className={`relative ${className}`}
       onPointerMove={(e) => look(e.clientX)} onPointerDown={(e) => look(e.clientX)} onPointerLeave={() => setNear(null)}>
       <canvas ref={canvas} className={`pointer-events-none absolute max-w-none transition-opacity duration-300 print:hidden ${lit ? "" : "opacity-0"}`}
         style={{ inset: -ROOM, width: `calc(100% + ${2 * ROOM}px)`, height: `calc(100% + ${2 * ROOM}px)` }} />
@@ -167,16 +175,23 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
               <path d={plain.band} fill="var(--color-tracking)" fillOpacity={0.14} stroke="var(--color-tracking)" strokeOpacity={0.35} strokeWidth={1} />
               <path d={plain.inside} stroke="var(--color-text)" />
               <path d={plain.outside} stroke={alarm} />
-              <circle {...spot(newest)} r={6} fill={newest.out ? alarm : "var(--color-tracking)"} stroke="none" />
+              <circle {...spot(light)} r={6} fill={light.out ? alarm : "var(--color-tracking)"} stroke="none" />
             </g>
             {/* A dot for each measurement, so it's clear what was measured and what only joins it up. */}
             <g key={line.key} className="line-dots">
-              {shape.dots.slice(0, -1).map((dot) => <circle key={dot.point.date} {...spot(dot)} r={line.key === "jump" ? 3.5 : 2} fill={dot.out ? alarm : "var(--color-text)"} opacity={line.key === "jump" ? 0.95 : 0.55} />)}
+              {shape.dots.filter((dot) => dot !== light).map((dot) => (
+                dot.planned
+                  ? <circle key={dot.point.date} {...spot(dot)} r={4.5} fill="var(--color-bg)" stroke={dot.out ? alarm : "var(--color-text)"} strokeWidth={1.75} />
+                  : <circle key={dot.point.date} {...spot(dot)} r={line.key === "jump" ? 3.5 : 2} fill={dot.out ? alarm : "var(--color-text)"} opacity={line.key === "jump" ? 0.95 : 0.55} />
+              ))}
             </g>
+            {plan && <line x1={shape.plan * plot.width} x2={shape.plan * plot.width} y1={0} y2={plot.height + 10} stroke="var(--color-text)" strokeOpacity={0.3} strokeDasharray="2 4" />}
             {read && <line x1={spot(read).cx} x2={spot(read).cx} y1={0} y2={plot.height} stroke="var(--color-text)" strokeOpacity={0.25} />}
             <g fill="var(--color-muted)" fontSize={12}>
-              <text x={0} y={plot.height + 26}>{formatShortDate(line.points[0]!.date)}</text>
-              <text x={spot(newest).cx} y={plot.height + 26} textAnchor="middle" fill="var(--color-text)">{last.value === null || line.key === "jump" ? formatShortDate(newest.point.date) : "Today"}</text>
+              {shape.plan > 0 && <text x={0} y={plot.height + 26}>{formatShortDate(line.points[0]!.date)}</text>}
+              {plan
+                ? <text x={shape.plan * plot.width} y={plot.height + 26} textAnchor={shape.plan > 0 ? "middle" : "start"} fill="var(--color-text)">Today</text>
+                : <text x={spot(newest).cx} y={plot.height + 26} textAnchor="middle" fill="var(--color-text)">{last.value === null || line.key === "jump" ? formatShortDate(newest.point.date) : "Today"}</text>}
             </g>
           </g>
         </svg>

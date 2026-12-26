@@ -57,6 +57,29 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 34px -10px rgb(61 217 255 / 0.5);
 }
 
+/* The one thing to do next, and everything else you can do. */
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.5rem 1.4rem;
+  border-radius: 999px;
+  background: var(--color-volt); color: var(--color-bg);
+  font-size: 0.9rem; font-weight: 500;
+  box-shadow: 0 0 30px -10px rgb(212 255 58 / 0.7);
+  transition: filter 0.15s, opacity 0.15s;
+  &:hover { filter: brightness(1.1); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+@utility btn-quiet {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.5rem 1.25rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.13);
+  font-size: 0.9rem;
+  transition: background-color 0.15s;
+  &:hover { background: rgb(255 255 255 / 0.11); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+
 @utility display {
   font-family: var(--font-display);
   letter-spacing: 0.01em;
@@ -76,6 +99,14 @@
 }
 /* Where a line is on show the glass is darker, so the light stands out. */
 .stage { background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(4 8 12 / 0.55) 45%, rgb(4 8 12 / 0.72)); }
+/* The usual range, standing up: from less on the left to more on the right. */
+.ribbon {
+  border-inline: 1px solid rgb(61 217 255 / 0.45);
+  background:
+    linear-gradient(90deg, rgb(61 217 255 / 0.2), transparent 14%, transparent 86%, rgb(61 217 255 / 0.2)),
+    linear-gradient(180deg, transparent, rgb(61 217 255 / 0.11) 50%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent);
+}
 .line-dots { animation: line-dots 0.5s 0.75s both; }
 @keyframes line-dots { from { opacity: 0; } }
 

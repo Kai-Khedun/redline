@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { BriefItem, ConstellationPlayer, SquadOverview } from "../../api/types";
 import { useSession } from "../../state/session";
 import { useView } from "../../state/view";
-import { PlayerDot } from "../../ui/PlayerDot";
+import { Faces } from "../../ui/Faces";
+import { Stage } from "../../ui/Stage";
 import { AREAS } from "../../ui/line/areas";
 import { YourLine } from "../../ui/line/YourLine";
 import { PlayerLink } from "../player/PlayerLink";
@@ -38,26 +39,9 @@ function Reason({ item, firstName }: { item: BriefItem; firstName: string }) {
   return (
     <div>
       <Why item={item} className="max-w-xl text-lg leading-snug" />
-      <PlayerLink id={item.athleteId} className="group mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-volt px-5 text-sm font-medium text-bg">
+      <PlayerLink id={item.athleteId} className="btn group mt-5">
         Open {firstName}'s page <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
       </PlayerLink>
-    </div>
-  );
-}
-
-/** Choose whose line to look at. Their dot travels to their page from here. */
-function Faces({ items, chosen, onChoose, player }: { items: BriefItem[]; chosen: number; onChoose: (id: number) => void; player: (id: number) => ConstellationPlayer | undefined }) {
-  return (
-    <div role="group" aria-label="Whose line to show" className="-ml-1.5 flex flex-wrap gap-2">
-      {items.map((item) => (
-        <button key={item.athleteId} type="button" aria-pressed={item.athleteId === chosen} onClick={() => onChoose(item.athleteId)}
-          className={`flex items-center gap-3 rounded-full py-1.5 pr-5 pl-1.5 text-left transition-colors ${item.athleteId === chosen ? "glass" : "border border-transparent opacity-70 hover:opacity-100"}`}>
-          <PlayerDot id={item.athleteId} number={player(item.athleteId)?.shirtNumber ?? ""} status="Flag" size="sm" />
-          {/* A phone has room for first names only. */}
-          <span className="font-medium sm:hidden">{player(item.athleteId)?.firstName ?? item.name}</span>
-          <span className="font-medium max-sm:hidden">{item.name}</span>
-        </button>
-      ))}
     </div>
   );
 }
@@ -70,21 +54,20 @@ export function WhoToTalkTo({ brief, players, children }: { brief: SquadOverview
   const flagged = brief.items.filter((i) => i.section === "needs-a-look");
   const player = (id: number) => players.find((p) => p.id === id);
   const firstName = (item: BriefItem) => player(item.athleteId)?.firstName ?? item.name;
+  const face = (item: BriefItem) => ({ id: item.athleteId, name: item.name, firstName: firstName(item), number: player(item.athleteId)?.shirtNumber ?? "", status: "Flag" });
   const [choice, setChoice] = useState<number | null>(null);
   const role = useSession((s) => s.role);
   const shown = flagged.find((i) => i.athleteId === choice) ?? flagged[0];
   const line = shown?.line ?? null;
   const area = line && AREAS[line.key];
   return (
-    <section aria-labelledby="today" className="glass stage relative overflow-hidden rounded-3xl px-6 pt-8 pb-5 md:px-10 md:pt-10">
-      <h1 id="today" className="rise display text-6xl leading-[0.92] font-extrabold uppercase lg:text-7xl xl:text-8xl">{headline(flagged.map(firstName))}</h1>
-      <div className="relative z-10 mt-5 flex flex-wrap-reverse items-end justify-between gap-x-10 gap-y-6">
-        {shown && <Reason key={shown.athleteId} item={shown} firstName={firstName(shown)} />}
-        <div className="rise space-y-5 self-start" style={{ ["--i" as string]: 2 }}>
-          {flagged.length > 1 && <Faces items={flagged} chosen={shown!.athleteId} onChoose={setChoice} player={player} />}
+    <Stage title={headline(flagged.map(firstName))} lead={shown && <Reason key={shown.athleteId} item={shown} firstName={firstName(shown)} />}
+      aside={(
+        <div className="space-y-5">
+          {flagged.length > 1 && <Faces people={flagged.map(face)} chosen={shown!.athleteId} onChoose={setChoice} />}
           {children}
         </div>
-      </div>
+      )}>
       {shown && line && area && (
         <figure className="mt-2">
           <YourLine line={line} className="h-60 md:h-72" />
@@ -98,7 +81,7 @@ export function WhoToTalkTo({ brief, players, children }: { brief: SquadOverview
           {role === "Coach" ? `The numbers behind this are health data, so only ${firstName(shown)} and the performance and medical staff see the line.` : "Not enough measurements yet to draw a line."}
         </p>
       )}
-    </section>
+    </Stage>
   );
 }
 

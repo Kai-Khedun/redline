@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
 import type { AthleteProjection, PlannerSetup } from "../../api/types";
+import { useWidth } from "../../ui/useWidth";
 import { HIGHEST, LOWEST, along, swarm } from "./swarm";
 
 const DOT = { phone: 25, screen: 36 };
@@ -12,20 +12,6 @@ const NAMED_DOTS = 5;
 const NAME_ROOM = 90;
 
 export const firstName = (name: string) => name.split(" ")[0] ?? name;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (!box) return;
-    setWidth(box.clientWidth);
-    const watch = new ResizeObserver(() => setWidth(box.clientWidth));
-    watch.observe(box);
-    return () => watch.disconnect();
-  }, []);
-  return { ref, width };
-}
 
 interface Props {
   athletes: AthleteProjection[];
@@ -60,8 +46,8 @@ export function SquadLine({ athletes, bands, ratioOf, selected, onSelect }: Prop
   return (
     <div>
       <div ref={ref} className="relative" style={{ height: HEIGHT }}>
-        <div aria-hidden="true" className="absolute inset-y-0 rounded-2xl bg-surface" style={{ left: at(bands.typicalLow), width: at(bands.typicalHigh) - at(bands.typicalLow) }} />
-        <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-line" />
+        <div aria-hidden="true" className="ribbon absolute inset-y-0" style={{ left: at(bands.typicalLow), width: at(bands.typicalHigh) - at(bands.typicalLow) }} />
+        <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-white/15" />
         {width > 0 && (
           <ul aria-label="The squad, from less to more than they're used to">
             {[...dots].sort((a, b) => a.ratio - b.ratio).map(({ id, ratio, athlete }) => {

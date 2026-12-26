@@ -23,9 +23,20 @@ export interface Shape {
   out: Float32Array;
   /** The newest measurement: where the line glows. */
   end: { x: number; y: number; out: number };
-  /** What was really measured. */
-  dots: { x: number; y: number; out: boolean; point: UsualPoint }[];
+  /** What was really measured, or is planned. */
+  dots: { x: number; y: number; out: boolean; planned: boolean; point: UsualPoint }[];
+  /** Where the plan begins, from 0 to 1. After it nothing is measured yet, so the line is dashed. Past 1 when nothing is planned. */
+  plan: number;
 }
+
+/** A line that runs on into a plan. */
+export interface Plan {
+  /** The last day that really happened. */
+  today: string;
+  /** The day the light sits on. */
+  at: string;
+}
+const NOTHING_PLANNED = 2;
 
 const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
@@ -58,9 +69,10 @@ export function smooth(xs: number[], ys: number[]): (x: number) => number {
 /**
  * Turns measurements into a shape. `badSide` is the side of the range that needs a look: below for how a player feels
  * and jumps, above for how much they train. A day without a measurement leaves a gap in the line: nothing is made up.
- * Returns null when there is no range to draw yet.
+ * Returns null when there is no range to draw yet. With a `plan`, the days after today are planned and the light sits on
+ * the day being looked at, instead of on the newest measurement.
  */
-export function shapeOf(points: UsualPoint[], badSide: "Below" | "Above"): Shape | null {
+export function shapeOf(points: UsualPoint[], badSide: "Below" | "Above", plan?: Plan): Shape | null {
   const ranged = points.filter((p) => p.low !== null && p.high !== null);
   const measured = points.filter((p) => p.value !== null);
   if (ranged.length < 2 || measured.length === 0) return null;
@@ -83,13 +95,14 @@ export function shapeOf(points: UsualPoint[], badSide: "Below" | "Above"): Shape
   const joined = measured.slice(1).flatMap((p, i) => (points.indexOf(p) - points.indexOf(measured[i]!) === 1 ? [[place(measured[i]!), place(p)] as const] : []));
   const [firstRanged, lastRanged] = [place(ranged[0]!), place(ranged[ranged.length - 1]!)];
 
-  const dots = measured.map((p) => ({ x: place(p), y: height(p.value!), out: p.side === badSide, point: p }));
-  const newest = dots[dots.length - 1]!;
+  const dots = measured.map((p) => ({ x: place(p), y: height(p.value!), out: p.side === badSide, planned: plan !== undefined && p.date > plan.today, point: p }));
+  const newest = dots.find((d) => d.point.date === plan?.at) ?? dots[dots.length - 1]!;
   const shape: Shape = {
     value: new Float32Array(SAMPLES), low: new Float32Array(SAMPLES), high: new Float32Array(SAMPLES),
     line: new Float32Array(SAMPLES), band: new Float32Array(SAMPLES), out: new Float32Array(SAMPLES),
     end: { x: newest.x, y: newest.y, out: newest.out ? 1 : 0 },
     dots,
+    plan: plan ? (time(plan.today) - start) / span : NOTHING_PLANNED,
   };
   for (let i = 0; i < SAMPLES; i++) {
     const x = i / (SAMPLES - 1);
@@ -111,7 +124,7 @@ export function between(from: Shape, to: Shape, share: number): Shape {
   return {
     value: mix(from.value, to.value), low: mix(from.low, to.low), high: mix(from.high, to.high),
     line: mix(from.line, to.line), band: mix(from.band, to.band), out: mix(from.out, to.out),
-    end: { x: step(from.end.x, to.end.x), y: step(from.end.y, to.end.y), out: step(from.end.out, to.end.out) }, dots: to.dots,
+    end: { x: step(from.end.x, to.end.x), y: step(from.end.y, to.end.y), out: step(from.end.out, to.end.out) }, dots: to.dots, plan: to.plan,
   };
 }
 

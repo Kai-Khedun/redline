@@ -17,11 +17,12 @@ uniform sampler2D shape;      // row 0: value, low, high, line; row 1: band, out
 uniform vec4 plot;            // left, bottom, width, height in pixels
 uniform vec2 size;            // of the canvas
 uniform vec3 calm, alarm, end; // end: the newest measurement's x, y and whether it is outside
-uniform float time, shown, dense, alert;
+uniform float time, shown, dense, alert, plan; // plan: where the planned days begin
 out vec4 light;
 
 const float LAST = ${SAMPLES - 1}.;
 const int NEAR = 9; // pieces of the line to look at on each side
+const float DASH = 15., GAP = .42; // of a planned line: pixels from one dash to the next, and the share left open
 vec4 row(float x, int which) {
   float at = clamp(x, 0., 1.) * LAST;
   int i = int(at);
@@ -53,7 +54,8 @@ void main() {
   // Light that spills a little past the edges, so the ribbon seems to shine.
   float past = max(a.y - p.y, p.y - a.z) / px;
   glowing += (1. - within) * exp(-max(past, 0.) / 26.) * .07;
-  vec3 sum = calm * glowing * ribbon;
+  float ahead = smoothstep(plan, plan + .02, p.x);
+  vec3 sum = calm * glowing * ribbon * (1. - .35 * ahead);
 
   // The line: the distance in CSS pixels to its nearest piece, so it is equally thick everywhere and its ends are round.
   vec2 here = p * plot.zw / dense;
@@ -64,6 +66,7 @@ void main() {
   for (int i = max(middle - NEAR, 0); i < min(middle + NEAR, ${SAMPLES - 1}); i++) {
     vec4 to = texelFetch(shape, ivec2(i + 1, 0), 0);
     float on = min(from.w, to.w);
+    if (float(i) / LAST > plan && fract(float(i) * apart / DASH) < GAP) on = 0.;
     if (on > .01) {
       vec2 start = vec2(float(i) * apart, from.x * plot.w / dense), piece = vec2(apart, (to.x - from.x) * plot.w / dense);
       float d = distance(here, start + piece * clamp(dot(here - start, piece) / dot(piece, piece), 0., 1.));
@@ -104,6 +107,7 @@ export class LineLight {
   private readonly rows = new Float32Array(SAMPLES * 2 * 4);
   private places: Record<string, WebGLUniformLocation | null> | null = null;
   private end: Shape["end"] = { x: 1, y: 0, out: 0 };
+  private plan = 2;
 
   /** Null when the browser has no WebGL 2: the plain drawing stays. */
   static create(canvas: HTMLCanvasElement): LineLight | null {
@@ -139,13 +143,14 @@ export class LineLight {
     if (this.places) return true;
     const { gl, program, parallel } = this;
     if (gl.isContextLost() || (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))) return false;
-    this.places = Object.fromEntries(["plot", "size", "calm", "alarm", "end", "time", "shown", "dense", "alert"].map((name) => [name, gl.getUniformLocation(program, name)]));
+    this.places = Object.fromEntries(["plot", "size", "calm", "alarm", "end", "time", "shown", "dense", "alert", "plan"].map((name) => [name, gl.getUniformLocation(program, name)]));
     return true;
   }
 
   /** Sends a shape to the graphics chip. Only needed when it changes. */
   load(shape: Shape): void {
     this.end = shape.end;
+    this.plan = shape.plan;
     for (let i = 0; i < SAMPLES; i++) {
       this.rows.set([shape.value[i]!, shape.low[i]!, shape.high[i]!, shape.line[i]!], i * 4);
       this.rows.set([shape.band[i]!, shape.out[i]!, 0, 0], (SAMPLES + i) * 4);
@@ -173,6 +178,7 @@ export class LineLight {
     gl.uniform1f(places["shown"]!, look.shown);
     gl.uniform1f(places["dense"]!, dense);
     gl.uniform1f(places["alert"]!, look.alert ? 1 : 0);
+    gl.uniform1f(places["plan"]!, this.plan);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 }

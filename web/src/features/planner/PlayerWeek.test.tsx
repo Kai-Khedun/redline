@@ -1,17 +1,14 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import type { AthleteProjection, PlannerSetup } from "../../api/types";
-import { PlayerWeek } from "./PlayerWeek";
+import type { AthleteProjection } from "../../api/types";
+import { WeekInWords } from "./PlayerWeek";
 
-const setup = { bands: { typicalLow: 0.8, typicalHigh: 1.3 }, templates: [] } as unknown as PlannerSetup;
 /** A player with these projected ratios for Thursday 10 December and the days after it. */
 const player = (ratios: (number | null)[], availability = "Available") => ({
   athleteId: 27, name: "Kayden Moodley", availability, suggestion: null, noSuggestion: null,
-  days: ratios.map((acwrEwma, i) => ({ date: `2026-12-${10 + i}`, isPlanned: true, acwrEwma })),
+  days: ratios.map((acwrEwma, i) => ({ date: `2026-12-${10 + i}`, isPlanned: true, acwrEwma, band: acwrEwma === null ? null : acwrEwma > 1.3 ? "AboveTypical" : "Typical" })),
 }) as unknown as AthleteProjection;
-const show = (athlete: AthleteProjection) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><PlayerWeek athlete={athlete} setup={setup} stale={false} onApply={() => {}} /></MemoryRouter></QueryClientProvider>);
+const show = (athlete: AthleteProjection) => render(<WeekInWords athlete={athlete} />);
 
 describe("a player's week in plain words", () => {
   it("names the days that add up to more than usual", () => {

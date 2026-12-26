@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePlannerProjection, usePlannerSetup } from "../../api/hooks";
 import type { AthleteProjection, PlannerSetup } from "../../api/types";
 import { useSession } from "../../state/session";
 import { useView } from "../../state/view";
+import { Faces } from "../../ui/Faces";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
+import { Stage } from "../../ui/Stage";
 import { list } from "../../ui/format";
-import { PlayerWeek } from "./PlayerWeek";
+import { AREAS } from "../../ui/line/areas";
+import { PlayerLink } from "../player/PlayerLink";
+import { PlayerWeek, Suggestion, WeekInNumbers, WeekInWords } from "./PlayerWeek";
 import { Projections } from "./Projections";
 import { SquadLine, firstName } from "./SquadLine";
 import { WeekBars, weekday } from "./WeekBars";
@@ -94,6 +98,7 @@ function Planner({ setup }: { setup: PlannerSetup }) {
   // The projection on screen may be for an older plan (debounce + request time): don't let a stale suggestion be applied.
   const stale = request !== current || projection.isFetching || projection.isPlaceholderData;
   const athletes = projection.data?.athletes ?? [];
+  const picture = useRef<HTMLDivElement>(null);
   const week = useWeekPlayer(projection.data !== undefined, setup.days.length - 1);
   const shown = setup.days[week.day]?.date ?? null;
 
@@ -118,32 +123,52 @@ function Planner({ setup }: { setup: PlannerSetup }) {
   if (projection.isError) return <QueryError error={projection.error} />;
   if (!projection.data) return <Loading label="Working out the week" />;
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-14 pb-10">
-      <section className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-end">
-        <div>
-          <h1 aria-live="polite" className="rise display text-6xl leading-[1.06] font-extrabold uppercase md:text-7xl">{headline(steppingUp.map((a) => firstName(a.name)))}</h1>
-          <p className="mt-6 max-w-md text-lg text-muted">Drag a day up or down to make it harder or easier. The squad moves with it.</p>
-          {changed && <button type="button" onClick={() => setPlan(initialPlan(setup))} className="mt-5 rounded-full bg-raised px-5 py-2.5 text-sm hover:bg-line">Back to the club's plan</button>}
-        </div>
-        <WeekBars setup={setup} plan={plan} shown={shown} onShow={(date) => week.show(setup.days.findIndex((d) => d.date === date))}
-          onChange={(date, key) => setPlan((p) => setSquadDay(setup, p, date, key))} />
-      </section>
+  /** The players worth a look, and whoever was picked on the squad's line. */
+  const faces = [...steppingUp.slice(0, NAMES_IN_HEADLINE), ...(chosen && !steppingUp.slice(0, NAMES_IN_HEADLINE).includes(chosen) ? [chosen] : [])]
+    .map((a) => ({ id: a.athleteId, name: a.name, firstName: firstName(a.name), number: a.shirtNumber, status: a.aboveTypicalDays > 0 ? "Caution" : "Available" }));
+  const pick = (id: number) => {
+    setSelected(id);
+    picture.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
+  const bars = (
+    <WeekBars setup={setup} plan={plan} shown={shown} onShow={(date) => week.show(setup.days.findIndex((d) => d.date === date))}
+      onChange={(date, key) => setPlan((p) => setSquadDay(setup, p, date, key))} />
+  );
 
-      <section aria-labelledby="line">
+  return (
+    <div className="mx-auto max-w-7xl space-y-8 pb-10">
+      <Stage title={headline(steppingUp.map((a) => firstName(a.name)))} lead={chosen && <WeekInWords athlete={chosen} />}
+        aside={chosen && <Faces people={faces} chosen={chosen.athleteId} onChoose={setSelected} />}>
+        <div ref={picture} className="scroll-mt-24">
+          {chosen ? (
+            <PlayerWeek athlete={chosen} setup={setup} shown={shown} bars={bars}>
+              {science ? <WeekInNumbers athlete={chosen} /> : <Suggestion athlete={chosen} setup={setup} stale={stale} onApply={apply} />}
+              <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+                Drag a day up or down to make it harder or easier. The line and the squad move with it.
+                {changed && <button type="button" onClick={() => setPlan(initialPlan(setup))} className="btn-quiet text-text">Back to the club's plan</button>}
+              </p>
+            </PlayerWeek>
+          ) : bars}
+        </div>
+        {chosen && (
+          <p className="mt-6 border-t border-white/10 pt-4 text-sm text-muted">
+            {science ? AREAS.training!.method : AREAS.training!.about("their")} After today it's the plan. <PlayerLink id={chosen.athleteId} className="border-b border-muted/60 text-text hover:border-text">Open {firstName(chosen.name)}'s page</PlayerLink>
+          </p>
+        )}
+      </Stage>
+
+      <section aria-labelledby="line" className="glass rounded-3xl p-6 md:p-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 id="line" className="display flex items-center gap-3 text-3xl font-semibold">{shown ? `The squad by ${weekday(shown)} night` : "The squad today"} {science && <InfoChip metricKey="acwr-ewma" />}</h2>
-          <button type="button" onClick={week.toggle} className="rounded-full bg-raised px-5 py-2.5 text-sm hover:bg-line">{week.playing ? "Pause" : "Play the week"}</button>
+          <button type="button" onClick={week.toggle} className="btn-quiet">{week.playing ? "Pause" : "Play the week"}</button>
         </div>
-        <SquadLine athletes={athletes} bands={setup.bands} ratioOf={ratioOf} selected={selected ?? chosen?.athleteId ?? null} onSelect={setSelected} />
+        <SquadLine athletes={athletes} bands={setup.bands} ratioOf={ratioOf} selected={selected ?? chosen?.athleteId ?? null} onSelect={pick} />
         <div className="mt-4 max-w-3xl space-y-2">
-          <p className="text-sm text-muted">Each dot is a player. It compares their recent training with their own past month, never with a team-mate. Going over is a reason to talk, not a prediction.</p>
+          <p className="text-sm text-muted">Each dot is a player. It compares their recent training with their own past month, never with a team-mate. The staff set the range from {Math.round(setup.bands.typicalLow * 100)}% to {Math.round(setup.bands.typicalHigh * 100)}% for everyone. Going over is a reason to talk, not a prediction. Pick a dot to see that player's line.</p>
           <NotShown athletes={athletes} />
+          {!science && <p className="text-sm text-muted">Match day copies the last match, so someone who didn't play is planned a day off. After a match, players who played less than 45 minutes are planned a top-up instead of recovery, as the club has done all season. Dragging a day sets it for everyone.</p>}
         </div>
       </section>
-
-      {!science && chosen && <PlayerWeek key={chosen.athleteId} athlete={chosen} setup={setup} stale={stale} onApply={apply} />}
-      {!science && <p className="max-w-3xl text-sm text-muted">Match day copies the last match, so someone who didn't play is planned a day off. After a match, players who played less than 45 minutes are planned a top-up instead of recovery, as the club has done all season. Dragging a day sets it for everyone.</p>}
 
       {science && (
         <>

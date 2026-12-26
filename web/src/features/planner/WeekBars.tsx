@@ -19,7 +19,7 @@ interface Props {
   onChange: (date: string, key: string) => void;
 }
 
-/** The week as seven bars. Drag one up or down (or use the arrow keys) to make that day harder or easier for the squad. */
+/** The week as seven bars, each under its day on the player's line. Drag one up or down (or use the arrow keys) to make that day harder or easier for the squad. */
 export function WeekBars({ setup, plan, shown, onShow, onChange }: Props) {
   // The sessions a day can be, easiest first.
   const steps = setup.templates
@@ -40,7 +40,7 @@ export function WeekBars({ setup, plan, shown, onShow, onChange }: Props) {
 
   return (
     <div>
-    <ol className="grid grid-cols-7 gap-1.5 sm:gap-3" aria-label="The week ahead">
+    <ol className="grid grid-cols-7" aria-label="The week ahead">
       {setup.days.map((day, i) => {
         const key = plan.squad[day.date] ?? "off";
         const session = setup.templates.find((t) => t.key === key);
@@ -51,15 +51,15 @@ export function WeekBars({ setup, plan, shown, onShow, onChange }: Props) {
         const isShown = day.date === shown;
         const name = session ? plainSession(session.title) : "Off";
         const set = (next: string) => { if (next !== key) onChange(day.date, next); };
-        const fill = match ? "bg-text" : changed ? "bg-volt" : isShown ? "bg-text/55" : "bg-text/30 group-hover:bg-text/45";
+        const fill = match ? "bg-text" : changed ? "bg-volt" : isShown ? "bg-tracking/80" : "bg-white/20 group-hover:bg-white/35";
         return (
-          <li key={day.date} className="min-w-0">
+          <li key={day.date} className="min-w-0 px-[3px] sm:px-1.5">
             {match || step < 0 ? (
-              <div className="flex h-36 items-end" aria-hidden="true"><div className={`grow-y w-full rounded-t-md ${fill}`} style={{ height, ["--i" as string]: i }} /></div>
+              <div className="flex h-28 items-end" aria-hidden="true"><div className={`grow-y w-full rounded-t-md ${fill}`} style={{ height, ["--i" as string]: i }} /></div>
             ) : (
               <div ref={i === 0 ? track : undefined} role="slider" tabIndex={0} aria-label={`${weekday(day.date)}'s session`} aria-orientation="vertical"
                 aria-valuemin={0} aria-valuemax={steps.length - 1} aria-valuenow={step} aria-valuetext={`${name}, ${session?.effort ?? "rest"}`}
-                className="group flex h-36 cursor-ns-resize touch-none items-end rounded-t-md"
+                className="group flex h-28 cursor-ns-resize touch-none items-end rounded-t-md"
                 onPointerDown={(e) => { track.current = e.currentTarget; e.currentTarget.setPointerCapture(e.pointerId); onShow(day.date); set(under(e.clientY)); }}
                 onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) set(under(e.clientY)); }}
                 onKeyDown={(e) => {
@@ -75,7 +75,7 @@ export function WeekBars({ setup, plan, shown, onShow, onChange }: Props) {
               </div>
             )}
             <button type="button" aria-pressed={isShown} onClick={() => onShow(day.date)}
-              className={`block w-full border-t-2 pt-2 pb-1 text-left transition-colors ${isShown ? "border-volt" : "border-line hover:border-muted"}`}>
+              className={`block w-full border-t-2 pt-2 pb-1 text-left transition-colors ${isShown ? "border-tracking" : "border-white/15 hover:border-muted"}`}>
               <span className="display block text-xl leading-none font-semibold">{weekday(day.date, "short")}</span>
               <span className="mt-1.5 hidden text-sm leading-tight sm:block">{name}</span>
               {!match && <span className="mt-1 hidden text-xs text-muted sm:block">{session?.effort}</span>}

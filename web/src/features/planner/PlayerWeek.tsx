@@ -1,12 +1,21 @@
-import type { AthleteProjection, PlannerSetup } from "../../api/types";
-import { list } from "../../ui/format";
-import { PlayerLink } from "../player/PlayerLink";
+import { useMemo, type ReactNode } from "react";
+import type { AthleteProjection, PlannerSetup, UsualLine } from "../../api/types";
+import { YourLine, roomRight } from "../../ui/line/YourLine";
+import { fmt, list } from "../../ui/format";
+import { useWidth } from "../../ui/useWidth";
 import { plainSession } from "../squad/Microcycle";
 import { firstName } from "./SquadLine";
-import { along } from "./swarm";
 import { weekday } from "./WeekBars";
 
+/** Days up to and including today that lead into the plan. A phone has room for today only. */
+const PAST_DAYS = { screen: 7, phone: 1 };
+const PHONE_WIDTH = 560;
+
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+/** The bands come from the unrounded numbers, so they decide, not the rounded ratio. */
+const isMore = (band: string | null) => band === "AboveTypical" || band === "RapidIncrease";
+const moreDays = (athlete: AthleteProjection) => athlete.days.filter((d) => d.isPlanned && isMore(d.band));
 
 /** What the suggested change does for the player, in one sentence. */
 function gain(s: NonNullable<AthleteProjection["suggestion"]>) {
@@ -16,54 +25,104 @@ function gain(s: NonNullable<AthleteProjection["suggestion"]>) {
   return "Then fewer days stand out.";
 }
 
-/** One player's week in plain words, and the one change that would ease it. */
-export function PlayerWeek({ athlete, setup, stale, onApply }: { athlete: AthleteProjection; setup: PlannerSetup; stale: boolean; onApply: () => void }) {
+/** One player's week in a sentence. */
+export function WeekInWords({ athlete }: { athlete: AthleteProjection }) {
   const name = firstName(athlete.name);
-  const { typicalLow: low, typicalHigh: high } = setup.bands;
-  const planned = athlete.days.filter((d) => d.isPlanned);
-  const more = planned.filter((d) => d.acwrEwma !== null && d.acwrEwma > high);
-  const unknown = planned.every((d) => d.acwrEwma === null);
+  const more = moreDays(athlete);
+  const unknown = athlete.days.filter((d) => d.isPlanned).every((d) => d.acwrEwma === null);
+  return (
+    <>
+      <p>
+        {unknown ? <>We can't compare {name}'s week yet: there isn't a month of training to compare with.</>
+          : more.length === 0 ? <>{name}'s recent training stays close to what they're used to, or below it.</>
+          : <>By the end of <span className="text-text">{list(more.map((d) => weekday(d.date)))}</span>, {name}'s recent training adds up to more than they're used to.</>}
+      </p>
+      {athlete.availability === "Modified" && <p className="mt-2 text-sm">{name} has limited availability, so agree this week with the medical staff first. "Used to" means the past month only, which may be below {name}'s full training.</p>}
+    </>
+  );
+}
+
+/** The same week as three ratios, for staff who read them. */
+export function WeekInNumbers({ athlete }: { athlete: AthleteProjection }) {
+  const ratios = [["Today", athlete.todayAcwrEwma], ["Highest planned", athlete.peakAcwrEwma], ["End of the week", athlete.endAcwrEwma]] as const;
+  return (
+    <div>
+      <dl className="flex gap-8">
+        {ratios.map(([label, value]) => <div key={label}><dt className="text-sm text-muted">{label}</dt><dd className="display mt-1 text-4xl leading-none font-semibold tabular-nums">{fmt(value, 2)}</dd></div>)}
+      </dl>
+      <p className="mt-3 text-sm text-muted">Acute vs chronic load (EWMA)</p>
+    </div>
+  );
+}
+
+/** The one change that would ease a player's week, or that there is none. */
+export function Suggestion({ athlete, setup, stale, onApply }: { athlete: AthleteProjection; setup: PlannerSetup; stale: boolean; onApply: () => void }) {
+  const name = firstName(athlete.name);
   const title = (key: string) => plainSession(setup.templates.find((t) => t.key === key)?.title ?? key).toLowerCase();
   const s = athlete.suggestion;
+  if (!s) return athlete.noSuggestion ? <p className="text-muted">No single lighter session changes that. Playing {name}, and how much, is the coach's call.</p> : null;
+  return (
+    <div>
+      <p><span className="block text-lg leading-snug">Try {title(s.toTemplateKey)} instead of {title(s.fromTemplateKey)} on {weekday(s.date)}.</span><span className="mt-1 block text-sm text-muted">{gain(s)} It's an idea to weigh up, not a decision.</span></p>
+      <button type="button" disabled={stale} onClick={onApply} className="btn mt-4 disabled:cursor-wait">Try it for {name}</button>
+    </div>
+  );
+}
+
+/** The player's training as "your line": what they did up to today, and where the plan would take it. */
+function lineOf(athlete: AthleteProjection, setup: PlannerSetup, past: number): UsualLine {
+  const { typicalLow, typicalHigh } = setup.bands;
+  const shown = [...athlete.days.filter((d) => !d.isPlanned).slice(-past), ...athlete.days.filter((d) => d.isPlanned)];
+  return {
+    key: "training", level: moreDays(athlete).length > 0 ? "Load" : "Green", availability: "Available", text: "", reason: "", numbers: true, have: 0, need: 0, unit: "AU/day",
+    points: shown.map((d) => {
+      const known = d.acwrEwma !== null && d.chronicEwmaAu !== null;
+      return {
+        date: d.date, value: d.acuteEwmaAu,
+        low: known ? d.chronicEwmaAu! * typicalLow : null, high: known ? d.chronicEwmaAu! * typicalHigh : null,
+        side: !known ? null : isMore(d.band) ? "Above" : d.band === "BelowTypical" ? "Below" : "Inside",
+      };
+    }),
+  };
+}
+
+/**
+ * The picture the planner is about: a player's own line running into the week ahead, with the squad's seven days under
+ * it as bars. Each bar stands under its day on the line, so a drag down here is a bend up there.
+ */
+export function PlayerWeek({ athlete, setup, shown, bars, children }: {
+  athlete: AthleteProjection; setup: PlannerSetup;
+  /** The day the squad is shown on, or null for today. The light sits there. */
+  shown: string | null;
+  bars: ReactNode;
+  /** Beside the bars, under the days that have been. */
+  children: ReactNode;
+}) {
+  const { ref, width } = useWidth();
+  const past = width < PHONE_WIDTH ? PAST_DAYS.phone : PAST_DAYS.screen;
+  const line = useMemo(() => lineOf(athlete, setup, past), [athlete, setup, past]);
+  const today = athlete.days.filter((d) => !d.isPlanned).at(-1)?.date ?? "";
+  const steps = past + setup.days.length - 1; // from the first day on the picture to the last
+  const drawable = line.points.filter((p) => p.low !== null).length > 1;
+  const more = moreDays(athlete);
+  const label = `${athlete.name}'s training for the week ahead, against what they're used to. ${more.length === 0 ? "No planned day is above their usual range." : `Above their usual range by the end of ${list(more.map((d) => weekday(d.date)))}.`}`;
+  /** Where the bars start and how wide they are, so that each is centred under its day. */
+  const line_ = width - roomRight(width);
+  const barsAt = { marginLeft: ((past - 0.5) / steps) * line_, width: (setup.days.length / steps) * line_ };
 
   return (
-    <section aria-label={athlete.name} className="grid items-center gap-x-12 gap-y-8 rounded-2xl bg-surface p-6 lg:grid-cols-2 lg:p-8">
-      <div>
-        <h2 className="display text-4xl leading-none font-extrabold uppercase">{athlete.name}</h2>
-        <p className="mt-3 text-lg text-muted">
-          {unknown ? <>We can't compare {name}'s week yet: there isn't a month of training to compare with.</>
-            : more.length === 0 ? <>{name}'s recent training stays close to what they're used to, or below it.</>
-            : <>By the end of <span className="text-text">{list(more.map((d) => weekday(d.date)))}</span>, {name}'s recent training adds up to more than they're used to.</>}
-        </p>
-        {athlete.availability === "Modified" && <p className="mt-2 text-sm text-muted">{name} has limited availability, so agree this week with the medical staff first. "Used to" means the past month only, which may be below {name}'s full training.</p>}
-        <p className="mt-4 text-sm"><PlayerLink id={athlete.athleteId} className="border-b border-muted/60 hover:border-text">Open {name}'s page</PlayerLink></p>
-      </div>
-
-      <div>
-        <ol aria-hidden="true" className="relative grid h-32 grid-cols-7">
-          <span className="absolute inset-x-0 rounded-md bg-raised" style={{ bottom: `${along(low) * 100}%`, height: `${(along(high) - along(low)) * 100}%` }} />
-          {planned.map((d) => (
-            <li key={d.date} className="relative">
-              {d.acwrEwma !== null && (
-                <span className="absolute inset-x-0 bottom-0 h-full transition-transform duration-700 ease-[cubic-bezier(0.3,0.9,0.2,1)]" style={{ transform: `translateY(${-along(d.acwrEwma) * 100}%)` }}>
-                  <span className={`absolute bottom-0 left-1/2 size-3.5 -translate-x-1/2 translate-y-1/2 rounded-full transition-colors duration-500 ${d.acwrEwma > high ? "bg-caution" : "bg-text"}`} />
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-        <ol aria-hidden="true" className="mt-2 grid grid-cols-7 text-center text-xs text-muted">{planned.map((d) => <li key={d.date}>{weekday(d.date, "short")}</li>)}</ol>
-        <p className="mt-2 text-xs text-muted">The band runs from {Math.round(low * 100)}% to {Math.round(high * 100)}% of {name}'s own past month. The staff set that range for everyone. A dot above it is more than usual.</p>
-      </div>
-
-      {s ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-6 lg:col-span-2">
-          <p className="max-w-xl"><span className="block text-text">Try {title(s.toTemplateKey)} instead of {title(s.fromTemplateKey)} on {weekday(s.date)}.</span><span className="text-muted">{gain(s)} It's an idea to weigh up, not a decision.</span></p>
-          <button type="button" disabled={stale} onClick={onApply} className="rounded-full bg-volt px-6 py-3 font-semibold text-bg hover:brightness-110 disabled:cursor-wait disabled:opacity-60">Try it for {name}</button>
-        </div>
-      ) : athlete.noSuggestion && (
-        <p className="border-t border-line pt-6 text-muted lg:col-span-2">No single lighter session changes that. Playing {name}, and how much, is the coach's call.</p>
+    <div ref={ref} className="mt-2">
+      {width > 0 && (
+        <>
+          {drawable
+            ? <YourLine line={line} plan={{ today, at: shown ?? today }} label={label} className="h-56 md:h-72" />
+            : <p className="grid h-56 place-items-center text-center text-muted md:h-72">{firstName(athlete.name)}'s line starts after a month of training. The squad's week is below.</p>}
+          <div className="relative">
+            <div style={barsAt}>{bars}</div>
+            <div className={width < PHONE_WIDTH ? "mt-6" : "absolute inset-y-0 left-0 flex flex-col justify-end pr-8"} style={width < PHONE_WIDTH ? undefined : { width: barsAt.marginLeft }}>{children}</div>
+          </div>
+        </>
       )}
-    </section>
+    </div>
   );
 }

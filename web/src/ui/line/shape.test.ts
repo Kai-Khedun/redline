@@ -70,3 +70,22 @@ describe("your line", () => {
     expect(inWords({ ...line, key: "training", text: "Training about as much as usual", points: [point(1, 5), point(2, 5)] })).toBe("Training about as much as usual. 0 of the 2 days shown were above the usual range.");
   });
 });
+
+describe("a line that runs into a plan", () => {
+  const points = [point(1, 5), point(2, 6), point(3, 12), point(4, 7)];
+
+  it("knows which days are planned, and puts the light on the day being looked at", () => {
+    const shape = shapeOf(points, "Above", { today: day(2), at: day(3) })!;
+    expect(shape.plan).toBeCloseTo(1 / 3, 9);
+    expect(shape.dots.map((d) => d.planned)).toEqual([false, false, true, true]);
+    expect(shape.end.x).toBeCloseTo(2 / 3, 9);
+    expect(shape.end.out).toBe(1); // 12 is above that day's range
+  });
+
+  it("has nothing planned otherwise", () => {
+    const shape = shapeOf(points, "Above")!;
+    expect(shape.plan).toBeGreaterThan(1);
+    expect(shape.dots.every((d) => !d.planned)).toBe(true);
+    expect(shape.end.x).toBe(1);
+  });
+});
