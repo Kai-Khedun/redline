@@ -14,12 +14,13 @@ const BASE = base.replace(/\/$/, "");
 const SLOWDOWN = Number(process.env.SPEED_SLOWDOWN ?? 1);
 const CHECK = process.env.SPEED_CHECK === "1";
 const MEASURE_MS = 3000;
-/** Most drawings per frame allowed. The replay needed 157 before every player was drawn in one go. */
-const MOST_DRAWINGS = { replay: 30, run: 40 };
+/** Most drawings per frame allowed. The replay needed 157 before every player was drawn in one go; now it is 14. */
+const MOST_DRAWINGS = { landing: 4, replay: 20, run: 30 };
+const SCREEN_LIMIT_MS = 90_000;
 
 const gpu = { low: ["--force_low_power_gpu"], high: ["--force_high_performance_gpu"] }[process.env.SPEED_GPU] ?? [];
 const browser = await chromium.launch({
-  channel: process.env.PW_CHANNEL ?? "msedge",
+  channel: process.env.CI ? undefined : "msedge",
   args: ["--enable-gpu", "--ignore-gpu-blocklist", "--disable-frame-rate-limit", "--disable-gpu-vsync", ...gpu, ...(CHECK ? ["--enable-unsafe-swiftshader"] : [])],
 });
 
@@ -28,10 +29,6 @@ async function stop(code) {
   await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000))]);
   process.exit(code);
 }
-setTimeout(() => {
-  console.error("Took too long: stopped");
-  void stop(1);
-}, 75_000).unref();
 
 /** Counts drawings and script time from inside the page. */
 function watch() {
@@ -96,7 +93,11 @@ const SCREENS = {
 };
 
 let failed = false;
-for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => wanted.length === 0 || wanted.includes(n))) {
+for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => (wanted.length ? wanted.includes(n) : !CHECK || n in MOST_DRAWINGS))) {
+  const limit = setTimeout(() => {
+    console.error(`${name}: took too long`);
+    void stop(1);
+  }, SCREEN_LIMIT_MS);
   // A fresh browser window each time, with as many pixels as a full-screen window on a sharp laptop screen.
   const context = await browser.newContext({ viewport: { width: 1536, height: 864 }, deviceScaleFactor: CHECK ? 0.5 : 1.25 });
   await context.addInitScript(watch);
@@ -116,6 +117,7 @@ for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => wanted.leng
     console.error(`${name}: ${result.drawings} drawings a frame, at most ${MOST_DRAWINGS[name]} allowed`);
     failed = true;
   }
+  clearTimeout(limit);
   await Promise.race([context.close(), new Promise((done) => setTimeout(done, 5000))]);
 }
 await stop(failed ? 1 : 0);

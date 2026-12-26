@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "gen:api": "openapi-typescript http://localhost:5206/openapi/v1.json -o src/api/schema.d.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "speed": "node scripts/speed.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

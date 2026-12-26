@@ -132,6 +132,11 @@ jobs:
           npx playwright install --with-deps chromium
           E2E_BASE_URL=http://localhost:8090 npm run e2e
 
+      # Moving pictures stay fast by asking the graphics chip for few drawings a frame: this fails if that number grows.
+      - name: Speed guard
+        working-directory: web
+        run: SPEED_CHECK=1 npm run speed -- http://localhost:8090
+
       - name: Keep the traces of a failed browser test
         if: failure()
         uses: actions/upload-artifact@v4
