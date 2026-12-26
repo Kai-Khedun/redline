@@ -69,7 +69,7 @@ export function Constellation({ players }: { players: ConstellationPlayer[] }) {
   return (
     // Respect prefers-reduced-motion for the fade-in (brief §9).
     <MotionConfig reducedMotion="user">
-    <div className="relative aspect-[100/152] w-full sm:aspect-[100/64] overflow-visible rounded-xl bg-[radial-gradient(ellipse_at_50%_38%,#11261d,#0a130f_78%)]">
+    <div className="relative aspect-[100/152] w-full sm:aspect-[100/64] overflow-visible rounded-2xl bg-[radial-gradient(ellipse_at_50%_30%,rgb(61_220_151/.13),rgb(61_220_151/.03)_72%)]">
       <Pitch />
       {placed.map(({ player, x, y }, i) => {
         const meta = statusMeta(player.displayStatus);

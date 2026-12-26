@@ -8,10 +8,12 @@ import { useSession } from "../../state/session";
 export function PlayerLink({ id, className, children }: { id: number; className?: string; children: ReactNode }) {
   const client = useQueryClient();
   const { role, athleteId } = useSession();
-  const path = `/api/athletes/${id}/summary`;
   const prepare = () => Promise.all([
     import("./Player360"),
-    client.prefetchQuery({ queryKey: [role, athleteId, path], queryFn: () => apiGet(path), staleTime: 60_000 }),
+    ...["summary", "lines"].map((part) => {
+      const path = `/api/athletes/${id}/${part}`;
+      return client.prefetchQuery({ queryKey: [role, athleteId, path], queryFn: () => apiGet(path), staleTime: 60_000 });
+    }),
   ]);
   return <Go to={`/players/${id}`} options={{ dot: id, prepare }} onHover={() => void prepare()} {...(className ? { className } : {})}>{children}</Go>;
 }

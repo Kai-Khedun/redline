@@ -15,7 +15,7 @@ const SLOWDOWN = Number(process.env.SPEED_SLOWDOWN ?? 1);
 const CHECK = process.env.SPEED_CHECK === "1";
 const MEASURE_MS = 3000;
 /** Most drawings per frame allowed. The replay needed 157 before every player was drawn in one go; now it is 14. */
-const MOST_DRAWINGS = { landing: 4, replay: 20, run: 30 };
+const MOST_DRAWINGS = { landing: 4, today: 2, player: 2, replay: 20, run: 30 };
 const SCREEN_LIMIT_MS = 90_000;
 
 const gpu = { low: ["--force_low_power_gpu"], high: ["--force_high_performance_gpu"] }[process.env.SPEED_GPU] ?? [];
@@ -88,6 +88,8 @@ const scrollDown = async (page) => {
 const SCREENS = {
   landing: { open: async (page) => { await page.goto(`${BASE}/`); await page.waitForTimeout(2500); } },
   scroll: { open: async (page) => { await page.goto(`${BASE}/`); await page.waitForTimeout(2500); }, during: scrollDown },
+  today: { open: async (page) => { await openDemo(page); await page.goto(`${BASE}/`); await page.getByRole("heading", { level: 1, name: /Talk to/ }).waitFor(); await page.waitForTimeout(2500); } },
+  player: { open: async (page) => { await openDemo(page); await page.goto(`${BASE}/players/13`); await page.locator("#line").waitFor(); await page.waitForTimeout(2500); } },
   replay: { open: async (page) => { await openDemo(page); await page.goto(`${BASE}/pulse`); await page.getByRole("button", { name: "Pause", exact: true }).waitFor(); await page.waitForTimeout(5500); } },
   run: { open: async (page) => { await page.goto(`${BASE}/run`); await page.getByRole("button", { name: /sample/i }).first().click(); await page.waitForTimeout(5000); } },
 };

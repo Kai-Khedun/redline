@@ -1,6 +1,10 @@
+import { useState } from "react";
 import type { BriefItem, ConstellationPlayer, SquadOverview } from "../../api/types";
+import { useSession } from "../../state/session";
 import { useView } from "../../state/view";
 import { PlayerDot } from "../../ui/PlayerDot";
+import { AREAS } from "../../ui/line/areas";
+import { YourLine } from "../../ui/line/YourLine";
 import { PlayerLink } from "../player/PlayerLink";
 
 /** With more names than this the headline gives a number instead. */
@@ -23,35 +27,77 @@ export function headline(names: string[]): string {
 }
 
 /** What to say about a player: everyday sentences, or the finding with its numbers. */
-function Why({ item }: { item: BriefItem }) {
+function Why({ item, className = "mt-1.5 text-sm leading-snug text-muted" }: { item: BriefItem; className?: string }) {
   const science = useView((s) => s.science);
-  if (science) return <span className="mt-1.5 block text-sm leading-snug text-muted">{sentence(item.text.split(": ").slice(1).join(": "))}</span>;
-  return <span className="mt-1.5 block space-y-1 text-sm leading-snug text-muted">{item.plain.map((p) => <span key={p} className="block">{p}</span>)}</span>;
+  if (science) return <span className={`${className} block`}>{sentence(item.text.split(": ").slice(1).join(": "))}</span>;
+  return <span className={`${className} block space-y-1`}>{item.plain.map((p) => <span key={p} className="block">{p}</span>)}</span>;
 }
 
-/** The first answer: who to talk to today. Each plate opens the player, and their dot travels there. */
+/** The player whose line is on show: why to talk to them, and the way to their page. */
+function Reason({ item, firstName }: { item: BriefItem; firstName: string }) {
+  return (
+    <div>
+      <Why item={item} className="max-w-xl text-lg leading-snug" />
+      <PlayerLink id={item.athleteId} className="group mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-volt px-5 text-sm font-medium text-bg">
+        Open {firstName}'s page <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+      </PlayerLink>
+    </div>
+  );
+}
+
+/** Choose whose line to look at. Their dot travels to their page from here. */
+function Faces({ items, chosen, onChoose, player }: { items: BriefItem[]; chosen: number; onChoose: (id: number) => void; player: (id: number) => ConstellationPlayer | undefined }) {
+  return (
+    <div role="group" aria-label="Whose line to show" className="-ml-1.5 flex flex-wrap gap-2">
+      {items.map((item) => (
+        <button key={item.athleteId} type="button" aria-pressed={item.athleteId === chosen} onClick={() => onChoose(item.athleteId)}
+          className={`flex items-center gap-3 rounded-full py-1.5 pr-5 pl-1.5 text-left transition-colors ${item.athleteId === chosen ? "glass" : "border border-transparent opacity-70 hover:opacity-100"}`}>
+          <PlayerDot id={item.athleteId} number={player(item.athleteId)?.shirtNumber ?? ""} status="Flag" size="sm" />
+          {/* A phone has room for first names only. */}
+          <span className="font-medium sm:hidden">{player(item.athleteId)?.firstName ?? item.name}</span>
+          <span className="font-medium max-sm:hidden">{item.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The first answer: who to talk to today, and why, as one picture. The ribbon is that player's own usual range; choosing
+ * another player lets the line flow over to theirs. A Coach sees the reason in words when the numbers are health data.
+ */
 export function WhoToTalkTo({ brief, players, children }: { brief: SquadOverview["brief"]; players: ConstellationPlayer[]; children: React.ReactNode }) {
   const flagged = brief.items.filter((i) => i.section === "needs-a-look");
   const player = (id: number) => players.find((p) => p.id === id);
+  const firstName = (item: BriefItem) => player(item.athleteId)?.firstName ?? item.name;
+  const [choice, setChoice] = useState<number | null>(null);
+  const role = useSession((s) => s.role);
+  const shown = flagged.find((i) => i.athleteId === choice) ?? flagged[0];
+  const line = shown?.line ?? null;
+  const area = line && AREAS[line.key];
   return (
-    <section aria-labelledby="today" className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center">
-      <div>
-        <h1 id="today" className="rise display text-6xl leading-[0.96] font-extrabold uppercase md:text-8xl">{headline(flagged.map((i) => player(i.athleteId)?.firstName ?? i.name))}</h1>
-        <div className="rise mt-6" style={{ ["--i" as string]: 2 }}>{children}</div>
+    <section aria-labelledby="today" className="glass stage relative overflow-hidden rounded-3xl px-6 pt-8 pb-5 md:px-10 md:pt-10">
+      <h1 id="today" className="rise display text-6xl leading-[0.92] font-extrabold uppercase lg:text-7xl xl:text-8xl">{headline(flagged.map(firstName))}</h1>
+      <div className="relative z-10 mt-5 flex flex-wrap-reverse items-end justify-between gap-x-10 gap-y-6">
+        {shown && <Reason key={shown.athleteId} item={shown} firstName={firstName(shown)} />}
+        <div className="rise space-y-5 self-start" style={{ ["--i" as string]: 2 }}>
+          {flagged.length > 1 && <Faces items={flagged} chosen={shown!.athleteId} onChoose={setChoice} player={player} />}
+          {children}
+        </div>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {flagged.map((item, i) => (
-          <li key={item.athleteId} className="rise" style={{ ["--i" as string]: i + 2 }}>
-            <PlayerLink id={item.athleteId} className="group flex h-full flex-col gap-4 rounded-2xl bg-surface p-5 transition-colors hover:bg-raised">
-              <PlayerDot id={item.athleteId} number={player(item.athleteId)?.shirtNumber ?? ""} status="Flag" size="md" />
-              <span className="min-w-0">
-                <span className="block text-xl leading-tight font-medium">{item.name} <span aria-hidden="true" className="inline-block text-muted transition-transform group-hover:translate-x-1">→</span></span>
-                <Why item={item} />
-              </span>
-            </PlayerLink>
-          </li>
-        ))}
-      </ul>
+      {shown && line && area && (
+        <figure className="mt-2">
+          <YourLine line={line} className="h-60 md:h-72" />
+          <figcaption className="mt-2 text-sm text-muted">
+            <span className="text-text">{shown.name}, {area.plain.toLowerCase()}.</span> {area.about("their")}
+          </figcaption>
+        </figure>
+      )}
+      {shown && !line && (
+        <p className="mt-8 border-t border-white/10 pt-4 text-sm text-muted">
+          {role === "Coach" ? `The numbers behind this are health data, so only ${firstName(shown)} and the performance and medical staff see the line.` : "Not enough measurements yet to draw a line."}
+        </p>
+      )}
     </section>
   );
 }

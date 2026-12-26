@@ -63,9 +63,10 @@ Before signing in, you scroll through a short film made of 22 dots. They start a
 
 ![The Today screen](images/today.png)
 
-The coach's morning screen answers three questions in plain words:
+The coach's morning screen answers four questions in plain words:
 
-- **Who should I talk to?** The headline names them, with the reasons underneath: "Jumping 4.5% lower than in recent tests".
+- **Who should I talk to?** The headline names them, with the reasons underneath: "Jumping 6.0% lower than in recent tests".
+- **What does that look like?** One picture per player: **your line**. The ribbon of light is that player's own usual range, worked out from their own past and nobody else's. The white line is what they did. When it leaves the ribbon on the side that needs a look, it turns amber or red. Choose the other player and the line flows over to theirs.
 - **Who's available?** One line, with the next match.
 - **What does this week look like?** Each day around the match as hard, moderate, easy or rest.
 
@@ -79,7 +80,9 @@ The squad stands in formation below. Players who need attention are lit and the 
 
 ![Sipho Ndlovu's page](images/player-360.png)
 
-One player in full. In plain words, each signal is a sentence, and clicking it opens the chart behind it. In Science, the readiness index starts at 100 and loses points for each signal below his normal. The bars show where the points went, and they always add up to the number shown. The tabs hold training, mornings (check-ins and heart-rate variability), jump tests, medical history and growth for under-18s. Every chart has an **ⓘ** with the formula, the source and what the number doesn't mean.
+One player in full. Your line fills the top of the page and opens on whatever stands out most, with a tile for each area: morning answers, heart-rate variability, jump tests and training. Clicking a tile moves the line and opens the chart behind it. A coach gets words instead of a line for the health areas, and the server never sends those numbers to a coach at all.
+
+The readiness index starts at 100 and loses points for each signal below his normal. The bars show where the points went, and they always add up to the number shown. The tabs hold training, mornings (check-ins and heart-rate variability), jump tests, medical history and growth for under-18s. Every chart has an **ⓘ** with the formula, the source and what the number doesn't mean.
 
 ### Your run
 

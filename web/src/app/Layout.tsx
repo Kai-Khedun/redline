@@ -138,7 +138,8 @@ export function Layout() {
   }
   return (
     <div className="flex min-h-screen">
-      <nav aria-label="Main" className="vt-nav sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-bg px-3 py-5 md:flex print:hidden">
+      <div aria-hidden="true" className="night" />
+      <nav aria-label="Main" className="vt-nav sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-white/8 bg-white/[0.02] px-3 py-5 md:flex print:hidden">
         <NavLink to="/" className="display mb-8 px-3 text-3xl font-extrabold uppercase tracking-wider text-volt">Redline</NavLink>
         <ul className="space-y-1">
           {(role === "Athlete" ? ATHLETE_NAV : staffPages(role)).map((n) => (
@@ -147,7 +148,7 @@ export function Layout() {
                 to={n.to}
                 end
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? "text-text [&_svg]:text-volt" : "text-muted hover:text-text"}`
+                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? "bg-white/8 text-text [&_svg]:text-volt" : "text-muted hover:text-text"}`
                 }
               >
                 <NavIcon name={n.icon} />
@@ -159,7 +160,7 @@ export function Layout() {
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="vt-header sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur print:hidden">
+        <header className="vt-header sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/8 bg-bg/80 px-5 py-3 backdrop-blur-xl print:hidden">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <div className="min-w-0">
               {/* A phone has room for the short version only. */}
@@ -193,7 +194,7 @@ export function Layout() {
           <Outlet />
         </main>
 
-        <footer className="border-t border-line px-5 py-4 text-xs leading-relaxed text-muted print:border-0 print:px-0">
+        <footer className="border-t border-white/8 px-5 py-4 text-xs leading-relaxed text-muted print:border-0 print:px-0">
           {meta.data?.credits.map((c) => <p key={c}>{c}</p>)}
           {meta.data && <p>{meta.data.hostingNotice}</p>}
         </footer>

@@ -125,6 +125,30 @@ test("plain words first, science one switch away", async ({ page }) => {
   await expect(page.getByRole("tab", { name: "Jump tests" })).toHaveAttribute("aria-selected", "true");
 });
 
+test("your line: one picture per player, and words instead of health numbers for a coach", async ({ page }) => {
+  await signIn(page, "HeadOfPerformance");
+  await page.goto("/");
+  // Today opens with the line of the first player to talk to; choosing the other one shows theirs.
+  await expect(page.getByRole("img", { name: /below the usual range/ })).toBeVisible();
+  await page.getByRole("group", { name: "Whose line to show" }).getByRole("button", { name: /Sipho Ndlovu/ }).click();
+  await expect(page.getByText(/^Sipho Ndlovu, /)).toBeVisible();
+  await page.getByRole("link", { name: "Open Sipho's page" }).click();
+  // On the player's page each area has its own line, and choosing one opens its charts too.
+  const picture = page.getByRole("img", { name: /usual range/ });
+  await page.getByRole("button", { name: /Training about 1\.\d times the usual amount/ }).click();
+  await expect(picture).toHaveAccessibleName(/^Training about/);
+  await expect(page.getByRole("tab", { name: "Training" })).toHaveAttribute("aria-selected", "true");
+  await expectAccessible(page);
+
+  await signIn(page, "Coach");
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: /^Jumping/ })).toBeVisible(); // jumps are performance data
+  await page.getByRole("link", { name: "Open Thabo's page" }).click();
+  await page.getByRole("button", { name: /Morning answers lower than usual/ }).click();
+  await expect(page.getByText(/only the player and the performance and medical staff can see one/)).toBeVisible();
+  await expect(page.getByRole("img", { name: /usual range/ })).toHaveCount(0);
+});
+
 test("today (head of performance)", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "HeadOfPerformance");

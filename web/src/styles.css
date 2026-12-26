@@ -43,10 +43,41 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A pane of glass: a little light on the top edge, the room's light through the middle, a shadow behind. It is see-through
+   but doesn't blur what's behind it: the room is soft already, and blurring it again would cost every scroll. */
+@utility glass {
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.03) 38%, rgb(255 255 255 / 0.02));
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 24px 60px -28px rgb(0 0 0 / 0.75);
+}
+/* The same pane with the light on. */
+@utility glass-lit {
+  background: linear-gradient(165deg, rgb(61 217 255 / 0.17), rgb(61 217 255 / 0.06) 60%);
+  border: 1px solid rgb(61 217 255 / 0.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 34px -10px rgb(61 217 255 / 0.5);
+}
+
 @utility display {
   font-family: var(--font-display);
   letter-spacing: 0.01em;
 }
+
+/* The room behind the glass: a stadium at night. Two floodlights, and the grass catching some of it. It never moves or
+   repaints: it is one fixed layer. */
+.night {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 34rem at 12% -14%, rgb(120 190 255 / 0.17), transparent 70%),
+    radial-gradient(54rem 32rem at 96% -10%, rgb(170 215 255 / 0.13), transparent 70%),
+    radial-gradient(90rem 30rem at 55% 112%, rgb(61 220 151 / 0.1), transparent 70%),
+    var(--color-bg);
+}
+/* Where a line is on show the glass is darker, so the light stands out. */
+.stage { background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(4 8 12 / 0.55) 45%, rgb(4 8 12 / 0.72)); }
+.line-dots { animation: line-dots 0.5s 0.75s both; }
+@keyframes line-dots { from { opacity: 0; } }
 
 /* Flagged orbs pulse slowly; nothing else moves without a reason. */
 @keyframes orb-pulse {
@@ -135,6 +166,8 @@
     --color-nodata: #666666;
   }
   html, body { background: #ffffff; color: #000000; }
+  .night { display: none; }
+  .glass, .glass-lit, .stage { background: none; border-color: #c8c8c8; box-shadow: none; }
   @page { margin: 12mm; }
   .break-inside-avoid { break-inside: avoid; }
 }

@@ -63,16 +63,17 @@ Start as Head of Performance. Then switch to Coach on the same page to see the d
 ### Today
 *Who should I talk to this morning?*
 
-The headline names them. Below are the reasons, the squad in formation, and the week around the next match.
-**Click** a name or a dot to open that player.
+The headline names them, with the reasons underneath and one picture: **your line**. The blue ribbon is what's normal for that player, and the white line is what they did. Where the line leaves the ribbon on the side that matters, it lights up amber or red.
+Below are the squad in formation and the week around the next match.
+**Click** the other name to see that player's line, **point** at the line to read any day, and click a dot to open a player.
 
 ### A player's page
 *What's different about him today?*
 
 ![Sipho's page in everyday words](images/player-360.png)
 
-One sentence per signal, then tabs: training load, wellness and heart-rate variability, jump tests, medical and, for under-18s, growth. Which tabs you get depends on your role.
-**Click** a sentence to jump to its chart. **Try Science** for the readiness index and the bars that explain it.
+Your line again, now for everything Redline follows: morning answers, heart-rate variability, jump tests and training. It opens on whatever stands out most. Under it are the full charts in tabs, with medical and, for under-18s, growth. Which ones you get depends on your role.
+**Click** a tile and the line flows over to it, with its chart below. **Try Science** for the readiness index and the bars that explain it.
 
 ![The same page in Science](images/player-science.png)
 
