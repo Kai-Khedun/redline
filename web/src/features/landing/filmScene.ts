@@ -1,3 +1,4 @@
+import { paths, shapeOf } from "../../ui/line/shape";
 import { TEAM_COLOUR, ZONE_COLOUR } from "../pulse/geometry";
 
 // The landing page's film: 22 dots that start as the players of a real match and, as the visitor scrolls, become other
@@ -5,7 +6,7 @@ import { TEAM_COLOUR, ZONE_COLOUR } from "../pulse/geometry";
 //   0 the match        positions from open tracking data, seen from the stand
 //   1 the star         the camera dives in behind one player and shows their speed
 //   2 the metres       one column per player: how far each ran in the clip
-//   3 the load         22 days of one player's recent training against what he's used to
+//   3 the load         22 days of one player's recent training, as the line of light he has inside the app
 //   4 the conversation the squad in formation, only the two players to talk to lit
 //   5 who sees what    the same squad, quieter: the words are the picture
 //   6 you              everyone gone but one dot, waiting to be the visitor
@@ -36,7 +37,7 @@ export const LOAD_STORY: readonly (readonly [acute: number, chronic: number])[] 
   [129, 162], [97, 151], [159, 165], [212, 179], [184, 174], [160, 168], [308, 208], [258, 201], [288, 213], [253, 209], [403, 253],
 ];
 
-const COLOUR = { volt: "#d4ff3a", flag: "#ff4d4f", line: "#e8edf2", dim: "#3a4653", ready: "#3ddc97" };
+const COLOUR = { volt: "#d4ff3a", flag: "#ff4d4f", caution: "#ffb020", line: "#e8edf2", dim: "#3a4653", ready: "#3ddc97" };
 const KMH_PER_MS = 3.6;
 const TRAIL_S = 2.4;
 /** The followed player's trail is longer: it is the story of the sprint. */
@@ -150,6 +151,8 @@ export function camera({ eye, right, up, forward, focalPx, centreX, centreY }: V
 // ---------------------------------------------------------------- the pictures
 
 interface Dot { x: number; y: number; r: number; colour: string; alpha: number }
+/** Dots that ask for a look shine further. */
+const isLit = (dot: Dot) => dot.colour === COLOUR.flag || dot.colour === COLOUR.caution;
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -181,16 +184,25 @@ function metresDots(m: Movement, stage: Stage): Dot[] {
   }));
 }
 
-const LOAD_MAX_AU = 430;
-const loadY = (au: number, box: ReturnType<typeof chartBox>) => box.bottom - (au / LOAD_MAX_AU) * (box.bottom - box.top);
-const loadX = (day: number, box: ReturnType<typeof chartBox>) => box.left + (day / (LOAD_STORY.length - 1)) * (box.right - box.left);
+/** The app's usual range for training: from 0.8 to 1.3 times what a player is used to. */
+const USUAL_LOW = 0.8;
+const USUAL_HIGH = 1.3;
+const STORY_START = Date.UTC(2026, 10, 18);
+const DAY_MS = 86_400_000;
+
+/** The load story in the same shape as "your line" inside the app: the ribbon, the line, and where it leaves the ribbon. */
+export const LOAD_LINE = shapeOf(LOAD_STORY.map(([acute, chronic], day) => {
+  const low = chronic * USUAL_LOW;
+  const high = chronic * USUAL_HIGH;
+  return { date: new Date(STORY_START + day * DAY_MS).toISOString().slice(0, 10), value: acute, low, high, side: acute > high ? "Above" : acute < low ? "Below" : "Inside" };
+}), "Above")!;
 
 function loadDots(stage: Stage): Dot[] {
   const box = chartBox(stage);
-  return LOAD_STORY.map(([acute], day) => {
-    const last = day === LOAD_STORY.length - 1;
-    return { x: loadX(day, box), y: loadY(acute, box), r: last ? 10 : stage.wide ? 5.5 : 4, colour: last ? COLOUR.flag : TEAM_COLOUR.Home, alpha: 1 };
-  });
+  return LOAD_LINE.dots.map((dot, day) => ({
+    x: mix(box.left, box.right, dot.x), y: mix(box.bottom, box.top, dot.y),
+    r: day === LOAD_LINE.dots.length - 1 ? 9 : stage.wide ? 3.5 : 2.5, colour: dot.out ? COLOUR.caution : COLOUR.line, alpha: 1,
+  }));
 }
 
 /** Rows from attack to defence, as on the Command Centre. The two lit dots are the two flagged players there. */
@@ -326,25 +338,68 @@ function drawMetres(ctx: CanvasRenderingContext2D, m: Movement, stage: Stage, do
   text(ctx, "one line per player", box.right, box.bottom + 24, "#8a96a3", alpha, "right");
 }
 
-function drawLoad(ctx: CanvasRenderingContext2D, stage: Stage, alpha: number) {
+/** The line's paths for one screen size. They only change with the window, not with the frame. */
+let loadPaths: { width: number; height: number; band: Path2D; inside: Path2D; outside: Path2D } | null = null;
+function loadPathsFor(width: number, height: number) {
+  if (loadPaths?.width !== width || loadPaths.height !== height) {
+    const { band, inside, outside } = paths(LOAD_LINE, width, height);
+    loadPaths = { width, height, band: new Path2D(band), inside: new Path2D(inside), outside: new Path2D(outside) };
+  }
+  return loadPaths;
+}
+
+/** Threads of light in the ribbon: how often each one waves, how fast it drifts, and where it starts. */
+const THREADS: readonly (readonly [waves: number, drift: number, start: number])[] = [[1.3, 0.24, 0], [1.9, -0.17, 1.7], [2.6, 0.2, 3.1], [1.6, -0.28, 4.4], [3.2, 0.13, 5.5]];
+const THREAD_POINTS = 64;
+/** Wide and faint under thin and bright, so the line glows without a blur. */
+const LINE_GLOW: readonly (readonly [widthPx: number, alpha: number])[] = [[18, 0.07], [9, 0.16], [2.6, 1]];
+
+/** "Your line", as inside the app: the ribbon is his usual range, the line is his recent training, amber where it's more than usual. */
+function drawLoad(ctx: CanvasRenderingContext2D, stage: Stage, alpha: number, timeS: number) {
   const box = chartBox(stage);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "#8a96a3";
-  ctx.globalAlpha = 0.9 * alpha;
+  const width = box.right - box.left;
+  const height = box.bottom - box.top;
+  const { band, inside, outside } = loadPathsFor(width, height);
+  ctx.save();
+  ctx.translate(box.left, box.top);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = TEAM_COLOUR.Home;
+  ctx.fillStyle = TEAM_COLOUR.Home;
+  ctx.globalAlpha = 0.11 * alpha;
+  ctx.fill(band);
+  ctx.globalAlpha = 0.45 * alpha;
+  ctx.lineWidth = 1;
+  ctx.stroke(band);
+  ctx.lineWidth = stage.wide ? 5 : 3;
+  ctx.globalAlpha = 0.13 * alpha;
+  for (const [waves, drift, start] of THREADS) {
+    ctx.beginPath();
+    for (let k = 0; k <= THREAD_POINTS; k++) {
+      const x = k / THREAD_POINTS;
+      const i = Math.round(x * (LOAD_LINE.low.length - 1));
+      const y = mix(LOAD_LINE.low[i]!, LOAD_LINE.high[i]!, 0.5 + 0.44 * Math.sin(x * waves * Math.PI * 2 + timeS * drift * 2 + start));
+      ctx.lineTo(x * width, (1 - y) * height);
+    }
+    ctx.stroke();
+  }
+  // The line is drawn from the left as the picture arrives.
   ctx.beginPath();
-  LOAD_STORY.forEach(([, chronic], day) => (day ? ctx.lineTo(loadX(day, box), loadY(chronic, box)) : ctx.moveTo(loadX(day, box), loadY(chronic, box))));
-  ctx.stroke();
-  // Stems from what he is used to, up or down to the day's acute load.
-  LOAD_STORY.forEach(([acute, chronic], day) => {
-    const last = day === LOAD_STORY.length - 1;
-    ctx.strokeStyle = last ? COLOUR.flag : TEAM_COLOUR.Home;
-    ctx.globalAlpha = (last ? 0.9 : 0.28) * alpha;
-    ctx.lineWidth = last ? 2.5 : 1.5;
-    ctx.beginPath(); ctx.moveTo(loadX(day, box), loadY(chronic, box)); ctx.lineTo(loadX(day, box), loadY(acute, box)); ctx.stroke();
-  });
-  const [lastAcute] = LOAD_STORY[LOAD_STORY.length - 1]!;
-  text(ctx, "recent training (the past week counts most)", box.right - 48, loadY(lastAcute, box) + 4, "#e8edf2", alpha, "right");
-  text(ctx, "what he's used to (about a month)", box.left, loadY(LOAD_STORY[0]![1], box) - 34, "#8a96a3", alpha);
+  ctx.rect(-20, -20, (width + 40) * alpha, height + 40);
+  ctx.clip();
+  for (const [path, colour] of [[inside, COLOUR.line], [outside, COLOUR.caution]] as const) {
+    ctx.strokeStyle = colour;
+    for (const [lineWidth, strength] of LINE_GLOW) {
+      ctx.lineWidth = lineWidth;
+      ctx.globalAlpha = strength * alpha;
+      ctx.stroke(path);
+    }
+  }
+  ctx.restore();
+  const first = LOAD_LINE.high[0]!;
+  text(ctx, "recent training, where the past week counts most", box.right - 36, mix(box.bottom, box.top, LOAD_LINE.end.y) + 4, "#e8edf2", alpha, "right");
+  text(ctx, "about what he's used to over a month", box.left, mix(box.bottom, box.top, first) - 14, "#8fdcf2", alpha);
   text(ctx, "18 Nov", box.left, box.bottom + 24, "#8a96a3", alpha);
   text(ctx, "9 Dec", box.right, box.bottom + 24, "#8a96a3", alpha, "right");
 }
@@ -475,7 +530,7 @@ export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stag
   const load = presence(chapter, 3);
   const squad = presence(chapter, 4);
   if (metres > 0.01) drawMetres(ctx, m, stage, metresDots(m, stage), metres);
-  if (load > 0.01) drawLoad(ctx, stage, load);
+  if (load > 0.01) drawLoad(ctx, stage, load, ambientS);
   if (squad > 0.01) drawSquad(ctx, stage, squadDots(stage), squad);
 
   a.forEach((dotA, i) => {
@@ -488,7 +543,7 @@ export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stag
     if (alpha < 0.004) return;
     const colour = t < 0.001 ? dotA.colour : mixColour(dotA.colour, dotB.colour, t);
     const star = step < 2 && i === m.star.player ? dive : 0;
-    const lit = Math.max(star, (dotA.colour === COLOUR.flag ? 1 - t : 0) + (dotB.colour === COLOUR.flag ? t : 0)); // 0 to 1
+    const lit = Math.max(star, (isLit(dotA) ? 1 - t : 0) + (isLit(dotB) ? t : 0)); // 0 to 1
     glow(ctx, x, y, r * mix(3.2, 5, lit), colour, alpha * mix(0.3, 0.6, lit));
     ctx.globalAlpha = alpha;
     ctx.fillStyle = colour;

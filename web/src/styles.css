@@ -226,6 +226,9 @@
   .glass, .glass-lit, .stage { background: none; border-color: #c8c8c8; box-shadow: none; }
   @page { margin: 12mm; }
   .break-inside-avoid { break-inside: avoid; }
+  /* The weekly report goes on paper: its panes leave no box and no room behind. */
+  .report > section { border: 0; border-radius: 0; padding: 0; }
+  .report h1 { font-size: 2.5rem; }
 }
 
 /* The ⓘ drawer: fades in and slides from the right (instant with reduced motion, see the rule above). */

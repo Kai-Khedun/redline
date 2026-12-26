@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chapterAt } from "./Film";
-import { ClipClock, LOAD_STORY, camera, lookAt, readClip } from "./filmScene";
+import { ClipClock, LOAD_LINE, LOAD_STORY, camera, lookAt, readClip } from "./filmScene";
 import { cameraMatrix } from "./filmStadium";
 
 describe("landing film", () => {
@@ -51,6 +51,8 @@ describe("landing film", () => {
     expect(LOAD_STORY).toHaveLength(22);
     const [acute, chronic] = LOAD_STORY[21]!;
     expect(acute / chronic).toBeCloseTo(1.59, 2);
+    // The same rule as in the app: more than 1.3 times what he is used to. 308 ÷ 208 = 1.48, 288 ÷ 213 = 1.35, 403 ÷ 253 = 1.59.
+    expect(LOAD_LINE.dots.flatMap((dot, day) => (dot.out ? [day] : []))).toEqual([17, 19, 21]);
   });
 
   it("plays only the seconds around the sprint while the camera follows the star, and cuts there behind a fade", () => {

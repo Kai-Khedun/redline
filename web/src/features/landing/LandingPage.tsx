@@ -10,8 +10,8 @@ const HERO = "Sipho Ndlovu";
 
 const AUTHOR = { name: "Kai Khedun", github: "https://github.com/Kai-Khedun" };
 
-const PRIMARY = "inline-block rounded-full bg-volt px-7 py-4 text-base font-medium text-bg transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:opacity-60";
-const SECONDARY = "inline-block rounded-full bg-text/10 px-7 py-4 text-base text-text backdrop-blur-sm transition-colors hover:bg-text/20";
+const PRIMARY = "btn min-h-14 px-8 text-base";
+const SECONDARY = "btn-quiet min-h-14 px-7 text-base backdrop-blur-sm";
 
 /** One picture of the film. The words hold still while the dots move, then make way for the next. */
 function Scene({ index, id, title, children }: { index: number; id: string; title: ReactNode; children: ReactNode }) {
@@ -39,11 +39,11 @@ function WhoSeesWhat() {
   const [key, setKey] = useState<(typeof VIEWS)[number]["key"]>("coach");
   const view = VIEWS.find((v) => v.key === key)!;
   return (
-    <div className="mt-8 md:absolute md:top-0 md:left-[125%] md:mt-0 md:w-[min(34rem,95%)]">
-      <div role="group" aria-label="See Sipho as" className="flex flex-wrap gap-1.5">
+    <div className="glass stage mt-8 rounded-3xl p-5 md:absolute md:top-0 md:left-[118%] md:mt-0 md:w-[min(36rem,105%)] md:p-8">
+      <div role="group" aria-label="See Sipho as" className="flex flex-wrap gap-1 md:gap-1.5">
         {VIEWS.map((v) => (
           <button key={v.key} type="button" aria-pressed={v.key === key} onClick={() => setKey(v.key)}
-            className={`rounded-full px-4 py-2.5 text-base transition-colors md:px-5 ${v.key === key ? "bg-text text-bg" : "bg-text/10 hover:bg-text/20"}`}>{v.label}</button>
+            className={`min-h-11 rounded-full px-2 text-[13px] sm:px-4 md:px-5 md:text-base ${v.key === key ? "glass-lit" : "glass text-muted hover:text-text"}`}>{v.label}</button>
         ))}
       </div>
       <div className="mt-6 flex items-center gap-4">
@@ -92,7 +92,7 @@ export default function LandingPage() {
         <p className="display text-3xl font-extrabold tracking-wider text-volt uppercase">Redline</p>
         <nav aria-label="Main" className="flex items-center gap-2 text-sm">
           <Go to="/run" className="hidden rounded-full px-4 py-2.5 hover:bg-text/10 sm:block">Your run</Go>
-          <Go to="/login" className="rounded-full bg-text/10 px-5 py-2.5 backdrop-blur-sm hover:bg-text/20">Sign in</Go>
+          <Go to="/login" className="btn-quiet backdrop-blur-sm">Sign in</Go>
         </nav>
       </header>
       <main className="relative">
@@ -119,7 +119,7 @@ export default function LandingPage() {
         </Scene>
 
         <Scene index={3} id="usual" title="A lot, for him?">
-          <p>Twenty-two days of one midfielder. Each dot is his recent training. The grey line is what he's used to.</p>
+          <p>Twenty-two days of one midfielder. The ribbon of light is about what he's used to. The line is his recent training, and it turns amber when that's more than usual.</p>
           <p>He'd been on the bench for weeks, then played twice in five days. For a teammate that's an ordinary week. For him it's a jump.</p>
         </Scene>
 

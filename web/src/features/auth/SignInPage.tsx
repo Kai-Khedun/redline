@@ -7,7 +7,7 @@ import { isSignedIn, useSession } from "../../state/session";
 import { FilmCanvas, useMovement } from "../landing/Film";
 import { useAuthOptions, useDemoLogin, useLogin } from "./api";
 
-const FIELD = "mt-1 w-full rounded-lg border border-line bg-bg/70 px-3 py-2.5 text-base";
+const FIELD = "field mt-1 w-full text-base";
 const LINK_BUTTON = "text-sm text-muted underline decoration-line underline-offset-4 hover:text-text";
 
 function EmailForm({ login, onDemo }: { login: ReturnType<typeof useLogin>; onDemo: (() => void) | null }) {
@@ -27,8 +27,8 @@ function EmailForm({ login, onDemo }: { login: ReturnType<typeof useLogin>; onDe
         <label htmlFor="password" className="block text-sm text-muted">Password</label>
         <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
       </div>
-      {login.error && <p role="alert" className="rounded-lg border border-flag/40 bg-flag/10 px-3 py-2 text-sm">{login.error.message}</p>}
-      <button type="submit" disabled={login.isPending} className="w-full rounded-lg bg-volt px-4 py-3 text-base font-medium text-bg hover:brightness-110 disabled:opacity-50">
+      {login.error && <p role="alert" className="rounded-xl border border-flag/40 bg-flag/10 px-3 py-2 text-sm">{login.error.message}</p>}
+      <button type="submit" disabled={login.isPending} className="btn min-h-13 w-full text-base">
         {login.isPending ? "Signing in…" : "Sign in"}
       </button>
       <p className="text-xs text-muted">Players use the login they set up at the end of onboarding. No login yet? Ask staff for your invite link.</p>
@@ -43,14 +43,14 @@ function DemoRoles({ options, demo, onEmail }: { options: AuthOptions; demo: Ret
   const picked = athleteId ?? options.athletes[0]?.id ?? null;
   return (
     <div className="mt-3">
-      <p className="text-sm text-muted">Pick who you are. Each role sees different data, and the API enforces it.</p>
-      <ul className="mt-3 divide-y divide-line border-y border-line">
+      <p className="text-muted">Pick who you are. Each role sees different data, and the API enforces it.</p>
+      <ul className="mt-5 space-y-2.5">
         {options.roles.filter((r) => r.key !== "Athlete").map((r) => (
           <li key={r.key}>
             <button type="button" disabled={demo.isPending} onClick={() => demo.mutate({ role: r.key })}
-              className="group flex w-full items-center justify-between gap-4 py-3 text-left disabled:opacity-50">
+              className="glass group flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-3.5 text-left transition-colors hover:bg-white/8 disabled:opacity-50">
               <span>
-                <span className="block font-medium group-hover:text-volt">{r.label}</span>
+                <span className="display block text-2xl leading-tight font-semibold">{r.label}</span>
                 <span className="block text-xs text-muted">{r.sees}</span>
               </span>
               <span aria-hidden="true" className="text-muted transition-transform group-hover:translate-x-1 group-hover:text-volt">→</span>
@@ -61,11 +61,11 @@ function DemoRoles({ options, demo, onEmail }: { options: AuthOptions; demo: Ret
       <div className="mt-3 flex gap-2">
         <label htmlFor="demo-athlete" className="sr-only">Athlete to sign in as</label>
         <select id="demo-athlete" value={picked ?? ""} onChange={(e) => setAthleteId(Number(e.target.value))}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-bg/70 px-2 py-2.5 text-sm">
+          className="field min-w-0 flex-1 rounded-full text-sm">
           {options.athletes.map((a) => <option key={a.id} value={a.id}>#{a.shirtNumber} {a.name}</option>)}
         </select>
         <button type="button" disabled={demo.isPending || picked === null} onClick={() => demo.mutate({ role: "Athlete", athleteId: picked })}
-          className="shrink-0 rounded-lg border border-line px-3 py-2.5 text-sm hover:border-muted disabled:opacity-50">
+          className="btn-quiet shrink-0 px-4">
           Sign in as athlete
         </button>
       </div>
@@ -96,8 +96,8 @@ export default function SignInPage() {
       <FilmCanvas movement={movement} />
       <header className="relative px-5 py-5 md:px-14"><Go to="/" className="display text-3xl font-extrabold tracking-wider text-volt uppercase">Redline</Go></header>
       <main data-chapter={0} className="relative flex flex-1 items-center justify-center px-5 py-8">
-        <section aria-labelledby="signin-title" className="rise w-full max-w-md rounded-3xl bg-surface/90 p-7 backdrop-blur-md">
-          <h1 id="signin-title" className="display text-5xl leading-none font-extrabold uppercase">Sign in</h1>
+        <section aria-labelledby="signin-title" className="glass rise w-full max-w-lg rounded-3xl bg-bg/70 p-6 backdrop-blur-xl md:p-9">
+          <h1 id="signin-title" className="display text-6xl leading-none font-extrabold uppercase md:text-7xl">Sign in</h1>
           {options.isPending ? <div data-loading="" className="h-80" /> : demoRoles && !useEmail
             ? <DemoRoles options={demoRoles} demo={demo} onEmail={demoRoles.publicDemo ? null : () => setUseEmail(true)} />
             : <EmailForm login={login} onDemo={demoRoles ? () => setUseEmail(false) : null} />}
