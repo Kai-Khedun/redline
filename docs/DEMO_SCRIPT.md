@@ -61,11 +61,11 @@ Leave the landing page on screen while people settle: a real match is playing on
 
 ## 4. What-If Planner (1:20–1:50)
 
-**Click:** **Plain** at the top, then **Week planner**. The week plays by itself: 23 dots slide along the line, one day at a time.
+**Click:** **Plain** at the top, then **Week planner**. The top line is Sipho's: solid up to today, dashed for next week, amber where it's more than he's used to. Below it the week plays by itself: 23 dots slide along, one day at a time.
 
 **Say:** "Every dot is a player, compared only with their own past month. Next week would be more than usual for Sipho, Dylan and Pieter."
 
-**Click:** drag Wednesday's bar down. The dots slide back. Then **Back to the club's plan**, and **Try it for Sipho**.
+**Click:** drag Wednesday's bar down. The line bends and the dots slide back. Then **Back to the club's plan**, and **Try it for Sipho**.
 
 **Say:** "Make a day easier and you see what it does to everyone, before anyone runs. It can suggest one lighter session, never the match, and the coach decides. The ratios and the rule behind it are under Science."
 
@@ -75,7 +75,7 @@ Leave the landing page on screen while people settle: a real match is playing on
 
 **Show:** the camera flies onto the pitch and the match starts by itself. This is real open tracking data (SkillCorner), with fictional player names.
 
-**Click:** **4×**, then one of the **Sprint** chips under the picture.
+**Click:** **4×**, then one of the **Sprint** chips.
 
 **Say:** "Every metre is worked out live from raw positions. A lightning trail means a sprint that lasted a full second on camera. When the TV cuts away, it's skipped and marked on the timeline."
 

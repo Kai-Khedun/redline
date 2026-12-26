@@ -52,7 +52,7 @@ Before signing in, you scroll through a short film made of 22 dots. They start a
 
 1. The camera drops in behind one player, with their real speed beside them. The sprint peaks at 31 km/h.
 2. The same dots line up by how far each player ran.
-3. They become 22 days of one midfielder's training, against what he's used to.
+3. They become 22 days of one midfielder's training, drawn as the line the whole app is built on: a ribbon of light for what he's used to, and a line that turns amber where it's more.
 4. They become the squad, with only the two players to talk to lit.
 5. You can switch between coach, physio and player to see what each may know.
 6. One dot is left on the pitch, waiting to be you.
@@ -116,7 +116,7 @@ Phones only share location with a secure page, so this uses the demo's own certi
 
 A real A-League match replayed in a 3D stadium. The server streams raw player positions ten times a second, and distance, high-speed running, sprints, accelerations and speed are computed from them as it plays.
 
-- It starts by itself, like any video, with the controls under the picture. Dots on the timeline are the sprints.
+- It starts by itself, like any video. On a computer the stadium fills the page and the controls float over it; on a phone they sit under the picture. Dots on the timeline are the sprints.
 - Trails change colour with speed. A bolt of lightning marks a sprint that lasted at least a second.
 - Tap a player and the camera follows them with their speed on screen.
 - Below the pitch the players race each other: most ground, most fast running or top speed, overtaking as the match plays. Science shows the full table instead.
@@ -128,7 +128,7 @@ Broadcast cameras don't see everyone. Players off camera are faded and their num
 
 ![The What-If Planner](images/planner.png)
 
-Next week is seven bars. Drag one up or down to make that day harder or easier, and all the players' dots slide along a line to where the week would leave them: less than they're used to, about the same, or more. The headline names whoever goes well over. Each player is only ever compared with their own past month.
+The headline names whoever next week would take well over what they're used to. Their line runs solid up to today and dashed into the week ahead. Next week is seven bars: drag one up or down to make that day harder or easier, and the line bends with it. Below, the whole squad's dots slide to where the week would leave them: less than they're used to, about the same, or more. Each player is only ever compared with their own past month.
 
 For a player who goes over, it can suggest one lighter session. It never touches the match, and the coach decides. Science adds the session-by-session calendar, the projected ratios for everyone, and the rule behind the suggestion.
 
@@ -136,7 +136,7 @@ For a player who goes over, it can suggest one lighter session. It never touches
 
 ![The way back, one step at a time](images/return-to-play.png)
 
-Each injured player stands on a staircase of five steps, from injured to back to playing. Underneath is how much has come back, always as a percentage of the player's own level before the injury. Science shows the same cases as a board, with the formulas. Going back to matches needs two signatures, from the physio and the head of performance, and both have to ask the player first:
+The line shows an injured player's usual training falling away and climbing back towards what it was before. Under it are the five steps from injured to back to playing, and how much has come back, always as a percentage of the player's own level before the injury. Science shows the same cases as a board, with the formulas. Going back to matches needs two signatures, from the physio and the head of performance, and both have to ask the player first:
 
 - If he says he doesn't feel ready, neither can sign.
 - If he's unsure, or a criterion isn't met, they must write down why they're signing.
@@ -151,12 +151,12 @@ Under-18s can't consent for themselves. A parent or guardian gets their own link
 
 <img src="images/athlete-app.png" alt="The athlete app on a phone" width="300">
 
-An installable phone app with the morning check-in, a rating after each session, his own two weeks as bars, his best run played back, and his own return to play. Everything is written to him, not about him. **My privacy** shows what he agreed to and lets him switch any of it off, which takes effect for staff straight away.
+An installable phone app that opens on his own line, with the morning check-in, a rating after each session, his own two weeks as bars, his best run played back, and his own return to play. The menu sits at the bottom, under the thumb. Everything is written to him, not about him. **My privacy** shows what he agreed to and lets him switch any of it off, which takes effect for staff straight away.
 
 ### Data trust, weekly report and setup
 
 - **Data trust** shows how much of the data actually arrived, who has gaps, and what Redline won't show because of them. Bad data makes false flags.
-- **Weekly report** is one printable page: availability, flags, load, check-ins and return-to-play progress. The coach's copy leaves out the health parts.
+- **Weekly report** is one printable page: availability, flags, load against each player's own week before, check-ins and return-to-play progress. The coach's copy leaves out the health parts.
 - **Setup** covers invite links, importing a squad from a spreadsheet file (with every problem shown on its row), and the thresholds behind every flag.
 
 ## The science

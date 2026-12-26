@@ -82,15 +82,15 @@ Your line again, now for everything Redline follows: morning answers, heart-rate
 
 ![The week planner](images/planner.png)
 
-Seven bars are the seven days ahead. The line below shows each player against their own past month: less than usual on the left, more on the right.
-**Drag** a bar to make a day harder or easier. **Try it for…** makes the one change Redline suggests. **Back to the club's plan** undoes everything.
+The headline names whoever ends up well over what they're used to. The line is one player's training: solid up to today, dashed for the week ahead, amber where it goes over. Seven bars are the seven days. Further down, every player is a dot against their own past month: less than usual on the left, more on the right.
+**Drag** a bar to make a day harder or easier, and the line bends with it. **Pick** another name to see theirs. **Try it for…** makes the one change Redline suggests. **Back to the club's plan** undoes everything.
 
 ### Return to play
 *How far back is an injured player?*
 
 ![Return to play](images/return-to-play.png)
 
-Five steps from injured to playing, and how much of the player's *own* former level has returned. The last step needs two signatures and the player's own view.
+The line is the player's usual training since the injury, climbing back towards what it was before. Under it are the five steps from injured to playing, and how much of the player's *own* former level has returned. The last step needs two signatures and the player's own view.
 **Switch to Science** for the board and each criterion's formula. The Coach can't open this page.
 
 ### Match replay
@@ -98,7 +98,7 @@ Five steps from injured to playing, and how much of the player's *own* former le
 
 ![Match replay](images/pulse.png)
 
-A real match of open tracking data, with invented names. Distance, speed and sprints are computed from the players' positions and count up as it plays. The TV cameras miss part of the match, so while a player is off camera their distance is estimated, and marked.
+A real match of open tracking data, with invented names. Distance, speed and sprints are computed from the players' positions and count up as it plays. The TV cameras miss part of the match, so while a player is off camera their distance is estimated, and marked. On a computer the stadium fills the page and the controls float over it.
 **Press** 1×, 4× or 16×, a **Sprint** button, or a player. **Drag** the picture to look around. **Science** has the view from above, with team shape and heatmaps.
 
 ### Your run
@@ -110,7 +110,7 @@ Yes. Drop in a file from Garmin, Strava or a phone (GPX, TCX or CSV) and watch y
 
 ### Weekly report, Data trust and Setup
 
-- **Weekly report:** one page to print. The arrows go back week by week through the season.
+- **Weekly report:** one page to print. The arrows go back week by week through the season. The small bar beside a player is this week's training, with a mark where their own last week was.
 - **Data trust:** how much of the data actually arrived, and what Redline won't show because of the gaps. One thing is estimated: a missing effort rating is filled in from team-mates' ratings of the same session, and marked. The Coach can't open it.
 - **Setup:** inviting players, importing a squad, and the thresholds behind every flag. Online you can look, but not save.
 
@@ -119,7 +119,7 @@ Yes. Drop in a file from Garmin, Strava or a phone (GPX, TCX or CSV) and watch y
 
 <img src="images/athlete-app.png" alt="The athlete app on a phone" width="260">
 
-The morning check-in, a rating after each session, their last two weeks and their card. **My privacy** shows who sees what. In the full version, a player can switch any of it off there. Best on a phone.
+Their own line first, then the morning check-in, a rating after each session, their last two weeks and their card. The menu has **My lines** (every chart about them), **My runs** and **My privacy**, which shows who sees what. In the full version, a player can switch any of it off there. Best on a phone.
 
 ### Live
 *Phones on the big screen.* Players scan a code and appear as moving dots. Phones need a server to meet on, so the online copy leaves this page out. [Run the full version](../README.md#run-it-yourself) to try it.
