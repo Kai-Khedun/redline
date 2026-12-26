@@ -10,8 +10,8 @@ const ARRIVE_MS = 1300;
 const FLOW_MS = 750;
 /** `shown` runs a little past the end, so the soft front edge leaves the picture. */
 const ALL_SHOWN = 1.07;
-/** The slow drift doesn't need more than this; the arrival and the flow use every frame the screen has. */
-const DRIFT_GAP_MS = 15;
+/** The slow drift rests this long between two drawings; the arrival and the flow use every frame the screen has. */
+const DRIFT_REST_MS = 13;
 
 const FLAG = [1, 0.3, 0.31] as const; // --color-flag
 const CAUTION = [1, 0.69, 0.13] as const; // --color-caution
@@ -49,9 +49,12 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
   /** What the drawing loop needs, kept outside React: it runs for every frame. */
   const wanted = useRef<{ shape: Shape | null; alarm: readonly [number, number, number]; alert: boolean }>({ shape: null, alarm: FLAG, alert: false });
 
+  const wake = useRef(() => {});
+
   const alert = line.level === "Red" || line.level === "Amber" || line.level === "Load";
   useEffect(() => {
     wanted.current = { shape, alarm: line.level === "Red" ? FLAG : CAUTION, alert };
+    wake.current();
   }, [shape, line.level, alert]);
 
   useEffect(() => {
@@ -63,13 +66,13 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
     let plot = plotIn(1, 1);
     let dense = 1;
     let request = 0;
+    let rest = 0;
     let visible = true;
     let from: Shape | null = null;
     let to: Shape | null = null;
     let now: Shape | null = null;
     let changed = 0;
     let began = 0;
-    let drawn = 0;
     let resized = true;
 
     const draw = (at: number) => {
@@ -92,23 +95,25 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
       const moving = !still.matches;
       const flow = from && moving ? Math.min(1, (at - changed) / FLOW_MS) : 1;
       const shown = moving ? ALL_SHOWN * arrive(Math.min(1, (at - began) / ARRIVE_MS)) : ALL_SHOWN;
-      const busy = flow < 1 || shown < ALL_SHOWN || resized;
-      if (busy || at - drawn >= DRIFT_GAP_MS) {
-        if (now !== to) {
-          now = flow < 1 ? between(from!, to, ease(flow)) : to;
-          light.load(now);
-        }
-        if (resized) {
-          surface.width = Math.round((holder.clientWidth + 2 * ROOM) * dense);
-          surface.height = Math.round((holder.clientHeight + 2 * ROOM) * dense);
-          resized = false;
-        }
-        light.draw(plot, dense, { time: moving ? at / 1000 : 0, shown, alarm, alert: beats && moving });
-        drawn = at;
+      if (now !== to) {
+        now = flow < 1 ? between(from!, to, ease(flow)) : to;
+        light.load(now);
       }
-      request = requestAnimationFrame(draw);
+      if (resized) {
+        surface.width = Math.round((holder.clientWidth + 2 * ROOM) * dense);
+        surface.height = Math.round((holder.clientHeight + 2 * ROOM) * dense);
+        resized = false;
+      }
+      light.draw(plot, dense, { time: moving ? at / 1000 : 0, shown, alarm, alert: beats && moving });
+      if (flow < 1 || shown < ALL_SHOWN) request = requestAnimationFrame(draw);
+      else if (moving) rest = window.setTimeout(start, DRIFT_REST_MS);
+      // Without motion nothing changes any more: it sleeps until there is another line or another size.
     };
-    const start = () => { if (!request) request = requestAnimationFrame(draw); };
+    const start = () => {
+      window.clearTimeout(rest);
+      if (!request) request = requestAnimationFrame(draw);
+    };
+    wake.current = start;
 
     const measure = new ResizeObserver(() => {
       dense = Math.min(2, window.devicePixelRatio || 1);
@@ -121,11 +126,15 @@ export function YourLine({ line, className = "h-72" }: { line: UsualLine; classN
       visible = entry?.isIntersecting ?? true;
       if (visible) start();
     });
+    still.addEventListener("change", start);
     measure.observe(holder);
     onScreen.observe(holder);
     return () => {
       measure.disconnect();
       onScreen.disconnect();
+      still.removeEventListener("change", start);
+      wake.current = () => {};
+      window.clearTimeout(rest);
       cancelAnimationFrame(request);
     };
   }, []);

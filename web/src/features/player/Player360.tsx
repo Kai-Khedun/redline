@@ -90,15 +90,16 @@ function Lines({ summary, lines, choice, onChoose, science, mine }: {
       <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {all.map((l, i) => {
           const level = LEVEL_GLYPH[l.level] ?? NO_READING;
+          const words = l.key === "training" && l.level === "Green" ? "no flag" : level.words; // for training, more is what matters
           const on = l.key === shown.key;
           return (
             <li key={l.key} className="rise" style={{ ["--i" as string]: i + 1 }}>
               <button type="button" aria-pressed={on} onClick={() => onChoose(l.key)}
                 className={`flex h-full w-full flex-col gap-1.5 rounded-2xl p-4 text-left transition-colors ${on ? "glass-lit" : "glass hover:bg-white/8"}`}>
                 <span className="flex items-center gap-2 text-sm text-muted">
-                  <span aria-hidden="true" style={{ color: level.color }}>{level.glyph}</span>{science && <>{AREAS[l.key]!.science}: </>}{level.words}
+                  <span aria-hidden="true" style={{ color: level.color }}>{level.glyph}</span>{science && <>{AREAS[l.key]!.science}: </>}{words}
                 </span>
-                <span className="text-base leading-snug">{science && l.reason ? l.reason : l.text}</span>
+                <span className="text-base leading-snug first-letter:uppercase">{science && l.reason ? l.reason : l.text}</span>
                 {l.key === "training" && extra.map((f) => <span key={f.kind} className="text-sm leading-snug text-muted">{science ? f.text : f.plain}</span>)}
               </button>
             </li>

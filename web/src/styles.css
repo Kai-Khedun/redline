@@ -79,10 +79,11 @@
 .line-dots { animation: line-dots 0.5s 0.75s both; }
 @keyframes line-dots { from { opacity: 0; } }
 
-/* Flagged orbs pulse slowly; nothing else moves without a reason. */
+/* Flagged orbs pulse slowly; nothing else moves without a reason. Only opacity and scale: the graphics chip does those
+   alone, while anything that has a size would lay out the whole page again on every frame. */
 @keyframes orb-pulse {
-  0%, 100% { opacity: 0.55; r: 30; }
-  50% { opacity: 0.15; r: 40; }
+  0%, 100% { opacity: 0.55; transform: scale(0.97); }
+  50% { opacity: 0.15; transform: scale(1.12); }
 }
 .orb-pulse { animation: orb-pulse 2.8s ease-in-out infinite; }
 
