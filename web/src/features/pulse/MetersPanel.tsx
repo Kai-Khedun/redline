@@ -66,7 +66,7 @@ export function MetersPanel({ players, meters, selectedId, onSelect, homeTeam, a
       <div className="mb-2 flex gap-1 text-xs" role="group" aria-label="Team">
         {(["Home", "Away", "Both"] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTeam(t)} aria-pressed={team === t}
-            className={`rounded-md border px-2 py-1 ${team === t ? "border-volt text-text" : "border-line text-muted hover:text-text"}`}>
+            className={`min-h-8 rounded-full px-3 ${team === t ? "glass-lit" : "text-muted hover:text-text"}`}>
             {t === "Home" ? homeTeam : t === "Away" ? awayTeam : "Both"}
           </button>
         ))}
@@ -76,7 +76,7 @@ export function MetersPanel({ players, meters, selectedId, onSelect, homeTeam, a
       ) : (
         <div className="relative max-h-[30rem] overflow-auto">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-surface text-xs text-muted">
+            <thead className="sticky top-0 bg-[#101418] text-xs text-muted">
               <tr>
                 {COLUMNS.map((c) => (
                   <th key={c.key} scope="col" className={`py-1 font-normal ${c.key === "name" ? "text-left" : "pl-3 text-right"}`}
@@ -94,7 +94,7 @@ export function MetersPanel({ players, meters, selectedId, onSelect, homeTeam, a
                 const selected = player.objectId === selectedId;
                 return (
                   <tr key={player.objectId}
-                    className={`cursor-pointer border-t border-line ${selected ? "bg-raised" : "hover:bg-raised/60"} ${meter.onPitch ? "" : "text-muted"}`}
+                    className={`cursor-pointer border-t border-white/8 ${selected ? "bg-tracking/15" : "hover:bg-white/5"} ${meter.onPitch ? "" : "text-muted"}`}
                     onClick={() => onSelect(player.objectId)}>
                     <td className="py-1 pr-2">
                       <button type="button" className="text-left" aria-pressed={selected} onClick={(e) => { e.stopPropagation(); onSelect(player.objectId); }}>

@@ -96,11 +96,12 @@ export default function TrackPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-6 pb-8">
+      <div aria-hidden="true" className="night" />
       <p className="display text-3xl font-extrabold tracking-wider text-volt uppercase">Redline</p>
       {invite.isError && <div className="my-auto"><h1 className="display text-5xl font-extrabold uppercase">Session not found</h1><p className="mt-3 text-muted">{invite.error.message}</p></div>}
 
       {invite.data && (phone.phase === "ready" || phone.phase === "starting") && (
-        <form onSubmit={submit} className="my-auto">
+        <form onSubmit={submit} className="glass stage my-auto rounded-3xl p-6">
           <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase">You're the dot</h1>
           <p className="mt-4 text-lg">Press start, walk or run around outside, and watch yourself move on the big screen.</p>
           <ul className="mt-6 space-y-2.5 text-sm text-muted">
@@ -110,12 +111,12 @@ export default function TrackPage() {
             <li>Under 18? Only start if your parent or guardian has said yes.</li>
           </ul>
           <label htmlFor="runner-name" className="mt-8 block text-sm text-muted">Name on the screen</label>
-          <input id="runner-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="off" placeholder="First name or nickname" className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-lg" />
+          <input id="runner-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="off" placeholder="First name or nickname" className="field mt-1.5 min-h-13 w-full text-lg" />
           <label className="mt-5 flex items-start gap-3 text-sm">
             <input type="checkbox" required checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-volt" />
             I'm 18 or older, or my parent or guardian has said yes.
           </label>
-          <button type="submit" disabled={phone.phase === "starting"} className="mt-4 w-full rounded-full bg-volt px-6 py-4 text-lg font-medium text-bg disabled:opacity-60">{phone.phase === "starting" ? "Connecting…" : "Share my location and start"}</button>
+          <button type="submit" disabled={phone.phase === "starting"} className="btn mt-5 min-h-14 w-full text-lg">{phone.phase === "starting" ? "Connecting…" : "Share my location and start"}</button>
           {phone.problem && <p role="alert" className="mt-4 text-sm text-flag">{phone.problem}</p>}
         </form>
       )}
@@ -127,7 +128,7 @@ export default function TrackPage() {
           <p className="text-muted">km/h</p>
           <p className="mt-8 text-lg"><span className="num">{phone.me.distanceM}</span> m so far</p>
           <p className="mt-1 min-h-5 text-sm text-muted" role="status">{phone.problem ?? (phone.me.accuracyM === null ? "Finding your position. Go outside if you're indoors." : `Your phone is accurate to about ${Math.round(phone.me.accuracyM)} m`)}</p>
-          <button type="button" onClick={() => phone.stop("ended")} className="mt-10 w-full rounded-full bg-text px-6 py-4 text-lg font-medium text-bg">Stop sharing</button>
+          <button type="button" onClick={() => phone.stop("ended")} className="mt-10 min-h-14 w-full rounded-full bg-text px-6 text-lg font-medium text-bg">Stop sharing</button>
           <p className="mt-3 text-sm text-muted">Keep this page open and the screen on.</p>
         </div>
       )}
@@ -136,7 +137,7 @@ export default function TrackPage() {
         <div className="my-auto">
           <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase">{phone.me && phone.me.distanceM > 0 ? `${phone.me.distanceM} metres` : "All done"}</h1>
           <p className="mt-4 text-lg">You've stopped sharing. Your dot and track are deleted, and nothing is left once the session ends.</p>
-          <button type="button" onClick={() => phone.stop("ready")} className="mt-8 rounded-full bg-raised px-6 py-3 text-sm">Go again</button>
+          <button type="button" onClick={() => phone.stop("ready")} className="btn-quiet mt-8">Go again</button>
         </div>
       )}
     </main>

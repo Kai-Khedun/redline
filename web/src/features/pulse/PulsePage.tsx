@@ -6,6 +6,7 @@ import type { PulseManifest } from "../../api/types";
 import { useSession } from "../../state/session";
 import { useView } from "../../state/view";
 import { Bar } from "../../ui/Bar";
+import { useWide } from "../../ui/useWide";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt } from "../../ui/format";
@@ -55,6 +56,9 @@ function useDeferred3d(): boolean {
 
 /** How long the "cut-away skipped" notice stays up. */
 const NOTICE_MS = 2500;
+
+/** The controls that float over the picture cover its lowest part: the pitch moves up by this share of the height. */
+const ROOM_FOR_CONTROLS = 0.075;
 
 /** How often the side panel's read-outs (team shape, nearest opponent) refresh. */
 const READOUT_MS = 250;
@@ -152,12 +156,12 @@ function Scoreboard({ manifest, hud }: { manifest: PulseManifest; hud: PulseHud 
   const minutes = Math.floor(hud.clockS / 60);
   const seconds = Math.floor(hud.clockS % 60);
   return (
-    <div className="pointer-events-none absolute top-3 left-3 z-10 flex overflow-hidden rounded-md text-sm" aria-hidden="true">
-      <span className="num bg-volt px-3 py-1.5 font-semibold text-bg">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</span>
-      <span className="hidden items-center gap-2 bg-raised/95 px-3 py-1.5 sm:flex">
+    <div className="pointer-events-none absolute top-4 left-4 z-10 flex items-center overflow-hidden rounded-full border border-white/12 bg-bg/75 text-sm" aria-hidden="true">
+      <span className="display bg-volt py-1.5 pr-3.5 pl-4 text-xl leading-tight font-bold text-bg tabular-nums">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</span>
+      <span className="hidden items-center gap-2 px-4 sm:flex">
         <span className="h-3 w-1 rounded-full" style={{ background: TEAM_COLOUR.Home }} />{manifest.homeTeam}
       </span>
-      <span className="hidden items-center gap-2 border-l border-line bg-raised/95 px-3 py-1.5 sm:flex">
+      <span className="hidden items-center gap-2 border-l border-white/12 px-4 sm:flex">
         <span className="h-3 w-1 rounded-full" style={{ background: TEAM_COLOUR.Away }} />{manifest.awayTeam}
       </span>
     </div>
@@ -168,16 +172,16 @@ function Scoreboard({ manifest, hud }: { manifest: PulseManifest; hud: PulseHud 
 const SPEED_BAR_MAX_KMH = 36;
 
 /** The followed player's speed, large, on the picture. The bar's marks are the HSR and sprint thresholds. */
-function Telemetry({ player, meter, manifest }: { player: PulseManifest["players"][number]; meter: PulseMeter | null; manifest: PulseManifest }) {
+function Telemetry({ player, meter, manifest, raised }: { raised: boolean; player: PulseManifest["players"][number]; meter: PulseMeter | null; manifest: PulseManifest }) {
   const kmh = meter?.speedMs == null ? null : meter.speedMs * KMH_PER_MS;
   const hsr = manifest.thresholds.hsrThresholdMs * KMH_PER_MS;
   const sprint = manifest.thresholds.sprintThresholdMs * KMH_PER_MS;
   const colour = kmh !== null && kmh > sprint ? "var(--color-volt)" : kmh !== null && kmh > hsr ? "var(--color-caution)" : "var(--color-text)";
   const share = (v: number) => `${Math.min(100, (v / SPEED_BAR_MAX_KMH) * 100)}%`;
   return (
-    <div className="pointer-events-none absolute right-3 bottom-3 z-10 w-60 rounded-lg bg-bg/80 p-3" aria-hidden="true">
+    <div className={`pointer-events-none absolute right-4 z-10 rounded-2xl border border-white/12 bg-bg/75 p-3 sm:w-64 sm:p-4 ${raised ? "bottom-44" : "bottom-4"}`} aria-hidden="true">
       <p className="truncate text-sm"><span className="num mr-1.5 text-muted">{player.shirtNumber}</span>{player.displayName}</p>
-      <p className="display mt-1 text-6xl leading-none font-extrabold tabular-nums" style={{ color: colour }}>
+      <p className="display mt-1 text-4xl leading-none sm:text-7xl font-extrabold tabular-nums" style={{ color: colour }}>
         {kmh === null ? "–" : `${meter?.estimated ? "~" : ""}${fmt(kmh, 1)}`}<span className="ml-1.5 text-xl font-semibold text-muted">km/h</span>
       </p>
       <div className="relative mt-2">
@@ -193,9 +197,12 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
   const stream = usePulseStream(manifest.sessionId, controller);
   const science = useView((v) => v.science);
   const reducedMotion = useReducedMotion() ?? false;
+  const wide = useWide();
   const ready3d = useDeferred3d();
   const [view, setView] = useState<"3d" | "2d">(() => (hasWebGl() ? "3d" : "2d"));
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  /** The controls float over the stadium when there is room. */
+  const floating = view === "3d" && wide;
   const [follow, setFollow] = useState(true);
   const [overlays, setOverlays] = useState<Overlays>({ shape: true, heatmap: false, nearest: true });
   const readout = useReadout(controller, manifest, selectedId);
@@ -228,21 +235,22 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
   const difference = summary.data && stream.hud.ended ? largestDifferencePct(stream.meters, summary.data.players) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h1 className="display text-5xl leading-none font-extrabold uppercase">Match replay</h1>
-        <p className="text-sm text-muted">{science ? manifest.label : "A real match, with made-up names. Tap a player to follow them."}</p>
+        <h1 className="rise display text-6xl leading-[0.92] font-extrabold uppercase">Match replay</h1>
+        <p className="text-muted">{science ? manifest.label : "A real match, with made-up names. Tap a player to follow them."}</p>
       </header>
 
-      {/* One object, like a video player: the picture on top, its controls attached underneath. */}
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="relative aspect-[4/3] overflow-hidden bg-bg md:aspect-[21/9]">
+      {/* One object, like a video player. In the stadium the controls float over the picture; from above, and on a phone,
+          they sit underneath, so they never cover the pitch. */}
+      <div className="glass relative overflow-hidden rounded-3xl">
+        <div className={`relative overflow-hidden bg-bg ${floating ? "h-[clamp(28rem,50vw,calc(100vh-13rem))]" : "aspect-[4/3] md:aspect-[21/9]"}`}>
           <Scoreboard manifest={manifest} hud={stream.hud} />
-          {selected && <Telemetry player={selected} meter={selectedMeter} manifest={manifest} />}
-          <div className="absolute top-3 right-3 z-10 flex gap-1 rounded-md bg-bg/80 p-1 text-xs" role="group" aria-label="View">
+          {selected && <Telemetry player={selected} meter={selectedMeter} manifest={manifest} raised={floating} />}
+          <div className="absolute top-4 right-4 z-10 flex rounded-full border border-white/12 bg-bg/75 p-1 text-sm" role="group" aria-label="View">
             {(["3d", "2d"] as const).map((v) => (
               <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-                className={`min-h-8 rounded px-3 ${view === v ? "bg-raised text-text" : "text-muted hover:text-text"}`}>
+                className={`min-h-8 rounded-full px-3.5 ${view === v ? "bg-white/15 text-text" : "text-muted hover:text-text"}`}>
                 {v === "3d" ? "Stadium" : "From above"}
               </button>
             ))}
@@ -251,7 +259,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             ready3d ? (
               <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
                 <NoWebGlBoundary onFail={() => setView("2d")}>
-                  <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} />
+                  <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} up={floating ? ROOM_FOR_CONTROLS : 0} />
                 </NoWebGlBoundary>
               </Suspense>
             ) : <div className="p-4"><Loading label="Loading the 3D pitch" /></div>
@@ -267,7 +275,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             </div>
           )}
           {stream.cutaway && (
-            <p role="status" className="absolute top-16 left-1/2 -translate-x-1/2 rounded-md border border-line bg-raised/90 px-3 py-1.5 text-xs text-muted">
+            <p role="status" className="absolute top-16 left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-bg/80 px-4 py-1.5 text-sm">
               The TV picture cut away: {fmt(stream.cutaway.seconds)} s skipped
             </p>
           )}
@@ -280,8 +288,10 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             </p>
           )}
         </div>
-        <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
-          onEvent={chooseFromEvent} />
+        <div className={floating ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#05070a] via-[#05070a]/85 to-transparent px-3 pt-14 pb-1 [&>*]:pointer-events-auto" : "border-t border-white/8 pt-1"}>
+          <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
+            onEvent={chooseFromEvent} />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
@@ -308,7 +318,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
       </div>
 
       {!science ? (
-        <div className="pt-6">
+        <div className="glass rounded-3xl p-5 md:p-8">
           <Leaders players={manifest.players} meters={stream.meters} selectedId={selectedId} onSelect={select}
             homeTeam={manifest.homeTeam} awayTeam={manifest.awayTeam} fastKmh={t.hsrThresholdMs * KMH_PER_MS} />
         </div>
@@ -330,7 +340,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             ) : (
               <p className="text-sm text-muted">Click a player on the pitch or in the table{view === "3d" ? " to follow them" : ""}.</p>
             )}
-            <div className="mt-3 border-t border-line pt-3 text-sm">
+            <div className="mt-3 border-t border-white/10 pt-3 text-sm">
               <p className="mb-1 flex items-center gap-1 text-muted">Team shape now (outfield players) <InfoChip metricKey="team-shape" /></p>
               <p className="num">
                 <span style={{ color: TEAM_COLOUR.Home }}>●</span> {readout.homeAreaM2 === null ? "–" : `${fmt(readout.homeAreaM2)} m²`}

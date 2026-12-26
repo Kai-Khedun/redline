@@ -41,7 +41,7 @@ export function Leaders({ players, meters, selectedId, onSelect, homeTeam, awayT
   const most = rows[0]?.value ?? 1;
   const distanceM = rows.reduce((sum, r) => sum + r.meter.distanceM, 0);
   const estimatedPct = distanceM > 0 ? (rows.reduce((sum, r) => sum + r.meter.estimatedDistanceM, 0) / distanceM) * 100 : null;
-  const pill = (on: boolean) => `min-h-10 rounded-full px-4 text-sm ${on ? "bg-raised text-text" : "text-muted hover:text-text"}`;
+  const pill = (on: boolean) => `min-h-10 rounded-full px-4 text-sm ${on ? "glass-lit" : "text-muted hover:text-text"}`;
 
   return (
     <section aria-labelledby="leaders">
@@ -63,7 +63,7 @@ export function Leaders({ players, meters, selectedId, onSelect, homeTeam, awayT
           {rows.map(({ player, meter, value }) => (
             <motion.li key={meter.objectId} layout="position" layoutDependency={order} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
               <button type="button" aria-pressed={meter.objectId === selectedId} onClick={() => onSelect(meter.objectId)}
-                className={`grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left sm:grid-cols-[2.25rem_11rem_minmax(0,1fr)_6rem] ${meter.objectId === selectedId ? "bg-raised" : "hover:bg-raised/60"}`}>
+                className={`grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-left sm:grid-cols-[2.25rem_11rem_minmax(0,1fr)_6rem] ${meter.objectId === selectedId ? "glass-lit" : "hover:bg-white/5"}`}>
                 <span className="display text-center text-2xl leading-none font-extrabold">{player!.shirtNumber}</span>
                 <span className="truncate text-sm">{player!.displayName}</span>
                 <span className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto"><Bar share={value / most} colour={TEAM_COLOUR[team]} /></span>

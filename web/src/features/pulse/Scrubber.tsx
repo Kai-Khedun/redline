@@ -29,9 +29,9 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
   const timeline = (
     <div className="relative h-7">
       {/* Tracked stretches; the gaps are broadcast cut-aways (replays, close-ups) with no tracking. */}
-      <div className="absolute inset-x-0 top-3 h-1.5 rounded bg-line" aria-hidden="true">
+      <div className="absolute inset-x-0 top-3 h-1 rounded bg-white/15" aria-hidden="true">
         <Marks manifest={manifest} />
-        <div className="absolute inset-0" style={{ transform: `translateX(${(position / last) * 100}%)` }}><div className="absolute -top-1 h-3.5 w-0.5 bg-volt" /></div>
+        <div className="absolute inset-0" style={{ transform: `translateX(${(position / last) * 100}%)` }}><div className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_16px_4px_rgb(61_217_255/0.75)]" /></div>
       </div>
       <input
         type="range" min={0} max={last} step={fps} value={position}
@@ -49,13 +49,13 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
       {timeline}
       <div className="mt-1 flex flex-wrap items-center gap-3">
         <button type="button" onClick={hud.playing ? onPause : onPlay}
-          className="min-h-10 rounded-full bg-volt px-6 text-sm font-semibold text-bg hover:brightness-110">
+          className="btn min-w-24">
           {hud.playing ? "Pause" : hud.ended ? "Replay again" : "Play"}
         </button>
         <div className="flex gap-1" role="group" aria-label="Playback speed">
           {SPEEDS.map((s) => (
             <button key={s} type="button" onClick={() => onSpeed(s)} aria-pressed={hud.speed === s}
-              className={`num min-h-9 min-w-9 rounded-full px-2 text-xs ${hud.speed === s ? "bg-raised text-text" : "text-muted hover:text-text"}`}>
+              className={`num min-h-9 min-w-9 rounded-full px-2 text-xs ${hud.speed === s ? "bg-white/15 text-text" : "text-muted hover:text-text"}`}>
               {s}×
             </button>
           ))}
@@ -64,7 +64,7 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed, onEv
           <span className="text-text">{formatClock(hud.clockS)}</span>
           <span className="ml-2 font-sans text-muted">{hud.period === 1 ? "1st half" : "2nd half"}</span>
         </p>
-        <p className="ml-auto text-xs text-muted">{science ? "Gaps in the line = broadcast cut-aways without tracking" : "Dots on the line are sprints"}</p>
+        <p className="ml-auto text-xs text-text/70">{science ? "Gaps in the line = broadcast cut-aways without tracking" : "Dots on the line are sprints"}</p>
       </div>
 
       <JumpTo manifest={manifest} onSeek={onSeek} onEvent={onEvent} />
@@ -78,13 +78,13 @@ const Marks = memo(function Marks({ manifest }: { manifest: PulseManifest }) {
   return (
     <>
       {manifest.coverage.map((c) => (
-        <div key={c.startIndex} className="absolute h-full bg-tracking/50" style={{ left: pct(c.startIndex), width: pct(c.endIndex - c.startIndex + 1) }} />
+        <div key={c.startIndex} className="absolute h-full bg-tracking/60" style={{ left: pct(c.startIndex), width: pct(c.endIndex - c.startIndex + 1) }} />
       ))}
       {manifest.periods.slice(1).map((p) => (
         <div key={p.period} className="absolute -top-1 h-3.5 w-px bg-text" style={{ left: pct(p.startIndex) }} />
       ))}
       {manifest.events.filter((e) => e.kind === "sprint").map((e) => (
-        <div key={`${e.index}-${e.objectId}`} className="absolute -top-1.5 h-1 w-1 rounded-full bg-volt" style={{ left: pct(e.index) }} />
+        <div key={`${e.index}-${e.objectId}`} className="absolute -top-2 size-1 rounded-full bg-volt shadow-[0_0_8px_var(--color-volt)]" style={{ left: pct(e.index) }} />
       ))}
     </>
   );
@@ -101,7 +101,7 @@ const JumpTo = memo(function JumpTo({ manifest, onSeek, onEvent }: {
       {manifest.events.map((e) => (
         <button key={`${e.kind}-${e.index}-${e.objectId ?? ""}`} type="button"
           onClick={() => { onSeek(e.index / manifest.frameRateHz); onEvent(e.objectId ?? null); }}
-          className="flex min-h-9 shrink-0 items-center gap-2 rounded-full bg-raised px-3 text-xs text-muted hover:text-text">
+          className="flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3.5 text-xs text-text/80 hover:bg-white/12 hover:text-text">
           {e.kind === "sprint" && <span aria-hidden="true" className="size-1.5 rounded-full bg-volt" />}{e.label}
         </button>
       ))}

@@ -282,3 +282,19 @@ export function glowTexture(): THREE.CanvasTexture {
   }
   return new THREE.CanvasTexture(canvas);
 }
+
+/** Moves the picture up or left by a share of its size, so the pitch stays clear of what floats over its edge. */
+export function MovePicture({ up = 0, left = 0 }: { up?: number; left?: number }) {
+  const camera = useThree((three) => three.camera);
+  const { width, height } = useThree((three) => three.size);
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || (!up && !left)) return;
+    camera.setViewOffset(width, height, left * width, up * height, width, height);
+    return () => camera.clearViewOffset();
+  }, [camera, up, left, width, height]);
+  return null;
+}
+
+/** How much further back the camera sits when the picture is narrower than `aspect`, so the whole pitch still fits. */
+export const stepBack = (camera: THREE.Camera, aspect: number, most: number) =>
+  camera instanceof THREE.PerspectiveCamera ? Math.min(most, Math.max(1, aspect / camera.aspect)) : 1;

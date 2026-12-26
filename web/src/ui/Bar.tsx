@@ -5,7 +5,7 @@
 export function Bar({ share, colour, durationMs = 300 }: { share: number; colour: string; durationMs?: number }) {
   const percent = Math.max(0, Math.min(1, share)) * 100;
   return (
-    <span className="block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+    <span className="block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
       <span className="block h-full rounded-full transition-transform" style={{ transform: `translateX(${percent - 100}%)`, background: colour, transitionDuration: `${durationMs}ms` }} />
     </span>
   );

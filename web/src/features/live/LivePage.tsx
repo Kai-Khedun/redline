@@ -5,11 +5,15 @@ import { ApiError, apiDelete, apiPost } from "../../api/client";
 import type { LiveRunner, LiveSession } from "../../api/types";
 import { RUNNER_COLOURS, sizeNote } from "../stadium/track";
 import { pageAddress } from "../../online/online";
+import { Stage } from "../../ui/Stage";
+import { useWide } from "../../ui/useWide";
 import { useLiveWatch, useTestRunner } from "./useLive";
 
 const RunStage = lazy(() => import("../stadium/RunStage"));
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The panel floats over the right of the picture: the pitch moves left by this share of the width. */
+const ROOM_FOR_PANEL = 0.12;
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"];
 
 /** The code to scan, or why phones can't reach this address. */
@@ -23,11 +27,11 @@ function Invite({ code }: { code: string }) {
   const insecure = window.location.protocol !== "https:";
   return (
     <div>
-      {qr && <img src={qr} alt={`QR code to join session ${code}`} className="w-full max-w-56 rounded-xl" />}
+      {qr && <img src={qr} alt={`QR code to join session ${code}`} className="w-full max-w-52 rounded-2xl" />}
       <p className="mt-4 text-sm text-muted">Scan it with a phone, or open <span className="break-all text-text">{link}</span></p>
       <p className="display mt-3 text-5xl font-extrabold tracking-widest">{code}</p>
       {(unreachable || insecure) && (
-        <p className="mt-3 rounded-lg bg-caution/10 px-3 py-2 text-sm">
+        <p className="mt-3 rounded-2xl border border-caution/40 bg-caution/10 px-4 py-3 text-sm">
           {unreachable ? "Phones can't open “localhost”. " : "Phones only share their location with a secure (https) page. "}
           Run <code className="num text-xs">scripts\live.ps1</code> on this computer and use the address it opens.
         </p>
@@ -39,11 +43,11 @@ function Invite({ code }: { code: string }) {
 function RunnerRow({ runner, following, onFollow }: { runner: LiveRunner; following: boolean; onFollow: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onFollow} aria-pressed={following} className={`w-full rounded-xl px-3 py-3 text-left ${following ? "bg-raised" : "hover:bg-raised/60"}`}>
+      <button type="button" onClick={onFollow} aria-pressed={following} className={`w-full rounded-2xl px-4 py-3 text-left ${following ? "glass-lit" : "glass hover:bg-white/8"}`}>
         <span className="flex items-center gap-2.5">
           <span aria-hidden="true" className="size-3 rounded-full" style={{ background: RUNNER_COLOURS[runner.colour] }} />
           <span className="truncate font-medium">{runner.name}</span>
-          {runner.isTest && <span className="rounded bg-line px-1.5 text-xs text-muted">simulated</span>}
+          {runner.isTest && <span className="rounded-full bg-white/10 px-2 text-xs text-muted">simulated</span>}
           <span className="ml-auto text-xs text-muted">{following ? "Following" : "Follow"}</span>
         </span>
         <span className="mt-1.5 flex items-baseline gap-4">
@@ -70,38 +74,41 @@ export default function LivePage() {
     setFollowed(followed === id ? null : id);
   };
 
+  const wide = useWide();
+
   if (!session) {
     return (
-      <div className="mx-auto max-w-3xl py-[8vh]">
-        <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase md:text-8xl">Your phone is the tracker</h1>
-        <p className="mt-5 max-w-xl text-lg text-muted">Open a session, let players scan the code, and watch them move around the stadium while they move around outside.</p>
-        <button type="button" disabled={open.isPending} onClick={() => open.mutate()} className="mt-8 rounded-full bg-volt px-8 py-4 text-base font-medium text-bg disabled:opacity-60">Start a live session</button>
-        {open.error && <p role="alert" className="mt-4 text-sm text-flag">{open.error.message}</p>}
-        <dl className="mt-14 grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
-          <div><dt className="font-medium">What phones are good for</dt><dd className="mt-1 text-sm text-muted">Where someone went, how far, and roughly how fast. A phone knows its position about once a second, to within a few metres, so it can't time a sprint.</dd></div>
-          <div><dt className="font-medium">Club vests</dt><dd className="mt-1 text-sm text-muted">They measure ten times a second. They aren't connected live yet, but a file exported from one already plays in Your run.</dd></div>
-        </dl>
+      <div className="mx-auto max-w-7xl pb-10">
+        <Stage title="Your phone is the tracker" lead="Open a session, let players scan the code, and watch them move around the stadium while they move around outside.">
+          <button type="button" disabled={open.isPending} onClick={() => open.mutate()} className="btn mt-8 min-h-13 px-8 text-base">Start a live session</button>
+          {open.error && <p role="alert" className="mt-4 text-sm text-flag">{open.error.message}</p>}
+          <dl className="mt-14 grid gap-5 sm:grid-cols-2">
+            <div className="glass rounded-2xl p-6"><dt className="display text-2xl font-semibold">What phones are good for</dt><dd className="mt-2 text-muted">Where someone went, how far, and roughly how fast. A phone knows its position about once a second, to within a few metres, so it can't time a sprint.</dd></div>
+            <div className="glass rounded-2xl p-6"><dt className="display text-2xl font-semibold">Club vests</dt><dd className="mt-2 text-muted">They measure ten times a second. They aren't connected live yet, but a file exported from one already plays in Your run.</dd></div>
+          </dl>
+        </Stage>
       </div>
     );
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <section aria-label="Live pitch" className="relative h-[70vh] overflow-hidden rounded-2xl bg-bg lg:h-[calc(100vh-8.5rem)]">
+    <div className="relative pb-6 md:pb-0">
+      <h1 className="sr-only">Live session {session.code}</h1>
+      <section aria-label="Live pitch" className="relative h-[55vh] overflow-hidden rounded-3xl border border-white/9 bg-bg md:h-[max(38rem,calc(100vh-8.5rem))]">
         <Suspense fallback={null}>
-          <RunStage model={stage.model} label="Live positions in the stadium" reducedMotion={reduced()} />
+          <RunStage model={stage.model} label="Live positions in the stadium" reducedMotion={reduced()} left={wide ? ROOM_FOR_PANEL : 0} />
         </Suspense>
-        <p className="pointer-events-none absolute top-4 left-4 flex items-center gap-2 rounded-full bg-bg/75 px-3.5 py-1.5 text-sm"><span aria-hidden="true" className="live-dot size-2 rounded-full bg-volt" />Live</p>
-        {runners.length === 0 && <p className="pointer-events-none absolute inset-x-0 bottom-[18%] text-center text-lg">Waiting for the first phone</p>}
-        <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-md bg-bg/75 px-2.5 py-1 text-xs text-muted">The ring around a dot is how far out the phone may be.{stage.model.fit.scale < 0.99 ? ` ${sizeNote(stage.model.fit)}.` : ""}</p>
+        <p className="pointer-events-none absolute top-4 left-4 flex items-center gap-2.5 rounded-full border border-white/12 bg-bg/75 px-4 py-1.5"><span aria-hidden="true" className="live-dot size-2.5 rounded-full bg-volt" />Live</p>
+        {runners.length === 0 && <p className="display pointer-events-none absolute inset-x-0 bottom-[14%] text-center text-3xl font-semibold md:right-80">Waiting for the first phone</p>}
+        <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm text-xs text-text/70">The ring around a dot is how far out the phone may be.{stage.model.fit.scale < 0.99 ? ` ${sizeNote(stage.model.fit)}.` : ""}</p>
       </section>
-      <aside className="space-y-6">
+      <aside className="mt-5 space-y-5 md:absolute md:inset-y-4 md:right-4 md:mt-0 md:w-76 md:overflow-y-auto md:rounded-2xl md:border md:border-white/12 md:bg-bg/80 md:p-5">
         <Invite code={session.code} />
         {error && <p role="alert" className="text-sm text-flag">{error}</p>}
-        <ul className="space-y-1" aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
+        <ul className="space-y-2" aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={test.toggle} className="rounded-full bg-raised px-4 py-2 text-sm hover:bg-line">{test.on ? "Remove the test runner" : "Add a test runner"}</button>
-          <button type="button" onClick={() => end.mutate(session.code)} className="rounded-full bg-raised px-4 py-2 text-sm hover:bg-line">End session</button>
+          <button type="button" onClick={test.toggle} className="btn-quiet">{test.on ? "Remove the test runner" : "Add a test runner"}</button>
+          <button type="button" onClick={() => end.mutate(session.code)} className="btn-quiet">End session</button>
         </div>
         <p className="text-xs text-muted">Nothing here is saved. When a phone leaves, its dot and track are deleted. Everything else goes when the session ends.</p>
       </aside>

@@ -2,12 +2,12 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
-import { KeepSmooth, PitchModel, Stadium, WarmUp, createRenderer, glowTexture, labelTexture, usePixelRatio } from "./StadiumScene";
+import { KeepSmooth, MovePicture, PitchModel, Stadium, WarmUp, createRenderer, glowTexture, labelTexture, stepBack, usePixelRatio } from "./StadiumScene";
 import { place, type Fit, type Track } from "./track";
 
-/** The seat in the stand for a screen twice as wide as it is tall; narrower screens sit further back (see `seat`). */
+/** The seat in the stand for a picture 2.25 times as wide as it is tall; narrower screens sit further back (see `seat`). */
 const HOME = new THREE.Vector3(0, 60, 92);
-const HOME_ASPECT = 2;
+const HOME_ASPECT = 2.25;
 const MAX_BACK = 2.1;
 const FROM = new THREE.Vector3(-90, 80, 190);
 const FLY_S = 2.8;
@@ -31,7 +31,11 @@ export interface StageModel {
 }
 
 /** Runners as dots of light in the stadium, each drawing its route behind it. */
-export default function RunStage({ model, label, reducedMotion }: { model: StageModel; label: string; reducedMotion: boolean }) {
+export default function RunStage({ model, label, reducedMotion, up = 0, left = 0 }: {
+  model: StageModel; label: string; reducedMotion: boolean;
+  /** Room for what floats over the picture: moves the pitch up or left by this share. */
+  up?: number; left?: number;
+}) {
   const [ready, setReady] = useState(false);
   const { dpr, slowFrameS, lower } = usePixelRatio();
   return (
@@ -42,7 +46,8 @@ export default function RunStage({ model, label, reducedMotion }: { model: Stage
         <PitchModel lengthM={105} widthM={68} />
         {ready && <Stadium />}
         <Runners model={model} />
-        <Rig model={model} reducedMotion={reducedMotion} />
+        <MovePicture up={up} left={left} />
+        <Rig model={model} reducedMotion={reducedMotion} left={left} />
         <KeepSmooth slowFrameS={slowFrameS} onSlow={lower} />
         <WarmUp onReady={() => setReady(true)} />
       </Canvas>
@@ -179,13 +184,13 @@ class Dot {
   }
 }
 
-/** Far enough back that the whole pitch fits this screen. */
-const seat = (camera: THREE.Camera) => HOME.clone().multiplyScalar(camera instanceof THREE.PerspectiveCamera ? Math.min(MAX_BACK, Math.max(1, HOME_ASPECT / camera.aspect)) : 1);
+/** Far enough back that the whole pitch fits this picture, or the part of it that nothing floats over. */
+const seat = (camera: THREE.Camera, left: number) => HOME.clone().multiplyScalar(stepBack(camera, HOME_ASPECT / (1 - 2 * left), MAX_BACK));
 
 const ease = (k: number) => 1 - Math.pow(1 - k, 3);
 
 /** Flies in, then stays free to turn. Following keeps the camera at a fixed distance, drifting slowly round the runner. */
-function Rig({ model, reducedMotion }: { model: StageModel; reducedMotion: boolean }) {
+function Rig({ model, reducedMotion, left }: { model: StageModel; reducedMotion: boolean; left: number }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const started = useRef<number | null>(null);
   const following = useRef({ goal: new THREE.Vector3(), offset: new THREE.Vector3(), last: null as number | null, seated: false });
@@ -197,7 +202,7 @@ function Rig({ model, reducedMotion }: { model: StageModel; reducedMotion: boole
     const k = reducedMotion ? 1 : Math.min(1, (performance.now() - started.current) / 1000 / FLY_S);
     if (k < 1 || !following.current.seated) {
       following.current.seated = k >= 1;
-      camera.position.lerpVectors(FROM, seat(camera), ease(k));
+      camera.position.lerpVectors(FROM, seat(camera, left), ease(k));
       c.target.set(0, 0, 0);
       c.update();
       return;
@@ -217,7 +222,7 @@ function Rig({ model, reducedMotion }: { model: StageModel; reducedMotion: boole
       c.update();
     } else if (follow.last !== null) {
       // Let go: glide back to the stand once.
-      const home = seat(camera);
+      const home = seat(camera, left);
       camera.position.lerp(home, step);
       c.target.lerp(new THREE.Vector3(0, 0, 0), step);
       c.update();
