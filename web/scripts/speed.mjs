@@ -23,11 +23,15 @@ const browser = await chromium.launch({
   args: ["--enable-gpu", "--ignore-gpu-blocklist", "--disable-frame-rate-limit", "--disable-gpu-vsync", ...gpu, ...(CHECK ? ["--enable-unsafe-swiftshader"] : [])],
 });
 
-// Never leaves a hidden browser behind, even when a page hangs.
+/** Closes the browser, but never waits long for it: a busy computer can take a minute over that. */
+async function stop(code) {
+  await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000))]);
+  process.exit(code);
+}
 setTimeout(() => {
   console.error("Took too long: stopped");
-  void browser.close().finally(() => process.exit(1));
-}, 60_000).unref();
+  void stop(1);
+}, 75_000).unref();
 
 /** Counts drawings and script time from inside the page. */
 function watch() {
@@ -99,7 +103,7 @@ for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => wanted.leng
   const page = await context.newPage();
   page.on("crash", () => {
     console.error(`${name}: the page crashed at ${page.url()}`);
-    void browser.close().finally(() => process.exit(1));
+    void stop(1);
   });
   const tools = await context.newCDPSession(page);
   await screen.open(page);
@@ -112,7 +116,6 @@ for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => wanted.leng
     console.error(`${name}: ${result.drawings} drawings a frame, at most ${MOST_DRAWINGS[name]} allowed`);
     failed = true;
   }
-  await context.close();
+  await Promise.race([context.close(), new Promise((done) => setTimeout(done, 5000))]);
 }
-await browser.close();
-process.exit(failed ? 1 : 0);
+await stop(failed ? 1 : 0);

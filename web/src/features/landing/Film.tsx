@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { publicFile } from "../../online/online";
-import { ClipClock, drawFilm, readClip, type Movement, type OpeningClip } from "./filmScene";
+import { ClipClock, drawFilm, readClip, type Moment, type Movement, type OpeningClip } from "./filmScene";
+import { FilmStadium } from "./filmStadium";
 
 /** The match opens here, and with reduced motion it is a still photo of this second. */
 const STILL_S = 9;
@@ -8,7 +9,7 @@ const STILL_S = 9;
 const STAR = 1;
 /** Below this width the words sit above the drawing instead of beside it. */
 const WIDE_PX = 900;
-/** If frames take longer than this on average, the machine is struggling: draw less (see `light`). */
+/** If frames take longer than this on average, the machine is struggling: draw fewer pixels. */
 const SLOW_FRAME_MS = 32;
 const FRAMES_TO_JUDGE = 45;
 
@@ -31,17 +32,40 @@ export function useMovement(): Movement | null {
 }
 
 /**
- * The full-screen canvas behind the landing and sign-in pages. It reads the scroll position itself: each chapter section marked with
+ * Where each chapter's middle is on the page. Measured when the page changes size, not on every frame: asking the
+ * browser for positions while scrolling makes it lay out the page again each time.
+ */
+function chapterCentres(): number[] {
+  return [...document.querySelectorAll<HTMLElement>("[data-chapter]")].map((s) => {
+    const box = s.getBoundingClientRect();
+    return box.top + window.scrollY + box.height / 2;
+  });
+}
+
+/** 0 at the first section, 1 when the second fills the screen, and so on. */
+export function chapterAt(centres: number[], middle: number): number {
+  const next = centres.findIndex((c) => c > middle);
+  if (next === 0) return 0;
+  if (next === -1) return Math.max(0, centres.length - 1);
+  return next - 1 + (middle - centres[next - 1]!) / (centres[next]! - centres[next - 1]!);
+}
+
+/**
+ * The full-screen film behind the landing and sign-in pages, on two canvases: the stadium underneath, drawn by the
+ * graphics chip, and the dots, trails and charts on top. It reads the scroll position itself: each chapter section marked with
  * data-chapter is one picture, and scrolling from one to the next moves the dots between them. With reduced motion
  * nothing plays and the pictures switch without the journey in between.
  */
 export function FilmCanvas({ movement }: { movement: Movement | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stadiumRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx || !movement) return;
+    const under = stadiumRef.current;
+    if (!canvas || !ctx || !under || !movement) return;
+    const stadium = FilmStadium.create(under, movement.lengthM, movement.widthM);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const started = performance.now();
     let pointer = 0;
@@ -53,16 +77,7 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
     let previous = started;
     const clock = new ClipClock(STILL_S, (movement.frames - 1) / movement.fps, movement.star.atS);
 
-    /** 0 at the first section, 1 when the second fills the screen, and so on. */
-    const chapterNow = () => {
-      const sections = [...document.querySelectorAll<HTMLElement>("[data-chapter]")];
-      const middle = window.innerHeight / 2;
-      const centres = sections.map((s) => { const box = s.getBoundingClientRect(); return box.top + box.height / 2; });
-      const next = centres.findIndex((c) => c > middle);
-      if (next === 0) return 0;
-      if (next === -1) return sections.length - 1;
-      return next - 1 + (middle - centres[next - 1]!) / (centres[next]! - centres[next - 1]!);
-    };
+    let centres = chapterCentres();
 
     const draw = () => {
       const width = canvas.clientWidth;
@@ -73,22 +88,23 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
       previous = now;
       if (++frames > FRAMES_TO_JUDGE && averageMs > SLOW_FRAME_MS) light = true; // stays light: no flicker back and forth
       const ratio = light ? 1 : Math.min(2, window.devicePixelRatio || 1);
-      if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
+      for (const layer of [canvas, under]) {
+        if (layer.width === Math.round(width * ratio) && layer.height === Math.round(height * ratio)) continue;
+        layer.width = Math.round(width * ratio);
+        layer.height = Math.round(height * ratio);
       }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const target = chapterNow();
+      const target = chapterAt(centres, window.scrollY + window.innerHeight / 2);
       // Glide to the scroll position, so a mouse wheel's jumps don't show.
       shown = still.matches ? Math.round(target) : shown + (target - shown) * 0.14;
       if (Math.abs(target - shown) < 0.001) shown = target;
-      const stage = { width, height, wide: width >= WIDE_PX, light };
-      if (still.matches) {
-        drawFilm(ctx, movement, stage, shown, { ambientS: STILL_S, clipS: shown === STAR ? movement.star.atS : STILL_S, veil: 1, pointer: 0 });
-      } else {
+      let moment: Moment = { ambientS: STILL_S, clipS: shown === STAR ? movement.star.atS : STILL_S, veil: 1, pointer: 0 };
+      if (!still.matches) {
         clock.advance(Math.min(0.1, passedMs / 1000), Math.abs(shown - STAR) < 0.5);
-        drawFilm(ctx, movement, stage, shown, { ambientS: STILL_S + (now - started) / 1000, clipS: clock.clipS, veil: clock.veil, pointer });
+        moment = { ambientS: STILL_S + (now - started) / 1000, clipS: clock.clipS, veil: clock.veil, pointer };
       }
+      const { view, fade } = drawFilm(ctx, movement, { width, height, wide: width >= WIDE_PX }, shown, moment);
+      stadium?.draw(view, width, height, ratio, moment.ambientS, fade);
       if (!still.matches) request = requestAnimationFrame(draw);
     };
     const redraw = () => {
@@ -99,17 +115,28 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
 
     redraw();
     window.addEventListener("pointermove", onPointer);
-    window.addEventListener("resize", redraw);
+    // Any change in the page's height (a new window size, fonts arriving) moves the chapters.
+    const page = new ResizeObserver(() => {
+      centres = chapterCentres();
+      redraw();
+    });
+    page.observe(document.body);
     window.addEventListener("scroll", redraw, { passive: true });
     still.addEventListener("change", redraw);
     return () => {
       cancelAnimationFrame(request);
       window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("resize", redraw);
+      page.disconnect();
       window.removeEventListener("scroll", redraw);
       still.removeEventListener("change", redraw);
     };
   }, [movement]);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 h-full w-full" />;
+  const layer = "pointer-events-none fixed inset-0 h-full w-full";
+  return (
+    <>
+      <canvas ref={stadiumRef} aria-hidden="true" className={layer} />
+      <canvas ref={canvasRef} aria-hidden="true" className={layer} />
+    </>
+  );
 }

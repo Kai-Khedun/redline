@@ -1,4 +1,4 @@
-import { TEAM_COLOUR, ZONE_COLOUR, pitchMarkings } from "../pulse/geometry";
+import { TEAM_COLOUR, ZONE_COLOUR } from "../pulse/geometry";
 
 // The landing page's film: 22 dots that start as the players of a real match and, as the visitor scrolls, become other
 // pictures made of the same dots:
@@ -9,7 +9,8 @@ import { TEAM_COLOUR, ZONE_COLOUR, pitchMarkings } from "../pulse/geometry";
 //   4 the conversation the squad in formation, only the two players to talk to lit
 //   5 who sees what    the same squad, quieter: the words are the picture
 //   6 you              everyone gone but one dot, waiting to be the visitor
-// Everything here is plain maths and canvas drawing; Film.tsx owns React, scrolling and the animation frame.
+// Everything here is plain maths and canvas drawing; Film.tsx owns React, scrolling and the animation frame, and
+// filmStadium.ts draws the grass and the crowd underneath.
 
 /** The clip written by scripts/make-opening-clip.mjs. Positions are whole decimetres: [x0, y0, x1, y1, …]. */
 export interface OpeningClip {
@@ -41,11 +42,6 @@ const TRAIL_S = 2.4;
 /** The followed player's trail is longer: it is the story of the sprint. */
 const STAR_TRAIL_S = 6;
 const CUT_S = 0.6;
-const STRIPE_M = 10.5;
-const STRIPE_PIECES = 8;
-/** Pieces overlap by this much so no hairline shows between them. */
-const SEAM_M = 0.12;
-const LINE_PIECE_M = 4;
 /** How far the camera slides after the ball, as a share of the ball's own distance from halfway. */
 const PAN_SHARE = 0.55;
 /** How visible everyone else stays while the camera follows one player. */
@@ -124,16 +120,26 @@ const STAR_AFTER_S = 4;
 
 export type Projector = (x: number, y: number, z: number) => { x: number; y: number; scale: number } | null;
 
-/** A simple look-at perspective camera: world metres (z up) to screen pixels. `scale` is pixels per metre at that point. */
-export function camera(eye: [number, number, number], target: [number, number, number], focalPx: number, centreX: number, centreY: number): Projector {
-  const norm = (v: number[]) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l) as [number, number, number]; };
-  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
-  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const forward = norm([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
-  const right = norm(cross(forward, [0, 0, 1]));
-  const up = cross(right, forward);
+type Vector = [number, number, number];
+
+/** Where the camera is, the three directions it sees by, and where the middle of its picture falls on the screen. */
+export interface View { eye: Vector; right: Vector; up: Vector; forward: Vector; focalPx: number; centreX: number; centreY: number }
+
+const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vector, b: Vector): Vector => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (v: Vector): Vector => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+
+/** A camera at `eye` looking at `target`, in world metres (z up). */
+export function lookAt(eye: Vector, target: Vector, focalPx: number, centreX: number, centreY: number): View {
+  const forward = unit([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
+  const right = unit(cross(forward, [0, 0, 1]));
+  return { eye, right, up: cross(right, forward), forward, focalPx, centreX, centreY };
+}
+
+/** World metres to screen pixels. `scale` is pixels per metre at that point; null for points behind the camera. */
+export function camera({ eye, right, up, forward, focalPx, centreX, centreY }: View): Projector {
   return (x, y, z) => {
-    const d = [x - eye[0], y - eye[1], z - eye[2]];
+    const d: Vector = [x - eye[0], y - eye[1], z - eye[2]];
     const depth = dot(d, forward);
     if (depth < 1) return null;
     const scale = focalPx / depth;
@@ -154,8 +160,7 @@ function mixColour(a: string, b: string, k: number): string {
   return `rgb(${[0, 1, 2].map((i) => Math.round(mix(part(a, i), part(b, i), k))).join(",")})`;
 }
 
-/** `light` is for slow machines: a third of the crowd is drawn. */
-export interface Stage { width: number; height: number; wide: boolean; light?: boolean }
+export interface Stage { width: number; height: number; wide: boolean }
 
 /** Where the drawing may go: beside the words on a wide screen, below them on a phone. */
 function chartBox({ width, height, wide }: Stage) {
@@ -218,88 +223,6 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.globalAlpha = alpha;
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  ctx.globalAlpha = 1;
-}
-
-/** Turf stripes, light pools and markings. `fade` is 1 for the match and falls to 0 as the dots leave the pitch. */
-function drawPitch(ctx: CanvasRenderingContext2D, m: Movement, project: Projector, fade: number) {
-  const L = m.lengthM / 2;
-  const W = m.widthM / 2;
-  // Drawn in short pieces, so the parts behind the camera can be left out when it is down on the grass.
-  const quad = (x0: number, x1: number, y0: number, y1: number) => {
-    const corners = [project(x0, y0, 0), project(x1, y0, 0), project(x1, y1, 0), project(x0, y1, 0)];
-    if (corners.some((c) => !c)) return;
-    ctx.beginPath();
-    corners.forEach((c, i) => (i ? ctx.lineTo(c!.x, c!.y) : ctx.moveTo(c!.x, c!.y)));
-    ctx.closePath();
-    ctx.fill();
-  };
-  ctx.globalAlpha = fade;
-  // The grass outside the lines fades into the dark towards the camera.
-  const near = project(0, -W, 0);
-  const edge = project(0, -W - 13, 0);
-  if (near && edge && edge.y > near.y) {
-    const apron = ctx.createLinearGradient(0, near.y, 0, edge.y);
-    apron.addColorStop(0, "#0b1a14");
-    apron.addColorStop(1, "rgba(11,26,20,0)");
-    ctx.fillStyle = apron;
-    quad(-L - 14, L + 14, -W - 13, W + 13);
-  }
-  for (let i = 0; i < m.lengthM / STRIPE_M; i++) {
-    ctx.fillStyle = i % 2 ? "#0d2019" : "#0f271e";
-    for (let j = 0; j < STRIPE_PIECES; j++) {
-      const y0 = -W + (j / STRIPE_PIECES) * 2 * W;
-      quad(-L + i * STRIPE_M, Math.min(L, -L + (i + 1) * STRIPE_M), y0, y0 + (2 * W) / STRIPE_PIECES + SEAM_M);
-    }
-  }
-  // Light pools: the pitch is brightest where the floodlights cross.
-  const centre = project(0, 0, 0);
-  if (centre) {
-    ctx.save();
-    ctx.translate(centre.x, centre.y);
-    ctx.scale(1, 0.42);
-    glow(ctx, 0, 0, centre.scale * 58, "rgba(160,225,200,0.5)", 0.34 * fade);
-    ctx.restore();
-  }
-  ctx.strokeStyle = COLOUR.line;
-  ctx.lineWidth = 1.4;
-  ctx.globalAlpha = 0.4 * fade;
-  for (const line of pitchMarkings(m.lengthM, m.widthM)) {
-    ctx.beginPath();
-    let drawing = false;
-    const to = (x: number, y: number) => {
-      const p = project(x, y, 0);
-      if (p) { if (drawing) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
-      drawing = !!p;
-    };
-    line.forEach(([x, y], i) => {
-      if (i === 0) { to(x, y); return; }
-      const [px, py] = line[i - 1]!;
-      const pieces = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / LINE_PIECE_M));
-      for (let k = 1; k <= pieces; k++) to(px + ((x - px) * k) / pieces, py + ((y - py) * k) / pieces);
-    });
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-}
-
-/** The crowd: points of light on the stands around the pitch, a few of them twinkling. Fixed seats (no randomness). */
-function drawStands(ctx: CanvasRenderingContext2D, project: Projector, timeS: number, fade: number, every: number) {
-  ctx.fillStyle = "#b9cbe0";
-  for (let row = 0; row < 15; row++) {
-    const seats = 300 + row * 12;
-    for (let i = row % every; i < seats; i += every) {
-      const hash = Math.abs(Math.sin(i * 127.1 + row * 311.7) * 43758.5453) % 1;
-      if (hash < 0.45) continue;
-      const angle = (i / seats) * Math.PI * 2;
-      const p = project(Math.cos(angle) * (74 + row * 2.8), Math.sin(angle) * (54 + row * 2.8), 4 + row * 1.9);
-      if (!p) continue;
-      const twinkle = hash > 0.98 ? 0.4 + 0.6 * Math.abs(Math.sin(timeS * 1.6 + hash * 900)) : 0.16 + (hash - 0.45) * 0.8;
-      ctx.globalAlpha = twinkle * fade;
-      const size = hash > 0.98 ? 2.2 : 1.4;
-      ctx.fillRect(p.x, p.y, size, size);
-    }
-  }
   ctx.globalAlpha = 1;
 }
 
@@ -474,14 +397,17 @@ function drawYourTrail(ctx: CanvasRenderingContext2D, project: Projector, timeS:
 /** What to draw: `ambientS` moves the camera and the crowd, `clipS` and `veil` come from the ClipClock. */
 export interface Moment { ambientS: number; clipS: number; veil: number; pointer: number }
 
+/** What the stadium underneath needs to match this frame: the same camera, and how visible the pitch is (0 to 1). */
+export interface Underneath { view: View; fade: number }
+
 /** 1 around chapters `from` to `to`, falling to 0 before the next picture's still parts arrive. */
 const presence = (chapter: number, from: number, to = from) => ease(clamp(1 - Math.max(from - chapter, chapter - to, 0) * 2.6));
 
 /**
- * Draws one frame.
+ * Draws one frame, and says where the stadium goes underneath it.
  * @param chapter 0 to 6, fractional while scrolling between two pictures.
  */
-export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stage, chapter: number, { ambientS, clipS, veil, pointer }: Moment) {
+export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stage, chapter: number, { ambientS, clipS, veil, pointer }: Moment): Underneath {
   const { width, height, wide } = stage;
   ctx.clearRect(0, 0, width, height);
 
@@ -517,15 +443,12 @@ export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stag
   eye[0] += pan;
   const focal = wide ? Math.min(width * 1.02, height * 1.55) : width * 1.05;
   const aside = Math.max(dive, you);
-  const project = camera(eye, target, focal, width * (wide ? mix(0.56, 0.66, aside) : 0.5), height * (wide ? mix(0.47, 0.55, aside) : mix(0.4, 0.68, aside)));
+  const view = lookAt(eye, target, focal, width * (wide ? mix(0.56, 0.66, aside) : 0.5), height * (wide ? mix(0.47, 0.55, aside) : mix(0.4, 0.68, aside)));
+  const project = camera(view);
   const pitchFade = Math.max(1 - ease(clamp((chapter - 1) * 1.3)), you) * mix(1, veil, dive);
   const matchFade = chapter > 5 ? 0 : pitchFade;
 
-  if (pitchFade > 0.01) {
-    drawStands(ctx, project, ambientS, pitchFade, stage.light ? 3 : 1);
-    drawPitch(ctx, m, project, pitchFade);
-    drawFloodlights(ctx, stage, project, pitchFade * (1 - dive));
-  }
+  if (pitchFade * (1 - dive) > 0.01) drawFloodlights(ctx, stage, project, pitchFade * (1 - dive));
   if (matchFade > 0.01) drawTrails(ctx, m, project, frame, matchFade * veil, dive, where);
   if (you > 0.01) drawYourTrail(ctx, project, ambientS, you);
 
@@ -599,4 +522,5 @@ export function drawFilm(ctx: CanvasRenderingContext2D, m: Movement, stage: Stag
       ctx.globalAlpha = 1;
     }
   }
+  return { view, fade: pitchFade };
 }
