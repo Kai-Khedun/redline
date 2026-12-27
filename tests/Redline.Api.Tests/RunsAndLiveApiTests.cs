@@ -138,8 +138,9 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         await using var phone = api.Hub("/hubs/live", null); // no sign-in
         await phone.StartAsync();
         await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<List<LiveRunnerDto>>("Watch", session.Code));
-        await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<LiveJoinedDto>("Join", "WRONG1", "Kai", false));
-        var me = (await phone.InvokeAsync<LiveJoinedDto>("Join", session.Code, "  Kai <b>", false)).Runner;
+        await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<LiveJoinedDto>("Join", "WRONG1", "Kai", false, "Adult"));
+        await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Kai", false, "Nobody")); // nobody said yes
+        var me = (await phone.InvokeAsync<LiveJoinedDto>("Join", session.Code, "  Kai <b>", false, "Adult")).Runner;
         Assert.Equal("Kai b", me.Name);
 
         LiveRunnerDto? last = null;
@@ -153,7 +154,7 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         // Someone in another city still lands on the pitch.
         await using var far = api.Hub("/hubs/live", null);
         await far.StartAsync();
-        await far.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Far away", true);
+        await far.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Far away", true, "Adult");
         var remote = await far.InvokeAsync<LiveRunnerDto?>("Move", -33.9, 18.4, 5.0, 0.0);
         Assert.Equal((0d, 0d, true), (remote!.X, remote.Y, remote.IsTest));
 
@@ -278,7 +279,7 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         PhoneFixDto At(int second) => new(Lat + second * StepDeg, Lon, 5, second * 1000.0);
         await using var steady = api.Hub("/hubs/live", null);
         await steady.StartAsync();
-        await steady.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Steady", false);
+        await steady.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Steady", false, "Adult");
         LiveRunnerDto? expected = null;
         for (int t = 0; t <= 40; t++)
         {
@@ -289,7 +290,7 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         // The other phone sends ten seconds, has no connection for twenty, and is back with those twenty in its pocket.
         await using var before = api.Hub("/hubs/live", null);
         await before.StartAsync();
-        var joined = await before.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Broken", false);
+        var joined = await before.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Broken", false, "Adult");
         await before.InvokeAsync<LiveRunnerDto?>("CatchUp", Enumerable.Range(0, 11).Select(At));
         await using var after = api.Hub("/hubs/live", null);
         await after.StartAsync();

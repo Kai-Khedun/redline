@@ -37,6 +37,7 @@ Redline follows how each player in a football squad trains, sleeps and moves, co
 | **[Finding your way around](docs/GUIDE.md)** | Using it: every screen, role and word, and where things are in the code |
 | **[What we built](docs/WHAT_WE_BUILT.md)** | Understanding it: the science, the privacy model, the design and the limits |
 | [Three-minute demo script](docs/DEMO_SCRIPT.md) | Presenting it |
+| [Tracking players](docs/TRACKERS.md) | Phones, vest files and live trackers: how to use them, and what each is good for |
 | [The online copy](docs/ONLINE.md) | How it works without a server |
 | [Putting the full version online](docs/HOSTING.md) | Running it on a server of your own |
 | [Sport-science notes](docs/research/sport-science-notes.md) and [the original brief](docs/BUILD_BRIEF.md) | The research behind the thresholds, which ones are our own assumptions, and the plan it was built from |
@@ -118,7 +119,7 @@ src/   Redline.Domain · Redline.Analytics · Redline.Infrastructure · Redline.
 tests/ Redline.Analytics.Tests · Redline.Seeder.Tests · Redline.Api.Tests
 web/   React 19 + Vite + TypeScript (landing film, Today, player page, match replay, your run, live, planner, onboarding, /me, RTP, Data Trust, Setup)
 data/  tracking/ (normalised open tracking data for The Pulse; raw downloads in tracking/raw are git-ignored)
-docs/  GUIDE.md · WHAT_WE_BUILT.md · DEMO_SCRIPT.md · ONLINE.md · HOSTING.md · BUILD_BRIEF.md · research/sport-science-notes.md · images/
+docs/  GUIDE.md · WHAT_WE_BUILT.md · DEMO_SCRIPT.md · TRACKERS.md · ONLINE.md · HOSTING.md · BUILD_BRIEF.md · research/sport-science-notes.md · images/
 ```
 
 ## The demo season

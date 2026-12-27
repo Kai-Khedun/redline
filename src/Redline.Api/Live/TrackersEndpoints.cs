@@ -68,7 +68,7 @@ public static class TrackersEndpoints
         heard.Now(tracker.Id);
         var open = sessions.TakingTrackers(DateTime.UtcNow);
         string sender = $"tracker {tracker.Id}";
-        if (tracker.AthleteId is not { } id || data.Find(id) is not { } athlete || !data.HasConsent(athlete, ConsentType.GpsPerformance))
+        if (tracker.AthleteId is not { } id || data.Find(id) is not { } athlete || !data.AgreedToLiveTracking(athlete))
         {
             foreach (var session in open)
             {
@@ -77,7 +77,7 @@ public static class TrackersEndpoints
                     await hub.Clients.Group(session.Watchers).SendAsync("left", dot, ct);
                 }
             }
-            return TypedResults.Ok(new TrackerAnswerDto(false, "The player this tracker belongs to hasn't agreed to GPS data."));
+            return TypedResults.Ok(new TrackerAnswerDto(false, "The player this tracker belongs to hasn't agreed to live tracking."));
         }
         var vest = new VestSender(sender, athlete.FullName, athlete.ShirtNumber, IsTest: false);
         foreach (var session in open)
@@ -118,9 +118,9 @@ public static class TrackersEndpoints
         {
             return Problem(StatusCodes.Status400BadRequest, "Name the tracker", $"Give it a name of up to {MaxNameLength} characters, the same as on its sticker.");
         }
-        if (data.Find(request.AthleteId) is not { } athlete || !data.HasConsent(athlete, ConsentType.GpsPerformance))
+        if (data.Find(request.AthleteId) is not { } athlete || !data.AgreedToLiveTracking(athlete))
         {
-            return Problem(StatusCodes.Status409Conflict, "Consent needed", "Choose a player who has agreed to GPS data. Under 18, a parent or guardian has to agree too.");
+            return Problem(StatusCodes.Status409Conflict, "Consent needed", "This player hasn't agreed to live tracking. They can under My privacy, with GPS & performance. Under 18, a parent or guardian has to agree.");
         }
         if (await db.Devices.AnyAsync(d => d.Serial == name, ct))
         {
@@ -160,7 +160,7 @@ public static class TrackersEndpoints
     private static TrackerDto ToDto(Device tracker, SquadData data, LastHeard heard)
     {
         var athlete = tracker.AthleteId is { } id ? data.Find(id) : null;
-        return new TrackerDto(tracker.Id, tracker.Serial, athlete?.Id, athlete?.FullName, athlete is not null && data.HasConsent(athlete, ConsentType.GpsPerformance), heard[tracker.Id]);
+        return new TrackerDto(tracker.Id, tracker.Serial, athlete?.Id, athlete?.FullName, athlete is not null && data.AgreedToLiveTracking(athlete), heard[tracker.Id]);
     }
 
     /// <summary>A key is 32 random bytes, so nobody can guess one: a plain SHA-256 is enough, unlike for a password.</summary>

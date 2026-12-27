@@ -10,7 +10,7 @@ export const CONSENT_ORDER: ConsentType[] = ["GpsPerformance", "HrvWellness", "H
 export const CONSENT_TEXT: Record<ConsentType, { title: string; what: string; ifNo: string }> = {
   GpsPerformance: {
     title: "GPS & performance",
-    what: "Your GPS vest data from training and matches, how hard each session felt (RPE), and your jump and sprint tests. Used to plan your training load and to build your Athlete Card. If you keep a run you recorded yourself, only you can open it, and it stays until you delete it.",
+    what: "Your GPS vest data from training and matches, how hard each session felt (RPE), and your jump and sprint tests. Used to plan your training load and to build your Athlete Card. We keep totals for each session (distance, fast running, sprints, top speed, accelerations), never where you were. If you wear a live tracker, staff can watch your name, position and speed on a screen during the session; none of that is kept. If you keep a run you recorded yourself, only you can open it, and it stays until you delete it.",
     ifNo: "We don't track your training load or make your card, and you can't keep new runs of your own. Coaches see \"not available\", with no reason given. The head of performance and the medical team can see that this consent is off, so they don't ask you for that data.",
   },
   HrvWellness: {
@@ -38,8 +38,8 @@ export const CONSENT_TEXT: Record<ConsentType, { title: string; what: string; if
 /** Who sees what (the same rules the API enforces). */
 export const WHO_SEES: { role: string; sees: string }[] = [
   { role: "You", sees: "All of your own data, any time." },
-  { role: "Coach", sees: "Your readiness status (ready, caution, flag or not available), availability, training load, the sessions you did (including that a session was individual rehab, never the injury) and your jump-test results. Words like \"wellness below usual\", never your answers, HRV numbers or anything medical." },
-  { role: "Head of Performance", sees: "Your numbers, including wellness and HRV, which of your consents are on, and your injury and return-to-play status. Not clinical notes or your health-screen answers." },
+  { role: "Coach", sees: "Your readiness status (ready, caution, flag or not available), availability, training load, your GPS totals, your position while a live session is on, the sessions you did (including that a session was individual rehab, never the injury) and your jump-test results. Words like \"wellness below usual\", never your answers, HRV numbers or anything medical." },
+  { role: "Head of Performance", sees: "Your numbers, including wellness and HRV, your position while a live session is on, which of your consents are on, and your injury and return-to-play status. Not clinical notes or your health-screen answers." },
   { role: "Physio / medical", sees: "The same as the head of performance, plus clinical notes and your health-screen answers. Not the runs you keep for yourself. They have a duty of confidentiality." },
 ];
 

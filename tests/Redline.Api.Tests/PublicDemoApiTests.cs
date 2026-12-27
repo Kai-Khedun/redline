@@ -134,7 +134,7 @@ public sealed class PublicDemoApiTests(ApiFixture api) : IClassFixture<ApiFixtur
         await phone.StartAsync();
         for (int i = 0; i < 10; i++)
         {
-            await Assert.ThrowsAnyAsync<Exception>(() => phone.InvokeAsync<LiveRunnerDto>("Join", "WRONG1", "Guesser", false));
+            await Assert.ThrowsAnyAsync<Exception>(() => phone.InvokeAsync<LiveRunnerDto>("Join", "WRONG1", "Guesser", false, "Adult"));
         }
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(20));
     }

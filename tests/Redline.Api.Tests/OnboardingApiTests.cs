@@ -71,7 +71,7 @@ public sealed class OnboardingApiTests(ApiFixture api) : IClassFixture<ApiFixtur
             var latest = await db.ConsentRecords.Where(c => c.AthleteId == thabo && c.ConsentType == ConsentType.HrvWellness).OrderBy(c => c.TimestampUtc).LastAsync();
             Assert.False(latest.Granted);
             Assert.Equal(ConsentGivenBy.Self, latest.GivenBy);
-            Assert.Equal("2026.2", latest.Version);
+            Assert.Equal("2026.3", latest.Version);
         }
 
         // Giving it again brings the data back.

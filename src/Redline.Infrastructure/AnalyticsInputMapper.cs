@@ -90,14 +90,17 @@ public static class AnalyticsInputMapper
     /// <param name="type">Consent category.</param>
     /// <param name="onDate">Date to check.</param>
     /// <param name="isMinor">The athlete is under 18 on <paramref name="onDate"/>.</param>
-    public static bool HasConsent(IEnumerable<ConsentRecord> consents, ConsentType type, DateOnly onDate, bool isMinor)
+    public static bool HasConsent(IEnumerable<ConsentRecord> consents, ConsentType type, DateOnly onDate, bool isMinor) =>
+        IsActiveGrant(LatestDecision(consents, type, onDate), isMinor);
+
+    /// <summary>The latest decision about one category recorded by the end of a day, or null.</summary>
+    public static ConsentRecord? LatestDecision(IEnumerable<ConsentRecord> consents, ConsentType type, DateOnly onDate)
     {
         var endOfDay = onDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-        var latest = consents
+        return consents
             .Where(c => c.ConsentType == type && c.TimestampUtc <= endOfDay)
             .OrderBy(c => c.TimestampUtc)
             .LastOrDefault();
-        return IsActiveGrant(latest, isMinor);
     }
 
     /// <summary>

@@ -20,9 +20,17 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
     /// <summary>Positions a phone may send at once after a break: a little more than one a second for as long as it is waited for.</summary>
     private const int MaxFixesAtOnce = 150;
 
-    /// <summary>A phone joins. Sharing location is the person's own choice, made on the page before this is called.</summary>
-    public async Task<LiveJoinedDto> Join(string code, string name, bool isTest)
+    /// <summary>
+    /// A phone joins. Sharing location is the person's own choice, made on the page before this is called; under 18, a parent
+    /// or guardian makes it. Who said yes has to come along, and isn't kept.
+    /// </summary>
+    /// <param name="agreedBy">"Adult" for themselves, or "Guardian" for somebody under 18.</param>
+    public async Task<LiveJoinedDto> Join(string code, string name, bool isTest, string agreedBy)
     {
+        if (agreedBy is not ("Adult" or "Guardian"))
+        {
+            throw new HubException("Say how old you are first. Under 18, a parent or guardian has to agree.");
+        }
         var session = Find(code) ?? throw new HubException("That session has ended, or the code is wrong.");
         if (Context.Items.ContainsKey(SessionKey))
         {

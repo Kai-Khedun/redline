@@ -98,7 +98,7 @@ Drop in a run from Garmin, Strava or a phone app and watch yourself do it again 
 
 ![A live session on the big screen](images/live.png)
 
-Staff start a session and a code appears on the big screen. Players scan it, agree to share their location, and run: each one is a dot on the pitch, moving as they do. When a player presses Stop, their dot and track are deleted. Everything else goes when the session ends, after three hours at most.
+Staff start a session and a code appears on the big screen. Players scan it, agree to share their location, and run: each one is a dot on the pitch, moving as they do. When a player presses Stop, their dot and track are deleted. Everything else goes when the session ends, after three hours at most. A phone that loses its signal keeps its positions, sends them when it's back, and carries on as the same dot. Under 18, a parent or guardian has to agree first.
 
 To try it with real phones on the same Wi-Fi:
 
@@ -108,7 +108,13 @@ To try it with real phones on the same Wi-Fi:
 
 Phones only share location with a secure page, so this uses the demo's own certificate. The phone shows a warning the first time.
 
-**Professional vests.** A Catapult or STATSports vest records ten times a second. The run importer also reads CSV files with time, latitude and longitude, which is how Catapult exports its raw data. That was tested with a made-up file in the same layout, not with one from a real vest. A live feed from a vest isn't connected, because that needs a contract with the maker. It would plug in where the phones do.
+**The club's trackers.** Any device that can send its position over the internet can join. Each has a key of its own that belongs to one player, sends that player's positions and opens nothing else. Staff switch trackers on for a session. Until then, and for anyone who hasn't agreed to GPS data, what arrives is thrown away. **Ten simulated vests** show a squad on the pitch without any hardware.
+
+### Vest files
+
+After a session, the Head of Performance drops the squad's 10 Hz file into Setup. Redline works out who wore each vest from its number or the name in the file, and asks when it isn't sure. It shows every recording with its totals and anything odd before saving, and an import can be undone. Then the totals join each player's load. The positions aren't kept.
+
+[Tracking players](TRACKERS.md) explains all three routes: phones, vest files and live trackers. None has been tried with real hardware yet. A live feed from Catapult's or STATSports' own system isn't connected, because that needs an agreement with the maker.
 
 ### Match replay
 
@@ -157,7 +163,7 @@ An installable phone app that opens on his own line, with the morning check-in, 
 
 - **Data trust** shows how much of the data actually arrived, who has gaps, and what Redline won't show because of them. Bad data makes false flags.
 - **Weekly report** is one printable page: availability, flags, load against each player's own week before, check-ins and return-to-play progress. The coach's copy leaves out the health parts.
-- **Setup** covers invite links, importing a squad from a spreadsheet file (with every problem shown on its row), and the thresholds behind every flag.
+- **Setup** covers invite links, importing a squad from a spreadsheet file (with every problem shown on its row), the thresholds behind every flag, vest files, and keys for live trackers.
 
 ## The science
 
@@ -212,7 +218,7 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 | `Redline.Domain` | The things in the system: athletes, sessions, injuries, consent |
 | `Redline.Analytics` | Every formula. No database, no clock, no internet |
 | `Redline.Infrastructure` | The database and its migrations; turns stored data into the analytics' input |
-| `Redline.Api` | 59 operations, sign-in, roles, the match replay and live phones |
+| `Redline.Api` | 71 operations, sign-in, roles, the match replay, vest files, live phones and trackers |
 | `Redline.Seeder` | Generates the fictional season, the same every time |
 | `Redline.Browser` | The planner, the replay and the run reader compiled for the browser, for the online copy |
 | `web` | The React app: Tailwind for styling, three.js for the stadium |
@@ -265,7 +271,7 @@ The browser tests need the demo running.
 ## Limits
 
 - **It's a demo.** The online copy lets anyone be any role with one click, and saves nothing. On a server of its own it has a public mode with the same rules ([HOSTING.md](HOSTING.md)).
-- **Phones work, vests don't yet.** You can replay a file from any watch or vest and track phones live. Pairing a vest or heart-rate strap during onboarding is simulated. Invite links are shown on screen, not emailed.
+- **No real device has been tried.** Phones, vest files and live trackers are tested with simulated players only. Before its numbers are believed, a device has to be checked on a measured course ([how](TRACKERS.md#before-you-believe-a-new-device)). Pairing a vest or heart-rate strap during onboarding is simulated. Invite links are shown on screen, not emailed.
 - **Phone GPS is only good to a few metres.** On a small pitch, expect the dot to wander.
 - **One squad.** There's no support for several clubs yet.
 - **Some reference values are assumptions,** such as the fitness-test averages on the Athlete Card and the return-to-play targets. They're marked in the app and the code, and staff can change the targets.

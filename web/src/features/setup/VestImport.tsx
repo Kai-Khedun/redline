@@ -1,32 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError, apiDelete, apiGet, apiPost, apiUpload, authHeaders } from "../../api/client";
-import type { VestDesk, VestPlayer, VestRow, VestSave, VestSaved } from "../../api/types";
+import type { VestDesk, VestPlayer, VestRow, VestSave, VestSaved, VestTotals } from "../../api/types";
 import { useSession } from "../../state/session";
 import { fmt, formatDate, list } from "../../ui/format";
 import { Loading, Panel, QueryError } from "../../ui/Panel";
 import { PlayerDot } from "../../ui/PlayerDot";
-import { chosenRows, problemOf, type Choice } from "./vests";
+import { chosenRows, dayOf, looksWrong, minutesOf, problemOf, signalNotes, type Choice } from "./vests";
 
 const NEW_SESSION = "new";
-const QUALITY: Record<string, string> = { Fair: "Short gaps in the signal: a little low", Poor: "Large gaps in the signal: too low to rely on" };
 
 /** One recording: who wore the vest and what it measured. */
-function Recording({ row, choice, problem, players, onChange }: { row: VestRow; choice: Choice; problem: string | null; players: VestPlayer[]; onChange: (choice: Choice) => void }) {
+function Recording({ row, choice, problem, players, match, day, minutesKnown, onChange }: {
+  row: VestRow; choice: Choice; problem: string | null; players: VestPlayer[]; match: boolean; day: string; minutesKnown: boolean; onChange: (choice: Choice) => void;
+}) {
   const player = players.find((p) => p.id === choice.athleteId);
   const t = row.totals;
-  const out = !t || !choice.use || !!problem;
+  const usable = row.id !== "";
+  const out = !usable || !choice.use || !!problem;
+  const recordedOn = dayOf(row.startedUtc);
+  const notes = t ? [...signalNotes(t), ...looksWrong(t, player)] : [];
   return (
     <li className={`glass flex flex-col rounded-2xl p-5 transition-opacity ${out ? "opacity-75" : ""}`}>
       <div className="flex items-start gap-3">
         {player ? <PlayerDot id={-player.id} number={player.shirtNumber} status={null} size="sm" /> : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-white/30 text-lg">?</span>}
         <div className="min-w-0 flex-1">
           <label className="sr-only" htmlFor={`who-${row.key}`}>Who wore {row.vest ? `vest ${row.vest}` : `the vest in ${row.fileName}`}?</label>
-          <select id={`who-${row.key}`} value={choice.athleteId ?? ""} disabled={!t} onChange={(e) => onChange({ ...choice, athleteId: e.target.value ? Number(e.target.value) : null })} className="field w-full py-1.5 text-base">
+          <select id={`who-${row.key}`} value={choice.athleteId ?? ""} disabled={!usable} onChange={(e) => onChange({ ...choice, athleteId: e.target.value ? Number(e.target.value) : null })} className="field w-full py-1.5 text-base">
             <option value="">Who wore this vest?</option>
             {players.map((p) => <option key={p.id} value={p.id} disabled={!p.consented}>{p.name}{p.consented ? "" : " (no GPS consent)"}</option>)}
           </select>
-          <p className="mt-1.5 truncate text-xs text-muted">{[row.vest && `Vest ${row.vest}`, row.nameInFile && `“${row.nameInFile}” in the file`, !row.vest && !row.nameInFile && row.fileName].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1.5 truncate text-xs text-muted">{[row.vest && `Vest ${row.vest}`, row.nameInFile && `“${row.nameInFile}” in the file`, !row.vest && !row.nameInFile && row.fileName, recordedOn && `Recorded ${formatDate(recordedOn)}`].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       {t ? (
@@ -38,11 +42,17 @@ function Recording({ row, choice, problem, players, onChange }: { row: VestRow; 
             <div><dt className="text-xs text-muted">Top speed</dt><dd className="num mt-0.5 text-base">{t.topSpeedKmh.toFixed(1)} <span className="text-xs text-muted">km/h</span></dd></div>
           </dl>
           {player?.testedTopKmh && <p className="mt-2 text-xs text-muted">{player.name.split(" ")[0]}'s tested top speed is {player.testedTopKmh.toFixed(1)} km/h.</p>}
-          {QUALITY[t.quality] && <p className="mt-2 text-xs text-caution">{QUALITY[t.quality]} ({t.lostPct}% lost).</p>}
+          {notes.map((n) => <p key={n} className="mt-2 text-xs text-caution">{n}</p>)}
         </>
-      ) : <p className="mt-4 text-sm text-caution">{row.problem}</p>}
-      {t && (
+      ) : <p className={`mt-4 text-sm ${usable ? "text-muted" : "text-caution"}`}>{row.problem ?? "What it measured shows once you say who wore it."}</p>}
+      {recordedOn && recordedOn !== day && <p className="mt-2 text-xs text-caution">Not recorded on the day of the session you chose.</p>}
+      {usable && (
         <div className="mt-auto pt-4">
+          {t && !minutesKnown && (
+            <label className="mb-3 flex items-center gap-3 text-sm">{match ? "Minutes played" : "Minutes trained"}
+              <input type="number" inputMode="numeric" min={1} max={240} value={minutesOf(row, choice, match)} onChange={(e) => onChange({ ...choice, minutes: e.target.value })} className="field num w-24 py-1.5 text-base" />
+            </label>
+          )}
           {problem && choice.use && <p className="mb-2 text-xs text-caution">{problem}</p>}
           <label className="flex min-h-8 items-center gap-2.5 text-sm"><input type="checkbox" checked={choice.use} onChange={(e) => onChange({ ...choice, use: e.target.checked })} className="size-4.5 accent-tracking" />Import this one</label>
         </div>
@@ -107,7 +117,10 @@ export function VestImport() {
       try {
         const found = (await apiUpload<Omit<VestRow, "key">[]>("/api/vests/files", file)).map((r) => ({ ...r, key: crypto.randomUUID() }));
         setRows((all) => [...all, ...found]);
-        setChoices((all) => ({ ...all, ...Object.fromEntries(found.map((r) => [r.key, { athleteId: r.athleteId ?? null, use: r.totals !== null }])) }));
+        // A recording that looks wrong starts unticked: importing it should be a decision.
+        setChoices((all) => ({ ...all, ...Object.fromEntries(found.map((r) => [r.key, {
+          athleteId: r.athleteId ?? null, use: r.id !== "" && r.totals?.quality !== "Poor" && !(r.totals && looksWrong(r.totals, players.find((p) => p.id === r.athleteId)).length > 0),
+        }])) }));
       } catch (e) {
         setRefused((all) => [...all, `${file.name}: ${e instanceof ApiError ? e.message : "that didn't arrive. Try again."}`]);
       }
@@ -119,21 +132,35 @@ export function VestImport() {
     if (response.ok) await read([new File([await response.blob()], "simulated-squad.csv")]);
   };
 
-  const session = sessions.find((s) => String(s.id) === sessionKey);
+  /** Whose recording it is decides whether anybody may see it: the server checks their consent before it sends the numbers. */
+  const choose = async (row: VestRow, choice: Choice) => {
+    setChoices((all) => ({ ...all, [row.key]: choice }));
+    if (row.totals || !choice.athleteId) return;
+    try {
+      const totals = await apiGet<VestTotals>(`/api/vests/files/${row.id}?athleteId=${choice.athleteId}`);
+      setRows((all) => all.map((r) => (r.key === row.key ? { ...r, totals } : r)));
+    } catch (e) {
+      setRows((all) => all.map((r) => (r.key === row.key ? { ...r, id: "", problem: e instanceof ApiError ? e.message : "That didn't arrive. Choose the file again." } : r)));
+    }
+  };
+
+  const simulated = rows.some((r) => r.simulated);
+  const session = simulated ? undefined : sessions.find((s) => String(s.id) === sessionKey);
   const wanted = newSession ?? { date: today, type: "Training" };
-  const problems = Object.fromEntries(rows.map((r) => [r.key, problemOf(r, choices, rows, session?.hasNumbers ?? [])]));
+  const match = (session?.type ?? wanted.type) === "Match";
+  const problems = Object.fromEntries(rows.map((r) => [r.key, problemOf(r, choices, rows, match, session)]));
   const ready = chosenRows(rows, choices).filter((r) => !problems[r.key]);
-  const unclear = rows.filter((r) => r.totals && choices[r.key]?.use && problems[r.key]);
+  const unclear = rows.filter((r) => r.id && choices[r.key]?.use && problems[r.key]);
   const submit = () => save.mutate({
     sessionId: session?.id ?? null, newSession: session ? null : wanted, rememberVests: remember,
-    rows: ready.map((r) => ({ id: r.id, athleteId: choices[r.key]!.athleteId! })),
+    rows: ready.map((r) => ({ id: r.id, athleteId: choices[r.key]!.athleteId!, minutes: Number(minutesOf(r, choices[r.key]!, match)) || null })),
   });
 
   return (
     <div className="space-y-6">
       {save.data && (
         <p role="status" className="glass-lit rounded-2xl px-5 py-4">
-          {save.data.players} player{save.data.players === 1 ? "" : "s"} added to {save.data.sessionTitle}, {formatDate(save.data.sessionDate)}. It's in their load now. How hard it felt is still missing until they rate it.
+          {save.data.players} player{save.data.players === 1 ? "" : "s"} added to {save.data.sessionTitle}, {formatDate(save.data.sessionDate)}. Their distance and speed are in now. How hard it felt is missing until they rate it: until then their load is estimated from team-mates' ratings, if there are any.
         </p>
       )}
       <Panel title="What the vests recorded">
@@ -154,9 +181,9 @@ export function VestImport() {
         <>
           <section aria-label="Session" className="glass flex flex-wrap items-end gap-4 rounded-3xl p-6">
             <label className="min-w-64 flex-1 text-sm text-muted">Which session was it?
-              <select value={sessionKey} onChange={(e) => setSessionKey(e.target.value)} className="field mt-1.5 w-full text-base">
+              <select value={session ? sessionKey : NEW_SESSION} onChange={(e) => setSessionKey(e.target.value)} className="field mt-1.5 w-full text-base">
                 <option value={NEW_SESSION}>A session that isn't in Redline yet</option>
-                {sessions.map((s) => <option key={s.id} value={s.id}>{formatDate(s.date)} · {s.title}</option>)}
+                {sessions.map((s) => <option key={s.id} value={s.id} disabled={simulated}>{formatDate(s.date)} · {s.title}</option>)}
               </select>
             </label>
             {!session && (
@@ -170,9 +197,11 @@ export function VestImport() {
               </>
             )}
           </section>
-          {rows.some((r) => r.simulated) && <p className="text-sm text-caution">These recordings are simulated. The session is labelled that way too.</p>}
+          {simulated && <p className="text-sm text-caution">These recordings are simulated, so they go into a session of their own, labelled that way.</p>}
+          {match && <p className="text-sm text-muted">The totals cover everything a vest recorded, warm-up included. For numbers per match, export only the match from your vest system.</p>}
           <ul aria-label="Recordings" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {rows.map((r) => <Recording key={r.key} row={r} choice={choices[r.key]!} problem={problems[r.key] ?? null} players={players} onChange={(c) => setChoices((all) => ({ ...all, [r.key]: c }))} />)}
+            {rows.map((r) => <Recording key={r.key} row={r} choice={choices[r.key]!} problem={problems[r.key] ?? null} players={players} match={match} day={session?.date ?? wanted.date}
+              minutesKnown={session?.hasMinutes.includes(choices[r.key]!.athleteId ?? 0) ?? false} onChange={(c) => void choose(r, c)} />)}
           </ul>
           <div className="glass flex flex-wrap items-center gap-x-6 gap-y-4 rounded-3xl p-6">
             <label className="flex min-w-60 flex-1 items-center gap-3 text-sm"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-5 accent-tracking" />Remember who wears which vest</label>
@@ -181,8 +210,8 @@ export function VestImport() {
             <button type="button" disabled={ready.length === 0 || save.isPending || !!reading} onClick={submit} className="btn">{save.isPending ? "Saving…" : `Import ${ready.length} player${ready.length === 1 ? "" : "s"}`}</button>
             {save.error && <p role="alert" className="w-full text-sm text-flag">{save.error.message}</p>}
           </div>
-          <p className="text-xs text-muted">Worked out from the positions with your club's speed zones, the same way as Match replay, so the numbers can differ a little from your vest system's own.
-            {rows.some((r) => r.problem && !r.totals) && ` Left out: ${list(rows.filter((r) => r.problem && !r.totals).map((r) => r.nameInFile || r.vest || r.fileName))}.`}</p>
+          <p className="text-xs text-muted">Worked out from the positions with your club's speed zones. Distance should be close to your vest system's own. Sprints, top speed and accelerations can differ more, because Redline doesn't use the vest's own speed reading.
+            {rows.some((r) => !r.id) && ` Left out: ${list(rows.filter((r) => !r.id).map((r) => r.nameInFile || r.vest || r.fileName))}.`}</p>
         </>
       )}
       <Earlier desk={desk.data} onUndone={() => { save.reset(); void client.invalidateQueries(); }} />

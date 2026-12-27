@@ -106,7 +106,8 @@ fetch('/api/athletes/8/medical', { headers: { Authorization: 'Bearer ' + JSON.pa
 ## If you have more time
 
 - **Your run** (the best one for an audience): press **Try the sample run**, or drop in a run of your own from Garmin or Strava. Then **Your fastest 5 seconds**.
-- **Live**: run `.\scripts\live.ps1` before the demo, press **Start a live session**, and let someone scan the code and walk around outside. **Add a test runner** shows it without a phone.
+- **Live**: run `.\scripts\live.ps1` before the demo, press **Start a live session**, and let someone scan the code and walk around outside. No phone? Switch on **Ten simulated vests**.
+- **Vest files** (Setup, as Head of Performance): press **Try it with a simulated squad** to see a session's file read, matched to players and checked before anything is saved.
 - **Return to play** (Physio): Liam on the fourth of five steps, compared with himself before the injury. Signing him off needs his own view ("Ask Liam first") and a reason for any criterion not yet met.
 - **Weekly report**: one printable page for the week. **Print / save as PDF**.
 - **Data trust**: how much of the data arrived, and what Redline won't show because of the gaps.

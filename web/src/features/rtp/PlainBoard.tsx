@@ -108,7 +108,7 @@ function Details({ card, board, actions }: { card: RtpCard; board: RtpBoard; act
       <section aria-labelledby="guides" className="glass rounded-3xl p-6 md:p-8">
         <h2 id="guides" className="display text-3xl font-semibold">Compared with {firstName} before the injury</h2>
         <ul className="mt-6 grid gap-x-12 gap-y-8 sm:grid-cols-2">{card.criteria.map((c) => <Guide key={c.id} c={c} firstName={firstName} />)}</ul>
-        {card.criteria.some((c) => c.basis) && <p className="mt-6 text-sm text-muted">One of these rests on fewer matches than usual. Science shows which.</p>}
+        {card.criteria.some((c) => c.basis) && <p className="mt-6 text-sm text-muted">One of these needs reading with care. Science shows which, and why.</p>}
         {board.canMove && (
           <label className="mt-8 flex w-fit flex-wrap items-center gap-3 border-t border-white/10 pt-6 text-muted">Move {firstName} to
             <select value={card.stage} disabled={actions.move.isPending} onChange={(e) => actions.move.mutate({ caseId: card.caseId, stage: e.target.value })} className="field">

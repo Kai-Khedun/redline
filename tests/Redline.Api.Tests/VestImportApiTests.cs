@@ -31,10 +31,11 @@ public sealed class VestImportApiTests(ApiFixture api) : IClassFixture<ApiFixtur
     }
 
     /// <summary>A minute at 3 m/s and then 5 s at 8 m/s, ten readings a second.</summary>
-    private static string OneRunner(string vest, string name)
+    /// <param name="poorSignal">Leaves out ten seconds in the middle, 15% of it.</param>
+    private static string OneRunner(string vest, string name, double fastMs = 8, bool poorSignal = false)
     {
-        double Metres(double t) => t <= 60 ? 3 * t : 180 + 8 * (t - 60);
-        return $"# DeviceId : {vest}\n# Athlete: \"{name}\"\nSeconds,Latitude,Longitude\n" + string.Join('\n', Enumerable.Range(0, 651)
+        double Metres(double t) => t <= 60 ? 3 * t : 180 + fastMs * (t - 60);
+        return $"# DeviceId : {vest}\n# Athlete: \"{name}\"\nSeconds,Latitude,Longitude\n" + string.Join('\n', Enumerable.Range(0, 651).Where(i => !poorSignal || i is < 200 or >= 300)
             .Select(i => FormattableString.Invariant($"{i / 10.0},{-0.5 + Metres(i / 10.0) / MetresPerDegree},6.5")));
     }
 
@@ -74,7 +75,11 @@ public sealed class VestImportApiTests(ApiFixture api) : IClassFixture<ApiFixtur
 
         await using var db = api.NewDb();
         int sessions = await db.Sessions.CountAsync(), parts = await db.SessionParticipations.CountAsync(), gps = await db.GpsSummaries.CountAsync();
-        var save = new VestSaveDto(null, new VestNewSessionDto(desk.Today, "Training"), [new VestChoiceDto(row.Id, sipho)], RememberVests: true);
+        var save = new VestSaveDto(null, new VestNewSessionDto(desk.Today, "Training"), [new VestChoiceDto(row.Id, sipho, 2)], RememberVests: true);
+        // Without the minutes nothing is saved: the vest can't know how long somebody played.
+        var asked = await Staff.PostAsJsonAsync("/api/vests/imports", save with { Rows = [new VestChoiceDto(row.Id, sipho)] });
+        Assert.Equal(HttpStatusCode.BadRequest, asked.StatusCode);
+        Assert.Contains("How many minutes did Sipho Ndlovu train", await asked.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         var response = await Staff.PostAsJsonAsync("/api/vests/imports", save);
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         var saved = (await response.Content.ReadFromJsonAsync<VestSavedDto>())!;
@@ -83,17 +88,17 @@ public sealed class VestImportApiTests(ApiFixture api) : IClassFixture<ApiFixtur
         var stored = await db.GpsSummaries.AsNoTracking().SingleAsync(g => g.VestImportId == saved.ImportId);
         Assert.Equal((10d, AnalyticsDefaults.SprintThresholdMs, null, DataQuality.Good), (stored.SampleRateHz, stored.SprintThresholdMs, stored.PlayerLoad, stored.DataQuality));
         var part = await db.SessionParticipations.AsNoTracking().SingleAsync(p => p.VestImportId == saved.ImportId);
-        Assert.Equal((1, null, null), (part.DurationMin, part.Rpe, part.SrpeLoad)); // no rating yet: missing, not zero
+        Assert.Equal((2, null, null), (part.DurationMin, part.Rpe, part.SrpeLoad)); // no rating yet: missing, not zero
         // It shows in the player's own load at once.
         var load = (await Staff.GetFromJsonAsync<LoadViewDto>($"/api/athletes/{sipho}/load"))!;
-        Assert.Contains(load.GpsSessions, g => g.Title == "Training (from vests)" && Math.Abs(g.TotalDistanceM - 220) < 2);
+        Assert.Contains(load.GpsSessions, g => g is { Title: "Training (from vests)", FromVestFile: true } && Math.Abs(g.TotalDistanceM - 220) < 2);
         // The same recording can't be saved twice, and the session now has his numbers.
         Assert.Equal(HttpStatusCode.Conflict, (await Staff.PostAsJsonAsync("/api/vests/imports", save)).StatusCode);
         Assert.Contains(sipho, (await Staff.GetFromJsonAsync<VestDeskDto>("/api/vests"))!.Sessions.Single(s => s.Id == stored.SessionId).HasNumbers);
 
         Assert.Equal(HttpStatusCode.NoContent, (await Staff.DeleteAsync($"/api/vests/imports/{saved.ImportId}")).StatusCode);
         Assert.Equal((sessions, parts, gps), (await db.Sessions.CountAsync(), await db.SessionParticipations.CountAsync(), await db.GpsSummaries.CountAsync()));
-        Assert.Equal(["Write", "Delete"], await db.AuditLogs.Where(a => a.Entity == "VestImport:1 players").OrderBy(a => a.Id).Select(a => a.Action).ToListAsync());
+        Assert.Equal(["Write", "Delete"], await db.AuditLogs.Where(a => a.Entity == $"VestImport:{saved.ImportId}" && a.EntityId == sipho.ToString()).OrderBy(a => a.Id).Select(a => a.Action).ToListAsync());
         Assert.Equal(HttpStatusCode.NotFound, (await Staff.DeleteAsync($"/api/vests/imports/{saved.ImportId}")).StatusCode);
     }
 
@@ -102,9 +107,11 @@ public sealed class VestImportApiTests(ApiFixture api) : IClassFixture<ApiFixtur
     {
         int kagiso = (await Staff.GetFromJsonAsync<VestDeskDto>("/api/vests"))!.Players.First(p => p.Consented && p.Id != api.Id("Sipho Ndlovu")).Id;
         var row = Assert.Single(await Read(Staff, OneRunner("BRAND-NEW-1", "")));
-        Assert.Null(row.AthleteId);
+        // Nobody knows whose it is yet, so what it measured isn't shown until staff say.
+        Assert.Equal((null, null, null), (row.AthleteId, row.Totals, row.Problem));
+        Assert.Equal(1, (await Staff.GetFromJsonAsync<VestTotalsDto>($"/api/vests/files/{row.Id}?athleteId={kagiso}"))!.Minutes);
         var today = (await Staff.GetFromJsonAsync<VestDeskDto>("/api/vests"))!.Today;
-        var saved = await (await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(null, new VestNewSessionDto(today.AddDays(-1), "Recovery"), [new VestChoiceDto(row.Id, kagiso)], true)))
+        var saved = await (await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(null, new VestNewSessionDto(today.AddDays(-1), "Recovery"), [new VestChoiceDto(row.Id, kagiso, 1)], true)))
             .Content.ReadFromJsonAsync<VestSavedDto>();
         // The new vest is his from now on: the next file matches by itself.
         Assert.Equal((kagiso, "Vest"), (await Read(Staff, OneRunner("brand-new-1", ""))).Select(r => (r.AthleteId!.Value, r.MatchedBy)).Single());
@@ -139,7 +146,8 @@ public sealed class VestImportApiTests(ApiFixture api) : IClassFixture<ApiFixtur
 
         // Choosing that player by hand for somebody's recording is refused as well.
         var unknown = Assert.Single(await Read(Staff, OneRunner("UNKNOWN", "")));
-        var response = await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(null, new VestNewSessionDto(desk.Today, "Training"), [new VestChoiceDto(unknown.Id, no.Id)], true));
+        Assert.Equal(HttpStatusCode.Conflict, (await Staff.GetAsync($"/api/vests/files/{unknown.Id}?athleteId={no.Id}")).StatusCode);
+        var response = await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(null, new VestNewSessionDto(desk.Today, "Training"), [new VestChoiceDto(unknown.Id, no.Id, 1)], true));
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("hasn't agreed", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
@@ -150,17 +158,47 @@ public sealed class VestImportApiTests(ApiFixture api) : IClassFixture<ApiFixtur
         string file = await Staff.GetStringAsync("/api/vests/example");
         var rows = await Read(Staff, file, ExampleFile.FileName);
         Assert.Equal(8, rows.Count);
-        Assert.All(rows, r => Assert.True(r is { Simulated: true, Totals.Minutes: 15 }));
-        Assert.Equal(["Good", "Good", "Fair", "Good", "Good", "Good", "Good", "Good"], rows.Select(r => r.Totals!.Quality)); // 20 s of 15 min lost: 2%
+        Assert.All(rows, r => Assert.True(r is { Simulated: true, Id.Length: > 0 }));
+        Assert.Null(rows[^1].Totals); // an unknown vest without a name
+        rows.RemoveAt(7);
+        Assert.All(rows, r => Assert.Equal((15, 0), (r.Totals!.Minutes, r.Totals.BreakMin)));
+        Assert.Equal(["Good", "Good", "Fair", "Good", "Good", "Good", "Good"], rows.Select(r => r.Totals!.Quality)); // 20 s of 15 min lost: 2%
         Assert.All(rows, r => Assert.InRange(r.Totals!.TopSpeedKmh, 18, 34));
-        Assert.Equal([.. Enumerable.Repeat("Vest", 7), null], rows.Select(r => r.MatchedBy));
+        Assert.All(rows, r => Assert.Equal("Vest", r.MatchedBy));
 
-        // A session everybody already has numbers for is refused, by name, and nothing changes.
+        // Pretend numbers never go into a real session, and a real session that already has numbers is refused by name.
         var desk = (await Staff.GetFromJsonAsync<VestDeskDto>("/api/vests"))!;
         var full = desk.Sessions.First(s => s.HasNumbers.Contains(rows[0].AthleteId!.Value));
-        var refused = await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(full.Id, null, [new VestChoiceDto(rows[0].Id, rows[0].AthleteId!.Value)], true));
+        var pretend = await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(full.Id, null, [new VestChoiceDto(rows[0].Id, rows[0].AthleteId!.Value)], true));
+        Assert.Equal(HttpStatusCode.BadRequest, pretend.StatusCode);
+        Assert.Contains("labelled as simulated", await pretend.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var real = Assert.Single(await Read(Staff, OneRunner(rows[0].Vest!, "")));
+        var refused = await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(full.Id, null, [new VestChoiceDto(real.Id, real.AthleteId!.Value)], true));
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Contains("already has GPS numbers", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Return_to_play_ignores_a_poor_recording_and_says_when_a_pass_rests_on_gps()
+    {
+        int liam = api.Id("Liam Petersen");
+        async Task<RtpCriterionLiveDto> TopSpeed() => (await Staff.GetFromJsonAsync<RtpBoardDto>("/api/rtp"))!.Cases.Single(c => c.AthleteId == liam).Criteria.Single(c => c.Metric == "MaxSpeedPctOfBaselineMss");
+        var before = await TopSpeed();
+        Assert.Null(before.Basis);
+        // 9.2 m/s would be his best since the injury. First from a vest that lost its signal for a while, then from a good one.
+        foreach (bool counts in new[] { false, true })
+        {
+            var row = Assert.Single(await Read(Staff, OneRunner("LIAM-1", "Liam Petersen", fastMs: 9.2, poorSignal: !counts)));
+            Assert.Equal(counts ? "Good" : "Poor", row.Totals!.Quality);
+            var today = (await Staff.GetFromJsonAsync<VestDeskDto>("/api/vests"))!.Today;
+            var saved = await (await Staff.PostAsJsonAsync("/api/vests/imports", new VestSaveDto(null, new VestNewSessionDto(today, "Training"), [new VestChoiceDto(row.Id, liam, 2)], false)))
+                .Content.ReadFromJsonAsync<VestSavedDto>();
+            var after = await TopSpeed();
+            Assert.Equal(counts ? 9.2 : before.Current!.Value, after.Current!.Value, 1);
+            Assert.Equal(counts, after.Basis?.Contains("timed sprint", StringComparison.Ordinal) ?? false);
+            await Staff.DeleteAsync($"/api/vests/imports/{saved!.ImportId}");
+        }
+        Assert.Equal(before.Current, (await TopSpeed()).Current);
     }
 
     [Fact]

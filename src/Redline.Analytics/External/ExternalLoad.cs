@@ -109,7 +109,8 @@ public static class ExternalLoad
     /// <param name="sampleRateHz">Sample rate (10 Hz for SkillCorner, 25 Hz for Metrica).</param>
     /// <param name="config">Speed, accel, dwell and smoothing settings.</param>
     /// <param name="maxSprintSpeedMs">The athlete's maximal sprint speed, for % MSS (optional).</param>
-    public static ExternalLoadResult FromPositions(IReadOnlyList<PositionSample> samples, double sampleRateHz, AnalyticsConfig config, double? maxSprintSpeedMs = null)
+    /// <param name="standingSpeedMs">Slower than this (m/s) adds no distance. For GPS, which wanders while a player stands still; 0 for cameras.</param>
+    public static ExternalLoadResult FromPositions(IReadOnlyList<PositionSample> samples, double sampleRateHz, AnalyticsConfig config, double? maxSprintSpeedMs = null, double standingSpeedMs = 0)
     {
         var analysis = Analyse(samples, sampleRateHz, config);
         double dt = analysis.Dt;
@@ -123,6 +124,10 @@ public static class ExternalLoad
             trackedS += (segment.Speed.Length - 1) * dt;
             for (int i = 0; i < segment.Speed.Length - 1; i++)
             {
+                if (segment.Speed[i] < standingSpeedMs)
+                {
+                    continue;
+                }
                 distance += segment.Speed[i] * dt; // each sample except the last stands for the interval to the next
                 if (segment.Estimated[i] || segment.Estimated[i + 1])
                 {

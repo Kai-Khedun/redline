@@ -12,10 +12,12 @@ export default function TrackPage() {
   const invite = useQuery<LiveInvite, ApiError>({ queryKey: ["live", code], queryFn: () => apiGet(`/api/live/${encodeURIComponent(code)}`), retry: false });
   const phone = usePhone(code);
   const [name, setName] = useState("");
+  /** Stop was pressed without a connection, so the server hasn't heard about it. */
+  const [stoppedOffline, setStoppedOffline] = useState(false);
   const [age, setAge] = useState<"adult" | "minor" | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void phone.start(name);
+    void phone.start(name, age === "minor" ? "Guardian" : "Adult");
   };
 
   return (
@@ -68,7 +70,7 @@ export default function TrackPage() {
           <p className="text-muted">km/h</p>
           <p className="mt-8 text-lg"><span className="num">{phone.me.distanceM}</span> m so far</p>
           <p className={`mt-1 min-h-10 text-sm ${phone.online ? "text-muted" : "text-caution"}`} role="status">{!phone.online ? "No connection. Keep going: your phone saves your positions and sends them when it's back." : phone.problem ?? (phone.me.accuracyM === null ? "Finding your position. Go outside if you're indoors." : `Your phone is accurate to about ${Math.round(phone.me.accuracyM)} m`)}</p>
-          <button type="button" onClick={() => phone.stop("ended")} className="mt-10 min-h-14 w-full rounded-full bg-text px-6 text-lg font-medium text-bg">Stop sharing</button>
+          <button type="button" onClick={() => { setStoppedOffline(!phone.online); phone.stop("ended"); }} className="mt-10 min-h-14 w-full rounded-full bg-text px-6 text-lg font-medium text-bg">Stop sharing</button>
           <p className="mt-3 text-sm text-muted">Keep this page open and the screen on.</p>
         </div>
       )}
@@ -76,7 +78,7 @@ export default function TrackPage() {
       {phone.phase === "ended" && (
         <div className="my-auto">
           <h1 className="display text-6xl leading-[0.9] font-extrabold uppercase">{phone.me && phone.me.distanceM > 0 ? `${phone.me.distanceM} metres` : "All done"}</h1>
-          <p className="mt-4 text-lg">You've stopped sharing. Your dot and track are deleted, and nothing is left once the session ends.</p>
+          <p className="mt-4 text-lg">You've stopped sharing. {stoppedOffline ? "You had no connection, so your dot disappears within about two minutes." : "Your dot and track are deleted."} Nothing is left once the session ends.</p>
           <button type="button" onClick={() => phone.stop("ready")} className="btn-quiet mt-8">Go again</button>
         </div>
       )}

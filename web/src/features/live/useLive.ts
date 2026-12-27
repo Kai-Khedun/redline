@@ -143,7 +143,7 @@ export function useTestRunner(code: string | null) {
     let second = 0;
     let timer = 0;
     hub.start()
-      .then(() => hub.invoke<LiveJoined>("Join", code, "Test runner", true))
+      .then(() => hub.invoke<LiveJoined>("Join", code, "Test runner", true, "Adult"))
       .then(() => {
         const send = () => {
           const at = testPosition(second);

@@ -165,7 +165,7 @@ export default function LivePage() {
         {error && <p role="alert" className="text-sm text-flag">{error}</p>}
         <ul className={squad ? "-mx-2" : "space-y-2"} aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} now={now} small={squad} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
         <div className="divide-y divide-white/8 border-y border-white/8">
-          <Switch label="The club's trackers" note="Only players who agreed to GPS" on={trackers.on} onChange={trackers.set} />
+          <Switch label="The club's trackers" note="Only players who agreed to be tracked live" on={trackers.on} onChange={trackers.set} />
           <Switch label="Ten simulated vests" note="Pretend players, no hardware" on={simulation.on} onChange={simulation.set} />
           <Switch label="A simulated phone" note="Joins the way a real one does" on={test.on} onChange={test.toggle} />
         </div>

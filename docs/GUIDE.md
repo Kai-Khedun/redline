@@ -112,7 +112,7 @@ Yes. Drop in a file from Garmin, Strava or a phone (GPX, TCX or CSV) and watch y
 
 - **Weekly report:** one page to print. The arrows go back week by week through the season. The small bar beside a player is this week's training, with a mark where their own last week was.
 - **Data trust:** how much of the data actually arrived, and what Redline won't show because of the gaps. One thing is estimated: a missing effort rating is filled in from team-mates' ratings of the same session, and marked. The Coach can't open it.
-- **Setup:** inviting players, importing a squad, and the thresholds behind every flag. Online you can look, but not save.
+- **Setup:** inviting players, importing a squad, and the thresholds behind every flag. The full version also reads a squad's vest file here, and gives each live tracker its key. Online you can look, but not save.
 
 ### My day (sign in as an athlete)
 *What does a player see?*
@@ -122,7 +122,12 @@ Yes. Drop in a file from Garmin, Strava or a phone (GPX, TCX or CSV) and watch y
 Their own line first, then the morning check-in, a rating after each session, their last two weeks and their card. The menu has **My lines** (every chart about them), **My runs** and **My privacy**, which shows who sees what. In the full version, a player can switch any of it off there. Best on a phone.
 
 ### Live
-*Phones on the big screen.* Players scan a code and appear as moving dots. Phones need a server to meet on, so the online copy leaves this page out. [Run the full version](../README.md#run-it-yourself) to try it.
+*Who is where, right now?*
+
+Players scan a code with a phone and appear as moving dots. The club's own trackers can join too. No phones around? Switch on **Ten simulated vests**. With a whole squad on the pitch, the dots carry shirt numbers and the list has the names: **click** one and the camera follows.
+Phones need a server to meet on, so the online copy leaves this page out. [Run the full version](../README.md#run-it-yourself) to try it.
+
+**Want to track real players?** [Tracking players](TRACKERS.md) covers phones, vest files and live trackers, and what each is good for.
 
 ## Four players worth opening
 
@@ -158,12 +163,14 @@ The season has four stories built in. Each shows something different.
 | Who may see what | `src/Redline.Api/Auth/CurrentUser.cs` |
 | What the server sends for a screen | `src/Redline.Api`, one folder per feature |
 | A screen | `web/src/features`, one folder per screen |
+| Reading a vest's file | `src/Redline.Infrastructure/Tracking/VestFileReader.cs`, then `src/Redline.Api/Vests` |
+| Phones and trackers, live | `src/Redline.Api/Live` |
 | The made-up season | `src/Redline.Seeder` |
 | How the online copy works without a server | [ONLINE.md](ONLINE.md) |
 
 A good first read is one number from start to finish: `Load/AcuteChronic.cs` for the formula, its test, then the Load tab on Sipho's page.
 
-**The other documents:** [What we built](WHAT_WE_BUILT.md) explains the science and the design. The [demo script](DEMO_SCRIPT.md) is for presenting it in three minutes. [Putting it online](HOSTING.md) is for running the full version on a server.
+**The other documents:** [What we built](WHAT_WE_BUILT.md) explains the science and the design. The [demo script](DEMO_SCRIPT.md) is for presenting it in three minutes. [Tracking players](TRACKERS.md) is for phones, vests and trackers. [Putting it online](HOSTING.md) is for running the full version on a server.
 
 ## If something looks wrong
 

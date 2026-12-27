@@ -280,7 +280,7 @@ test("setup: a squad's vest file is read, checked, imported and undone", async (
   const recordings = page.getByRole("list", { name: "Recordings" }).getByRole("listitem");
   await expect(recordings).toHaveCount(8, { timeout: 20_000 });
   await expect(page.getByText(/These recordings are simulated/)).toBeVisible();
-  await expect(recordings.getByText(/Short gaps in the signal/)).toHaveCount(1);
+  await expect(recordings.getByText(/Gaps in the signal/)).toHaveCount(1);
   // Seven vests are known; the last one isn't, so it waits until somebody says who wore it.
   await expect(page.getByRole("button", { name: "Import 7 players" })).toBeEnabled();
   await expect(recordings.nth(7)).toContainText("Choose who wore it.");

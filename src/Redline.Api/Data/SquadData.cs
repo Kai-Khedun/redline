@@ -91,6 +91,18 @@ public sealed class SquadData
     public bool HasConsent(Athlete athlete, ConsentType type) =>
         AnalyticsInputMapper.HasConsent(Consents.Where(c => c.AthleteId == athlete.Id), type, ConsentDay, athlete.IsMinorOn(ConsentDay));
 
+    /// <summary>
+    /// Whether they agreed to be watched live: a "yes" to GPS data given on a text that says so. An older "yes" was about
+    /// session totals only, so it doesn't count until they have read the new text and saved again.
+    /// </summary>
+    public bool AgreedToLiveTracking(Athlete athlete) =>
+        HasConsent(athlete, ConsentType.GpsPerformance)
+        && AnalyticsInputMapper.LatestDecision(Consents.Where(c => c.AthleteId == athlete.Id), ConsentType.GpsPerformance, ConsentDay) is { } given
+        && TextsAboutLiveTracking.Contains(given.Version);
+
+    /// <summary>Versions of the privacy text that explain live trackers. Add each new version that still does.</summary>
+    private static readonly string[] TextsAboutLiveTracking = ["2026.3"];
+
     public static async Task<SquadData> LoadAsync(RedlineDbContext db, CancellationToken ct)
     {
         var seedRun = await db.SeedRuns.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefaultAsync(ct)

@@ -3306,6 +3306,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vests/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    athleteId: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VestTotalsDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vests/imports": {
         parameters: {
             query?: never;
@@ -4097,6 +4154,8 @@ export interface components {
             /** Format: double */
             sampleRateHz: number;
             dataQuality: string;
+            /** @description Worked out by Redline from an imported vest file, not reported by the vest system itself. */
+            fromVestFile: boolean;
         };
         GrowthMeasurementDto: {
             /** Format: date */
@@ -5470,7 +5529,7 @@ export interface components {
             athleteId: null | number;
             /** @description Who wears it. Null when that player is no longer there: it then sends to nobody. */
             player: null | string;
-            /** @description The player agreed to GPS data. Without it nothing the tracker sends is shown. */
+            /** @description The player agreed to live tracking. Without it nothing the tracker sends is shown. */
             consented: boolean;
             /**
              * Format: date-time
@@ -5591,6 +5650,11 @@ export interface components {
             id: string;
             /** Format: int32 */
             athleteId: number;
+            /**
+             * Format: int32
+             * @description Minutes played or trained, as staff say: a substitute wears the vest much longer than they play. Not needed when the session already has them.
+             */
+            minutes?: null | number;
         };
         /** @description Everything the vest import screen needs before a file is chosen. */
         VestDeskDto: {
@@ -5630,6 +5694,8 @@ export interface components {
             shirtNumber: number;
             /** @description Agreed to GPS and performance data. Without it their recording can't be imported. */
             consented: boolean;
+            /** @description Agreed on a text that explains live trackers. */
+            agreedToLive: boolean;
             vest: null | string;
             /**
              * Format: double
@@ -5639,7 +5705,7 @@ export interface components {
         };
         /** @description One player's recording, read and waiting to be saved. The positions themselves are already gone. */
         VestRowDto: {
-            /** @description Names the recording when saving. */
+            /** @description Names the recording when saving. Empty when it can't be used. */
             id: string;
             fileName: string;
             /** @description The vest's number in the file. */
@@ -5692,6 +5758,8 @@ export interface components {
             type: string;
             /** @description Players who already have GPS numbers for this session. */
             hasNumbers: number[];
+            /** @description Players whose minutes in this session are already known. */
+            hasMinutes: number[];
         };
         VestTotalsDto: {
             /**
@@ -5699,6 +5767,11 @@ export interface components {
              * @description Without breaks of more than five minutes.
              */
             minutes: number;
+            /**
+             * Format: int32
+             * @description Those breaks: half-time, or a signal lost for that long.
+             */
+            breakMin: number;
             /** Format: int32 */
             distanceM: number;
             /**
@@ -5722,7 +5795,7 @@ export interface components {
             quality: string;
             /**
              * Format: double
-             * @description Share of the session without a position.
+             * @description Share of the session's readings that are missing.
              */
             lostPct: number;
         };

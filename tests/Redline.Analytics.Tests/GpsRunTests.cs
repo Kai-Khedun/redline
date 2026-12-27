@@ -61,18 +61,41 @@ public class GpsRunTests
     }
 
     [Theory]
-    [InlineData(59.7, RecordingGrade.Good)]  // 0.3 of 60 min missing = 0.5%
-    [InlineData(59.1, RecordingGrade.Fair)]  // 0.9 of 60 min = 1.5%
-    [InlineData(54.3, RecordingGrade.Fair)]  // 5.7 of 60 min = 9.5%
-    [InlineData(53.4, RecordingGrade.Poor)]  // 6.6 of 60 min = 11%
-    public void Lost_signal_lowers_the_grade_and_half_time_does_not(double trackedMin, RecordingGrade expected)
+    [InlineData(18, RecordingGrade.Good)]  // 18 of 3,600 readings missing = 0.5%
+    [InlineData(54, RecordingGrade.Fair)]  // 54 of 3,600 = 1.5%
+    [InlineData(342, RecordingGrade.Fair)] // 342 of 3,600 = 9.5%
+    [InlineData(396, RecordingGrade.Poor)] // 396 of 3,600 = 11%
+    public void Missing_readings_lower_the_grade_even_when_the_gaps_are_short_enough_to_bridge(int missing, RecordingGrade expected)
     {
-        // Two halves of 30 minutes with 15 minutes between them: a gap of 900 s is a break, so the session is 60 minutes.
-        List<LocalFix> fixes = [new(0, 0, 0, null), .. Line(1, 1800, 1, t => t), .. Line(2700, 4500, 1, t => t)];
-        var coverage = RecordingQuality.Of(fixes, trackedMin);
-        Assert.Equal(60, coverage.SessionMin, 6);
-        Assert.Equal(1 - trackedMin / 60, coverage.LostShare, 6);
+        // One hour, a reading a second, with every fifth one missing until enough are gone.
+        var fixes = Line(0, 3600, 1, t => t).Where((_, i) => i % 5 != 1 || i / 5 >= missing).ToList();
+        Assert.Equal(3601 - missing, fixes.Count);
+        var coverage = RecordingQuality.Of(fixes, 1);
+        Assert.Equal((60, 0), (coverage.SessionMin, coverage.BreakMin));
+        Assert.Equal(missing / 3600.0, coverage.LostShare, 6);
         Assert.Equal(expected, coverage.Grade);
+    }
+
+    [Fact]
+    public void A_long_gap_is_not_called_lost_but_never_passes_as_complete()
+    {
+        // Two halves of 30 minutes with 15 minutes between them. Half-time or a lost signal? The file can't tell, so: Fair.
+        var coverage = RecordingQuality.Of([.. Line(0, 1800, 1, t => t), .. Line(2700, 4500, 1, t => t)], 1);
+        Assert.Equal(60, coverage.SessionMin, 6);
+        Assert.Equal(15, coverage.BreakMin, 6);
+        Assert.Equal(0, coverage.LostShare, 6);
+        Assert.Equal(RecordingGrade.Fair, coverage.Grade);
+    }
+
+    [Fact]
+    public void A_vest_lying_still_covers_no_ground()
+    {
+        // Ten seconds drifting at 0.2 m/s: 2 m that nobody ran. With the 0.5 m/s cut-off it is 0; at 3 m/s all 30 m count.
+        List<PositionSample> Moving(double speedMs) => [.. Enumerable.Range(0, 101).Select(i => new PositionSample(i / 10.0, speedMs * i / 10, 0))];
+        double Distance(double speedMs, double standingMs) => ExternalLoad.FromPositions(Moving(speedMs), 10, AnalyticsConfig.Default, standingSpeedMs: standingMs).TotalDistanceM;
+        Assert.Equal(2, Distance(0.2, 0), 6);
+        Assert.Equal(0, Distance(0.2, AnalyticsDefaults.GpsStandingSpeedMs), 6);
+        Assert.Equal(30, Distance(3, AnalyticsDefaults.GpsStandingSpeedMs), 6);
     }
 
     [Fact]

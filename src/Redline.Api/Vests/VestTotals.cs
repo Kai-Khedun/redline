@@ -13,7 +13,7 @@ public static class VestReading
     /// <summary>If more of the file than this has to be thrown away, its clock or its positions can't be trusted.</summary>
     private const double MaxDroppedShare = 0.2;
     private const double ShortestMin = 1;
-    private const double LongestMin = 240;
+    public const double LongestMin = 240;
 
     /// <summary>The totals, or null with a plain reason.</summary>
     public static VestTotals? Totals(IReadOnlyList<FileFix> recorded, AnalyticsConfig config, out string? problem)
@@ -33,8 +33,8 @@ public static class VestReading
         {
             return null;
         }
-        var load = ExternalLoad.FromPositions(GpsRun.OnEvenClock(run.Cleaned, run.SampleRateHz), run.SampleRateHz, config);
-        var coverage = RecordingQuality.Of(run.Cleaned, load.TrackedMinutes);
+        var load = ExternalLoad.FromPositions(GpsRun.OnEvenClock(run.Cleaned, run.SampleRateHz), run.SampleRateHz, config, standingSpeedMs: AnalyticsDefaults.GpsStandingSpeedMs);
+        var coverage = RecordingQuality.Of(run.Cleaned, run.SampleRateHz);
         problem = coverage.SessionMin < ShortestMin ? "Shorter than a minute."
             : coverage.SessionMin > LongestMin ? "Longer than four hours. Export one session at a time."
             : load.MaxSpeedMs is null || load.MaxSpeedMs >= config.MaxPlausibleSpeedMs ? "There isn't one clean second in it to measure a top speed from."

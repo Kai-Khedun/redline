@@ -173,7 +173,7 @@ public static class PlannerEndpoints
         var minutes = data.Participations.Where(p => matches.Contains(p.SessionId) && consented.Contains(p.AthleteId))
             .ToDictionary(p => (p.SessionId, p.AthleteId), p => p.DurationMin);
         var per90 = data.Gps
-            .Where(g => matches.Contains(g.SessionId) && minutes.TryGetValue((g.SessionId, g.AthleteId), out int m) && m >= StartedMinutes)
+            .Where(g => matches.Contains(g.SessionId) && g.DataQuality != DataQuality.Poor && minutes.TryGetValue((g.SessionId, g.AthleteId), out int m) && m >= StartedMinutes)
             .GroupBy(g => g.AthleteId)
             .ToDictionary(g => g.Key, g => g.Average(x => x.HsrDistanceM * 90 / minutes[(x.SessionId, x.AthleteId)]));
         var byPosition = data.Athletes.Where(a => per90.ContainsKey(a.Id)).GroupBy(a => a.Position).ToDictionary(g => g.Key, g => g.Average(a => per90[a.Id]));

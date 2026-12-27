@@ -2,7 +2,7 @@ namespace Redline.Api.Contracts;
 
 /// <summary>One of the club's live trackers.</summary>
 /// <param name="Player">Who wears it. Null when that player is no longer there: it then sends to nobody.</param>
-/// <param name="Consented">The player agreed to GPS data. Without it nothing the tracker sends is shown.</param>
+/// <param name="Consented">The player agreed to live tracking. Without it nothing the tracker sends is shown.</param>
 /// <param name="HeardUtc">When it last sent something since the server started.</param>
 public sealed record TrackerDto(int Id, string Name, int? AthleteId, string? Player, bool Consented, DateTime? HeardUtc);
 

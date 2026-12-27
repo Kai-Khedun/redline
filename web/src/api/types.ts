@@ -74,8 +74,9 @@ export type MyRtp = S["MyRtpDto"];
 export type Run = S["RunDto"];
 export type RunSummary = S["RunSummaryDto"];
 export type VestDesk = S["VestDeskDto"];
-export type VestSession = S["VestSessionDto"];
 export type VestPlayer = S["VestPlayerDto"];
+export type VestSession = S["VestSessionDto"];
+export type VestTotals = S["VestTotalsDto"];
 /** `key` is the screen's own: a recording that can't be used has no id. */
 export type VestRow = S["VestRowDto"] & { key: string };
 export type VestSave = S["VestSaveDto"];

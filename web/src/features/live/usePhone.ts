@@ -65,7 +65,7 @@ export function usePhone(code: string) {
     };
   }, []);
 
-  const start = async (name: string) => {
+  const start = async (name: string, agreedBy: "Adult" | "Guardian") => {
     setProblem(null);
     if (!("geolocation" in navigator) || !window.isSecureContext) {
       setProblem("This page has to be opened over https for your phone to share its location. Ask for the secure address.");
@@ -77,7 +77,7 @@ export function usePhone(code: string) {
     let joined: LiveJoined;
     try {
       await hub.start();
-      joined = await hub.invoke<LiveJoined>("Join", code, name, false);
+      joined = await hub.invoke<LiveJoined>("Join", code, name, false, agreedBy);
     } catch (e) {
       setProblem(e instanceof Error && e.message.includes("HubException:") ? e.message.split("HubException:")[1]!.trim() : "That didn't connect. Check the Wi-Fi and try again.");
       setPhase("ready");

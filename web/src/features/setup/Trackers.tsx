@@ -68,7 +68,7 @@ export function Trackers() {
           <label className="min-w-48 flex-1 text-sm text-muted">Who wears it?
             <select value={player} onChange={(e) => setPlayer(e.target.value)} required className="field mt-1.5 w-full text-base">
               <option value="">Choose a player</option>
-              {desk.data.players.map((p) => <option key={p.id} value={p.id} disabled={!p.consented}>{p.name}{p.consented ? "" : " (no GPS consent)"}</option>)}
+              {desk.data.players.map((p) => <option key={p.id} value={p.id} disabled={!p.agreedToLive}>{p.name}{p.agreedToLive ? "" : " (hasn't agreed to live tracking)"}</option>)}
             </select>
           </label>
           <button type="submit" disabled={make.isPending} className="btn">Make its key</button>
@@ -81,7 +81,7 @@ export function Trackers() {
           <ul className="divide-y divide-white/8" aria-label="Trackers">
             {trackers.data.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                <span className="min-w-0 flex-1">{t.name}<span className="block text-xs text-muted">{t.player ?? "Nobody"}{!t.consented && ": no GPS consent, so nothing is shown"}</span></span>
+                <span className="min-w-0 flex-1">{t.name}<span className="block text-xs text-muted">{t.player ?? "Nobody"}{!t.consented && ": hasn't agreed to live tracking, so nothing is shown"}</span></span>
                 <span className={`text-sm ${t.heardUtc ? "text-text" : "text-muted"}`}>{heard(t.heardUtc)}</span>
                 <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(t.id)} className="btn-quiet">Take its key away<span className="sr-only"> from {t.name}</span></button>
               </li>

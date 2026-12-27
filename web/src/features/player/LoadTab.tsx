@@ -113,7 +113,7 @@ function PlainLoad({ view, locked }: { view: LoadView; locked: boolean }) {
             {sessions.map((g) => (
               <li key={`${g.date}-${g.title}`} className="flex flex-wrap items-baseline gap-x-6 py-2.5">
                 <span className="num w-16 text-sm text-muted">{formatShortDate(g.date)}</span>
-                <span className="min-w-40 flex-1">{g.title.replace(/^MD[+\-−]?\d*\s+/, "")}</span>
+                <span className="min-w-40 flex-1">{g.title.replace(/^MD[+\-−]?\d*\s+/, "")}{g.dataQuality === "Poor" && <span className="ml-2 text-xs text-caution">poor signal, too low</span>}</span>
                 <span className="w-24 text-right"><span className="num">{fmt(g.totalDistanceM / 1000, 1)}</span> <span className="text-sm text-muted">km</span></span>
                 <span className="w-40 text-right"><span className="text-sm text-muted">top speed</span> <span className="num">{fmt(g.maxSpeedKmh, 1)}</span> <span className="text-sm text-muted">km/h</span></span>
               </li>
@@ -215,7 +215,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
               {view.gpsSessions.slice(0, 20).map((g) => (
                 <tr key={`${g.date}-${g.title}`} className={`border-t border-white/8 ${g.dataQuality !== "Good" ? "text-muted" : ""}`} title={g.dataQuality !== "Good" ? `GPS quality: ${g.dataQuality}` : undefined}>
                   <td className="py-1.5">{formatShortDate(g.date)}</td>
-                  <td className="max-w-[14rem] truncate">{g.title}{g.dataQuality !== "Good" ? ` · ${g.dataQuality.toLowerCase()} signal` : ""}</td>
+                  <td className="max-w-[14rem] truncate">{g.title}{g.dataQuality !== "Good" ? ` · ${g.dataQuality.toLowerCase()} signal` : ""}{g.fromVestFile ? " · vest file" : ""}</td>
                   <td className="num">{g.durationMin}</td>
                   <td className="num">{fmt(g.totalDistanceM)}</td>
                   <td className="num">{fmt(g.hsrDistanceM)}</td>
@@ -229,7 +229,7 @@ export function LoadTab({ athleteId }: { athleteId: number }) {
             </tbody>
           </table>
         </ScrollStrip>
-        <p className="mt-2 text-xs text-muted">HSR = 19.8–25.2 km/h (sprint excluded); sprint &gt; 25.2 km/h; accels/decels beyond ±3 m/s². PlayerLoad needs accelerometer data and is not derived from positions.</p>
+        <p className="mt-2 text-xs text-muted">HSR = 19.8–25.2 km/h (sprint excluded); sprint &gt; 25.2 km/h; accels/decels beyond ±3 m/s². PlayerLoad needs accelerometer data and is not derived from positions. Accelerations and decelerations are the least certain numbers here: compare them only within the same vest system.</p>
       </Panel>
     </div>
   );

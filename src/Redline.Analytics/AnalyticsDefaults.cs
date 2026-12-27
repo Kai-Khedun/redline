@@ -51,7 +51,7 @@ public static class AnalyticsDefaults
     /// <summary>Consumer GPS: positions are averaged over 2 s either side, to calm the 1 Hz jitter. [ASSUMPTION]</summary>
     public const double GpsSmoothingReachS = 2;
 
-    /// <summary>Consumer GPS: slower than 0.5 m/s counts as standing, so GPS wander isn't added up as distance. [ASSUMPTION]</summary>
+    /// <summary>GPS, phone or vest: slower than 0.5 m/s counts as standing, so GPS wander isn't added up as distance. [ASSUMPTION]</summary>
     public const double GpsStandingSpeedMs = 0.5;
 
     /// <summary>

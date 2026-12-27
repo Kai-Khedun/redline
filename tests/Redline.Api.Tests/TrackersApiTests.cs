@@ -141,6 +141,14 @@ public sealed class TrackersApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.False((await Answer(made.Key, new TrackerFixDto(1000, Lat, Lon, 2))).Shown);
         Assert.Empty(session.Everyone());
         Assert.Equal(HttpStatusCode.Conflict, (await Staff.PostAsJsonAsync("/api/trackers", new NewTrackerDto("Another", last))).StatusCode);
+
+        // A yes to the older text, which didn't mention live trackers, isn't a yes to being watched live.
+        db.ConsentRecords.Add(new ConsentRecord { AthleteId = last, ConsentType = ConsentType.GpsPerformance, Granted = true, Version = "2026.2", TimestampUtc = DateTime.UtcNow, GivenBy = ConsentGivenBy.Self });
+        await db.SaveChangesAsync();
+        api.InvalidateCache();
+        var player = (await Staff.GetFromJsonAsync<VestDeskDto>("/api/vests"))!.Players.Single(p => p.Id == last);
+        Assert.Equal((true, false), (player.Consented, player.AgreedToLive));
+        Assert.False((await Answer(made.Key, new TrackerFixDto(2000, Lat, Lon, 2))).Shown);
         await Staff.DeleteAsync($"/api/live/{code}"); // or it would let the other tests' trackers in
     }
 

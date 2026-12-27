@@ -183,6 +183,7 @@ public sealed record WeekChangeDto(string Availability, double ThisWeekAu, doubl
 
 public sealed record WeekDto(DateOnly WeekEnding, double LoadAu, string MonotonyAvailability, double? Monotony, double? StrainAu);
 
+/// <param name="FromVestFile">Worked out by Redline from an imported vest file, not reported by the vest system itself.</param>
 public sealed record GpsSessionDto(
     DateOnly Date,
     string Title,
@@ -196,7 +197,8 @@ public sealed record GpsSessionDto(
     double MaxSpeedKmh,
     double? PctOfMss,
     double SampleRateHz,
-    string DataQuality);
+    string DataQuality,
+    bool FromVestFile);
 
 // ---------------------------------------------------------------- Wellness / HRV tabs
 

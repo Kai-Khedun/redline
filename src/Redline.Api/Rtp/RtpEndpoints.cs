@@ -302,7 +302,8 @@ public static class RtpEndpoints
         }
         var config = data.Config;
         var participation = data.Participations.Where(p => p.AthleteId == athlete.Id).ToDictionary(p => p.SessionId, p => p.DurationMin);
-        var sessions = data.Gps.Where(g => g.AthleteId == athlete.Id)
+        var gps = data.Gps.Where(g => g.AthleteId == athlete.Id && g.DataQuality != DataQuality.Poor).ToList(); // a hole in a match would make its demand look smaller
+        var sessions = gps
             .Select(g => new RtpSessionInput(g.Session.Date, g.Session.Type == SessionType.Match, participation.GetValueOrDefault(g.SessionId), g.MaxSpeedMs, g.HsrDistanceM))
             .ToList();
         double? baselineMss = data.BaselineTests
@@ -329,7 +330,7 @@ public static class RtpEndpoints
             bool? met = shown is { } pct ? (c.Operator == CriterionOperator.GreaterOrEqual ? pct >= c.Target : pct <= c.Target) : null;
             int digits = c.Metric switch { RtpMetric.MaxSpeedPctOfBaselineMss => 2, RtpMetric.CmjPctOfBaseline => 1, _ => 0 }; // m/s, cm, AU/day and m
             return new RtpCriterionLiveDto(c.Id, c.Metric.ToString(), label, c.Operator.ToString(), c.Target, shown, Round(value.Current, digits),
-                Round(value.Reference, digits), unit, value.CurrentOn, met, value.Missing, formula, value.Basis, AthleteGuide(c.Metric.ToString()));
+                Round(value.Reference, digits), unit, value.CurrentOn, met, value.Missing, formula, Basis(c.Metric, value, gps), AthleteGuide(c.Metric.ToString()));
         }).ToList();
 
         var curve = performance ? RtpCriteria.ChronicCurve(daily, injury.DateOfInjury.AddDays(-CurveDaysBeforeInjury), config) : [];
@@ -337,6 +338,22 @@ public static class RtpEndpoints
         return new RtpCardDto(rtpCase.Id, athlete.Id, athlete.FullName, athlete.ShirtNumber, athlete.PositionLabel, "Available", injuryDto,
             rtpCase.Stage.ToString(), rtpCase.StageEnteredOn, daysInStage, criteria, signOff,
             [.. curve.Select(p => new ChronicPointDto(p.Date, Math.Round(p.ChronicAu, 1)))], Round(preInjury, 1), closed);
+    }
+
+    /// <summary>What to keep in mind when reading a value: where its reference came from, and how it was measured.</summary>
+    private static string? Basis(RtpMetric metric, RtpValue value, List<GpsSummary> gps)
+    {
+        var notes = new List<string?> { value.Basis };
+        if (value.Percent is not null && metric == RtpMetric.MaxSpeedPctOfBaselineMss && gps.Any(g => g.VestImportId is not null && g.Session.Date == value.CurrentOn))
+        {
+            notes.Add("Worked out from GPS positions. Confirm a narrow pass with a timed sprint.");
+        }
+        if (value.Percent is not null && metric == RtpMetric.HsrPctOfMatchDemand && gps.Any(g => g.VestImportId is not null) && gps.Any(g => g.VestImportId is null))
+        {
+            notes.Add("Measured in two different ways, so this % is rough.");
+        }
+        string text = string.Join(" ", notes.OfType<string>());
+        return text.Length > 0 ? text : null;
     }
 
     /// <summary>The label, unit and formula of a criterion, worded for staff.</summary>

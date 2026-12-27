@@ -101,7 +101,7 @@ public static class AthleteViews
             .OrderByDescending(g => g.Session.Date)
             .Select(g => new GpsSessionDto(g.Session.Date, g.Session.Title, minutes.GetValueOrDefault(g.SessionId), g.TotalDistanceM,
                 g.HsrDistanceM, g.SprintDistanceM, g.Accels, g.Decels, g.MaxSpeedMs, Math.Round(g.MaxSpeedMs * AnalyticsDefaults.KmhPerMs, 1),
-                mss is > 0 ? Math.Round(g.MaxSpeedMs / mss.Value * 100, 1) : null, g.SampleRateHz, g.DataQuality.ToString()))
+                mss is > 0 ? Math.Round(g.MaxSpeedMs / mss.Value * 100, 1) : null, g.SampleRateHz, g.DataQuality.ToString(), g.VestImportId is not null))
             .ToList();
 
         return new LoadViewDto(from, to,
