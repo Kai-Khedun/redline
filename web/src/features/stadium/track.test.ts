@@ -69,7 +69,7 @@ describe("playing a run", () => {
 });
 
 describe("live runners", () => {
-  const runner = { id: 1, name: "Kai", colour: 0, x: 0, y: 0, accuracyM: 5, kmh: 9, distanceM: 0, fastestKmh: null, elapsedS: 0, isTest: false, signalLost: false };
+  const runner = { id: 1, name: "Kai", colour: 0, x: 0, y: 0, accuracyM: 5, kmh: 9, distanceM: 0, fastestKmh: null, elapsedS: 0, isTest: false, signalLost: false, number: null };
 
   it("zooms out for someone who leaves the pitch, and forgets a runner who leaves", () => {
     const stage = new LiveStage();

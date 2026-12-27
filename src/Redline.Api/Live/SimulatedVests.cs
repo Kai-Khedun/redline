@@ -27,7 +27,7 @@ public sealed class SimulatedSquad
                 var (x, y) = _players[i].Step();
                 fixes.Add(new PhoneFixDto(Pitch.Lat + y / MetresPerDegree, Pitch.Lon + x / (MetresPerDegree * Math.Cos(Pitch.Lat * Math.PI / 180)), AccuracyM, (_step + n) * 1000.0 / SimulatedPlayer.RateHz));
             }
-            yield return (new VestSender($"simulated {i + 1}", $"Vest {i + 1}", IsTest: true, Pitch), fixes);
+            yield return (new VestSender($"simulated {i + 1}", $"Simulated {i + 1}", i + 1, IsTest: true, Pitch), fixes);
         }
         _step += SimulatedPlayer.RateHz;
     }

@@ -56,8 +56,9 @@ public sealed class LiveSessions
 
 /// <summary>A vest or tracker that sends its positions in batches.</summary>
 /// <param name="Key">Tells vests apart within a session.</param>
+/// <param name="Number">Drawn on the dot: names would cover each other with a squad on the pitch.</param>
 /// <param name="Origin">Where its metres are counted from; null: the session's own centre.</param>
-public sealed record VestSender(string Key, string Name, bool IsTest, (double Lat, double Lon)? Origin = null);
+public sealed record VestSender(string Key, string Name, int Number, bool IsTest, (double Lat, double Lon)? Origin = null);
 
 /// <summary>One live session and its runners.</summary>
 public sealed class LiveSession(string code, DateTime expiresUtc)
@@ -91,9 +92,11 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     /// <summary>The simulated vests, while they are switched on.</summary>
     public SimulatedSquad? Simulation { get; set; }
 
-    private sealed class Runner(int id, string name, bool isTest, string resumeKey, bool isVest = false)
+    private sealed class Runner(int id, string name, bool isTest, string resumeKey, int? number = null)
     {
-        public bool IsVest { get; } = isVest;
+        /// <summary>Only vests and trackers have a number.</summary>
+        public int? Number { get; } = number;
+        public bool IsVest => Number is not null;
         /// <summary>Vests only: when the last batch arrived. They have no connection that could drop.</summary>
         public DateTime HeardUtc { get; set; }
         public string ResumeKey { get; } = resumeKey;
@@ -189,7 +192,7 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
                 {
                     return [];
                 }
-                _runners[key] = runner = new Runner(_nextId++, vest.Name, vest.IsTest, "", isVest: true) { Origin = vest.Origin };
+                _runners[key] = runner = new Runner(_nextId++, vest.Name, vest.IsTest, "", vest.Number) { Origin = vest.Origin };
             }
             runner.HeardUtc = nowUtc;
             return [.. fixes.Select(fix => Move(runner, fix, MinVestGapS)).OfType<LiveRunnerDto>()];
@@ -276,6 +279,6 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
         var now = r.Run.Now();
         return new LiveRunnerDto(r.Id, r.Name, (r.Id - 1) % Colours, Math.Round(now.X, 2), Math.Round(now.Y, 2), r.LastAccuracyM,
             now.SpeedMs is { } v ? Math.Round(v * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DistanceM),
-            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS), r.IsTest, r.LostUtc is not null, r.IsVest);
+            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS, 2), r.IsTest, r.LostUtc is not null, r.Number);
     }
 }

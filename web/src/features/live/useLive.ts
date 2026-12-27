@@ -43,7 +43,7 @@ export class LiveStage {
   receive(r: LiveRunner) {
     let track = this.model.tracks.get(r.id);
     if (!track) {
-      track = new Track(r.id, r.name, RUNNER_COLOURS[r.colour % RUNNER_COLOURS.length]!);
+      track = new Track(r.id, r.number === null ? r.name : String(r.number), RUNNER_COLOURS[r.colour % RUNNER_COLOURS.length]!);
       this.model.tracks.set(r.id, track);
     }
     if (r.accuracyM === null) return; // joined, no position yet
@@ -64,7 +64,7 @@ export class LiveStage {
     this.model.followId = this.model.followId === id ? null : id;
   }
 
-  /** The server rounds to whole seconds; two positions in one second still need their own moment. */
+  /** The clock stands still over a pause, but every position still needs a moment of its own. */
   private fraction(track: Track, elapsedS: number) {
     const last = track.points[track.points.length - 1];
     return last && last.t >= elapsedS ? last.t - elapsedS + 0.25 : 0;

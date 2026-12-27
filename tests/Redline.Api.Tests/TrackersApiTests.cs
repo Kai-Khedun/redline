@@ -77,7 +77,7 @@ public sealed class TrackersApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         await Task.Delay(1000);
 
         Assert.Equal(players.Select(p => p.Name).Order(), last.Keys.Order());
-        Assert.All(last.Values, r => { Assert.True(r is { IsVest: true, IsTest: false, SignalLost: false }); Assert.InRange(r.DistanceM, 56, 61); Assert.InRange(r.Kmh!.Value, 10.5, 11.1); });
+        Assert.All(last.Values, r => { Assert.True(r is { Number: not null, IsTest: false, SignalLost: false }); Assert.InRange(r.DistanceM, 56, 61); Assert.InRange(r.Kmh!.Value, 10.5, 11.1); });
         Assert.InRange(messages, vests * seconds, vests * seconds * 2 + vests); // two a second each, not ten
         Assert.Empty(leaked); // metres only, never a place
 
@@ -152,7 +152,7 @@ public sealed class TrackersApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         }
         var dots = session.Everyone();
         Assert.Equal(10, dots.Count);
-        Assert.All(dots, r => { Assert.True(r is { IsTest: true, IsVest: true }); Assert.InRange(Math.Abs(r.X), 0, 60); Assert.InRange(Math.Abs(r.Y), 0, 40); });
+        Assert.All(dots, r => { Assert.True(r is { IsTest: true, Number: >= 1 and <= 10 } && r.Name.StartsWith("Simulated", StringComparison.Ordinal)); Assert.InRange(Math.Abs(r.X), 0, 60); Assert.InRange(Math.Abs(r.Y), 0, 40); });
         Assert.True(dots.Count(r => r.DistanceM > 3) >= 8);
         await Staff.PostAsJsonAsync($"/api/live/{code}/simulation", new LiveSwitchDto(false));
         Assert.Empty(session.Everyone());
@@ -179,7 +179,7 @@ public sealed class TrackersApiTests(ApiFixture api) : IClassFixture<ApiFixture>
     {
         var now = new DateTime(2026, 12, 9, 16, 0, 0, DateTimeKind.Utc);
         var session = new LiveSession("ABC234", now.AddHours(3));
-        session.Receive(new VestSender("1", "Kai", false), [new PhoneFixDto(Lat, Lon, 2, 0)], now);
+        session.Receive(new VestSender("1", "Kai", 9, false), [new PhoneFixDto(Lat, Lon, 2, 0)], now);
         Assert.Empty(session.RemoveLost(now.AddSeconds(119)));
         Assert.Single(session.RemoveLost(now.AddSeconds(121)));
         Assert.False(session.KnowsAPlace);

@@ -40,8 +40,8 @@ public sealed record LiveInviteDto(string Code, string ClubName);
 /// <param name="Kmh">Speed over the last few seconds; null until there is enough to say.</param>
 /// <param name="IsTest">A simulated runner, labelled as such on screen.</param>
 /// <param name="SignalLost">The connection dropped. The dot stays where it last was, for a short while, in case it comes back.</param>
-/// <param name="IsVest">A vest or tracker of the club, not a phone.</param>
-public sealed record LiveRunnerDto(int Id, string Name, int Colour, double X, double Y, double? AccuracyM, double? Kmh, double DistanceM, double? FastestKmh, double ElapsedS, bool IsTest, bool SignalLost, bool IsVest);
+/// <param name="Number">The number to draw on the dot. Only the club's vests and trackers have one: a phone shows the name typed into it.</param>
+public sealed record LiveRunnerDto(int Id, string Name, int Colour, double X, double Y, double? AccuracyM, double? Kmh, double DistanceM, double? FastestKmh, double ElapsedS, bool IsTest, bool SignalLost, int? Number);
 
 /// <summary>What a phone gets when it joins.</summary>
 /// <param name="ResumeKey">Only this phone knows it. With it the phone can carry on as the same runner after its connection drops.</param>

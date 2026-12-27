@@ -53,14 +53,31 @@ function useNow() {
   return now;
 }
 
-function RunnerRow({ runner, now, following, onFollow }: { runner: SeenRunner; now: number; following: boolean; onFollow: () => void }) {
+/** With more than this many on the pitch the list goes to one line each, and comes first. */
+const ROOMY = 4;
+
+function RunnerRow({ runner, now, small, following, onFollow }: { runner: SeenRunner; now: number; small: boolean; following: boolean; onFollow: () => void }) {
   const silentS = Math.round((now - runner.seenMs) / 1000);
   const quiet = runner.signalLost || (runner.accuracyM !== null && silentS >= QUIET_S);
+  const dot = <span aria-hidden="true" className={`size-3 shrink-0 rounded-full ${quiet ? "opacity-35" : ""}`} style={{ background: RUNNER_COLOURS[runner.colour] }} />;
+  if (small) {
+    return (
+      <li>
+        <button type="button" onClick={onFollow} aria-pressed={following} className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-sm ${following ? "glass-lit" : "hover:bg-white/8"}`}>
+          {dot}
+          {runner.number !== null && <span className="num w-5 text-muted">{runner.number}</span>}
+          <span className="min-w-0 flex-1 truncate">{runner.name}{runner.isTest && runner.number === null && <span className="ml-2 text-xs text-muted">simulated</span>}</span>
+          {quiet ? <span className="text-xs text-caution">no signal</span> : <span className="num w-10 text-right">{runner.kmh === null ? "…" : runner.kmh.toFixed(1)}<span className="sr-only"> kilometres an hour</span></span>}
+          <span className="num w-14 text-right text-muted">{runner.distanceM} m</span>
+        </button>
+      </li>
+    );
+  }
   return (
     <li>
       <button type="button" onClick={onFollow} aria-pressed={following} className={`w-full rounded-2xl px-4 py-3 text-left ${following ? "glass-lit" : "glass hover:bg-white/8"}`}>
         <span className="flex items-center gap-2.5">
-          <span aria-hidden="true" className={`size-3 rounded-full ${quiet ? "opacity-35" : ""}`} style={{ background: RUNNER_COLOURS[runner.colour] }} />
+          {dot}
           <span className="truncate font-medium">{runner.name}</span>
           {runner.isTest && <span className="rounded-full bg-white/10 px-2 text-xs text-muted">simulated</span>}
           <span className="ml-auto text-xs text-muted">{following ? "Following" : "Follow"}</span>
@@ -76,6 +93,27 @@ function RunnerRow({ runner, now, following, onFollow }: { runner: SeenRunner; n
   );
 }
 
+/** Something staff can let onto the pitch. */
+function Switch({ label, note, on, onChange }: { label: string; note: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-4 py-2.5 text-sm">
+      <span className="flex-1">{label}<span className="mt-0.5 block text-xs text-muted">{note}</span></span>
+      <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="switch" />
+    </label>
+  );
+}
+
+/** Lets the club's trackers or the simulated vests into a session. The switch moves at once, and back if the server refuses. */
+function useLiveSwitch(code: string | null, what: "trackers" | "simulation") {
+  const [on, setOn] = useState<{ code: string | null; on: boolean }>({ code: null, on: false });
+  const change = useMutation<unknown, ApiError, boolean>({
+    mutationFn: (next) => apiPost(`/api/live/${code}/${what}`, { on: next }),
+    onMutate: (next) => setOn({ code, on: next }),
+    onError: (_, next) => setOn({ code, on: !next }),
+  });
+  return { on: on.on && on.code === code, error: change.error, set: (next: boolean) => { if (!change.isPending) change.mutate(next); } }; // a new session starts with everything off
+}
+
 /** /live: staff open a session, phones scan the code, and everyone becomes a dot in the stadium. */
 export default function LivePage() {
   const [session, setSession] = useState<LiveSession | null>(null);
@@ -84,6 +122,8 @@ export default function LivePage() {
   const code = session?.code ?? null;
   const { stage, runners, error } = useLiveWatch(code);
   const test = useTestRunner(code);
+  const trackers = useLiveSwitch(code, "trackers");
+  const simulation = useLiveSwitch(code, "simulation");
   const [followed, setFollowed] = useState<number | null>(null);
   const follow = (id: number) => {
     stage.follow(id);
@@ -92,6 +132,7 @@ export default function LivePage() {
 
   const wide = useWide();
   const now = useNow();
+  const squad = runners.length > ROOMY;
 
   if (!session) {
     return (
@@ -101,7 +142,7 @@ export default function LivePage() {
           {open.error && <p role="alert" className="mt-4 text-sm text-flag">{open.error.message}</p>}
           <dl className="mt-14 grid gap-5 sm:grid-cols-2">
             <div className="glass rounded-2xl p-6"><dt className="display text-2xl font-semibold">What phones are good for</dt><dd className="mt-2 text-muted">Where someone went, how far, and roughly how fast. A phone knows its position about once a second, to within a few metres, so it can't time a sprint.</dd></div>
-            <div className="glass rounded-2xl p-6"><dt className="display text-2xl font-semibold">Club vests</dt><dd className="mt-2 text-muted">They measure ten times a second. They aren't connected live yet, but a file exported from one already plays in Your run.</dd></div>
+            <div className="glass rounded-2xl p-6"><dt className="display text-2xl font-semibold">Club vests</dt><dd className="mt-2 text-muted">They measure ten times a second. After a session, the Head of Performance adds the whole squad's file under Setup. Trackers that can send while they move show up here live, each with a key of its own.</dd></div>
           </dl>
         </Stage>
       </div>
@@ -116,18 +157,21 @@ export default function LivePage() {
           <RunStage model={stage.model} label="Live positions in the stadium" reducedMotion={reduced()} left={wide ? ROOM_FOR_PANEL : 0} />
         </Suspense>
         <p className="pointer-events-none absolute top-4 left-4 flex items-center gap-2.5 rounded-full border border-white/12 bg-bg/75 px-4 py-1.5"><span aria-hidden="true" className="live-dot size-2.5 rounded-full bg-volt" />Live</p>
-        {runners.length === 0 && <p className="display pointer-events-none absolute inset-x-0 bottom-[14%] text-center text-3xl font-semibold md:right-80">Waiting for the first phone</p>}
-        <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm text-xs text-text/70">The ring around a dot is how far out the phone may be.{stage.model.fit.scale < 0.99 ? ` ${sizeNote(stage.model.fit)}.` : ""}</p>
+        {runners.length === 0 && <p className="display pointer-events-none absolute inset-x-0 bottom-[14%] text-center text-3xl font-semibold md:right-80">Waiting for the first player</p>}
+        <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm text-xs text-text/70">The ring around a dot is how far out its position may be.{stage.model.fit.scale < 0.99 ? ` ${sizeNote(stage.model.fit)}.` : ""}</p>
       </section>
       <aside className="mt-5 space-y-5 md:absolute md:inset-y-4 md:right-4 md:mt-0 md:w-76 md:overflow-y-auto md:rounded-2xl md:border md:border-white/12 md:bg-bg/80 md:p-5">
-        <Invite code={session.code} />
+        {squad ? <details><summary className="cursor-pointer text-sm text-tracking">Let another phone in</summary><div className="mt-4"><Invite code={session.code} /></div></details> : <Invite code={session.code} />}
         {error && <p role="alert" className="text-sm text-flag">{error}</p>}
-        <ul className="space-y-2" aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} now={now} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={test.toggle} className="btn-quiet">{test.on ? "Remove the test runner" : "Add a test runner"}</button>
-          <button type="button" onClick={() => end.mutate(session.code)} className="btn-quiet">End session</button>
+        <ul className={squad ? "-mx-2" : "space-y-2"} aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} now={now} small={squad} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
+        <div className="divide-y divide-white/8 border-y border-white/8">
+          <Switch label="The club's trackers" note="Only players who agreed to GPS" on={trackers.on} onChange={trackers.set} />
+          <Switch label="Ten simulated vests" note="Pretend players, no hardware" on={simulation.on} onChange={simulation.set} />
+          <Switch label="A simulated phone" note="Joins the way a real one does" on={test.on} onChange={test.toggle} />
         </div>
-        <p className="text-xs text-muted">Nothing here is saved. When a player stops, their dot and track are deleted. If a phone loses its connection, its dot waits two minutes for it. Everything else goes when the session ends.</p>
+        {(trackers.error ?? simulation.error) && <p role="alert" className="text-sm text-flag">{(trackers.error ?? simulation.error)!.message}</p>}
+        <button type="button" onClick={() => end.mutate(session.code)} className="btn-quiet w-full">End session</button>
+        <p className="text-xs text-muted">Nothing here is saved. When a player stops, their dot and track are deleted. If a phone or tracker goes quiet, its dot waits two minutes for it. Everything else goes when the session ends.</p>
       </aside>
     </div>
   );

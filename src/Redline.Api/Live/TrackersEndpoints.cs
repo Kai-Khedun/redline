@@ -79,7 +79,7 @@ public static class TrackersEndpoints
             }
             return TypedResults.Ok(new TrackerAnswerDto(false, "The player this tracker belongs to hasn't agreed to GPS data."));
         }
-        var vest = new VestSender(sender, athlete.FullName, IsTest: false);
+        var vest = new VestSender(sender, athlete.FullName, athlete.ShirtNumber, IsTest: false);
         foreach (var session in open)
         {
             await ShowAsync(session, vest, batch.Fixes.Select(f => new PhoneFixDto(f.Lat, f.Lon, f.Acc, f.T)), hub, ct);

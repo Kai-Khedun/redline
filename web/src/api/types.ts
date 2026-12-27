@@ -80,6 +80,8 @@ export type VestPlayer = S["VestPlayerDto"];
 export type VestRow = S["VestRowDto"] & { key: string };
 export type VestSave = S["VestSaveDto"];
 export type VestSaved = S["VestSavedDto"];
+export type Tracker = S["TrackerDto"];
+export type TrackerKey = S["TrackerKeyDto"];
 export type LiveSession = S["LiveSessionDto"];
 export type LiveInvite = S["LiveInviteDto"];
 /** Sent by the live hub (SignalR), so it isn't in the generated contract. Mirrors LiveRunnerDto. */
@@ -87,6 +89,8 @@ export interface LiveRunner {
   id: number; name: string; colour: number; x: number; y: number; accuracyM: number | null; kmh: number | null; distanceM: number; fastestKmh: number | null; elapsedS: number; isTest: boolean;
   /** The connection dropped: the dot waits where it was. */
   signalLost: boolean;
+  /** The number to draw on the dot. Only vests and trackers have one. */
+  number: number | null;
 }
 /** What a phone gets when it joins. The key lets it carry on as the same runner after its connection drops. */
 export interface LiveJoined { runner: LiveRunner; resumeKey: string }

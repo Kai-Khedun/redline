@@ -85,7 +85,7 @@ class Crew {
         this.dots.set(track.id, dot);
         group.add(dot.root, dot.ribbon);
       }
-      dot.update(track, model.timeOf(track), model.fit, eye);
+      dot.update(track, model.timeOf(track), model.fit, eye, model.tracks.size > CROWD);
     }
   }
 
@@ -95,6 +95,9 @@ class Crew {
   }
 }
 
+/** With more dots than this their glows would melt into one white patch, so they shine less. */
+const CROWD = 4;
+
 class Dot {
   readonly root = new THREE.Group();
   readonly ribbon: THREE.Mesh;
@@ -102,6 +105,7 @@ class Dot {
   private readonly fast = new THREE.Color("#ffb020");
   private readonly sprint = new THREE.Color("#d4ff3a");
   private readonly ring: THREE.Mesh;
+  private readonly shine: THREE.Sprite;
   /** The dot, its glow and its name: drawn larger from far away so they stay readable. */
   private readonly lights = new THREE.Group();
   private readonly things: { dispose: () => void }[] = [];
@@ -111,12 +115,13 @@ class Dot {
     const keep = <T extends { dispose: () => void }>(thing: T) => { this.things.push(thing); return thing; };
     const orb = new THREE.Mesh(keep(new THREE.SphereGeometry(0.95, 24, 16)), keep(new THREE.MeshBasicMaterial({ color: this.colour, fog: false })));
     orb.position.y = 1;
-    const shine = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glow, color: this.colour, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, fog: false, blending: THREE.AdditiveBlending })));
-    shine.scale.set(11, 11, 1);
+    const shine = this.shine = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: glow, color: this.colour, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, fog: false, blending: THREE.AdditiveBlending })));
     shine.position.y = 1;
-    const name = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(labelTexture(track.name.slice(0, 14))), transparent: true, depthWrite: false, depthTest: false, fog: false })));
-    name.scale.set(12, 3, 1);
-    name.position.y = 4.4;
+    const label = keep(labelTexture(track.name.slice(0, 14)));
+    const name = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: label, transparent: true, depthWrite: false, depthTest: false, fog: false })));
+    const wide = label.image.width / label.image.height; // a shirt number's picture is square, a name's is four times as wide
+    name.scale.set(3 * wide, 3, 1);
+    name.position.y = wide > 1 ? 4.4 : 3.2;
     // How unsure the device is of its own position: a ring of that radius.
     this.ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.9, 1, 64)), keep(new THREE.MeshBasicMaterial({ color: this.colour, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false })));
     const inside = new THREE.Mesh(keep(new THREE.CircleGeometry(0.9, 48)), keep(new THREE.MeshBasicMaterial({ color: this.colour, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, fog: false })));
@@ -137,13 +142,15 @@ class Dot {
     this.ribbon.renderOrder = 9;
   }
 
-  update(track: Track, time: number, fit: Fit, eye: THREE.Vector3) {
+  update(track: Track, time: number, fit: Fit, eye: THREE.Vector3, crowded: boolean) {
     const now = track.at(time);
     this.root.visible = this.ribbon.visible = !!now;
     if (!now) return;
     const [x, y] = place(fit, now.x, now.y);
     this.root.position.set(x, 0, -y);
     this.lights.scale.setScalar(Math.min(MAX_ZOOM_UP, Math.max(1, eye.distanceTo(this.root.position) / CLOSE_M)));
+    this.shine.scale.setScalar(crowded ? 5 : 11);
+    this.shine.material.opacity = crowded ? 0.3 : 0.9;
     this.ring.visible = track.accuracyM !== null;
     this.ring.scale.setScalar(Math.max(1.4, (track.accuracyM ?? 0) * fit.scale));
 

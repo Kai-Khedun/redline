@@ -302,6 +302,54 @@ test("setup: a squad's vest file is read, checked, imported and undone", async (
   expect(errors).toEqual([]);
 });
 
+test("live trackers: a key is made, its tracker shows up live, simulated vests join, the key is taken away", async ({ page, request }) => {
+  test.slow(); // a whole live session, with the stadium drawn twice
+  const errors = watchErrors(page);
+  await signIn(page, "HeadOfPerformance");
+  await page.goto("/setup?tab=trackers");
+  const name = `Test ${Date.now()}`; // a stopped run may have left an older one behind
+  await page.getByLabel("What does its sticker say?").fill(name);
+  const wearer = page.getByLabel("Who wears it?");
+  await wearer.selectOption({ index: 1 });
+  const player = (await wearer.locator("option:checked").textContent())!;
+  await page.getByRole("button", { name: "Make its key" }).click();
+  const made = page.getByRole("status").filter({ hasText: "it isn't shown again" });
+  const key = (await made.locator("code").first().textContent())!;
+  expect(key).toMatch(/^rlt_[0-9a-f]{64}$/);
+  await expectAccessible(page);
+
+  await page.goto("/live");
+  await page.getByRole("button", { name: "Start a live session" }).click();
+  const send = (second: number) => request.post("/api/track", {
+    headers: { "X-Tracker-Key": key },
+    data: { fixes: Array.from({ length: 10 }, (_, i) => ({ t: second * 1000 + i * 100, lat: -29.8285 + (0.3 * (second * 10 + i)) / 111_195, lon: 31.0304, acc: 1.5 })) },
+  });
+  const runners = page.getByRole("list", { name: "Runners" }).getByRole("listitem");
+  expect((await send(0)).status()).toBe(200);
+  await page.waitForTimeout(500);
+  await expect(runners).toHaveCount(0); // not until staff let trackers in
+  await page.getByRole("switch", { name: /The club's trackers/ }).check();
+  await expect.poll(async () => (await (await send(1)).json()).shown).toBe(true);
+  for (let second = 2; second <= 12; second++) await send(second);
+  await expect(runners.filter({ hasText: player })).toContainText(/3\d m/); // eleven seconds at 3 m/s
+  await expect(runners.filter({ hasText: player })).toContainText(/1[01]\.\dkm\/h/);
+
+  await page.getByRole("switch", { name: /Ten simulated vests/ }).check();
+  await expect(runners).toHaveCount(11);
+  await expect(runners.filter({ hasText: "Simulated" })).toHaveCount(10);
+  await expectAccessible(page);
+  await page.getByRole("switch", { name: /Ten simulated vests/ }).uncheck();
+  await expect(runners).toHaveCount(1);
+  await page.getByRole("button", { name: "End session" }).click();
+
+  await page.goto("/setup?tab=trackers");
+  await expect(page.getByText(key)).toHaveCount(0); // shown once
+  await page.getByRole("button", { name: `Take its key away from ${name}` }).click();
+  await expect(page.getByText(name)).toHaveCount(0);
+  expect((await send(20)).status()).toBe(401);
+  expect(errors).toEqual([]);
+});
+
 test("athlete app and privacy page (phone size)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
