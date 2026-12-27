@@ -30,7 +30,7 @@ public static class RequestLimits
             PartitionedRateLimiter.Create<HttpContext, string>(http => IsPost(http, "/api/auth")
                 ? RateLimitPartition.GetFixedWindowLimiter(Address(http), _ => PerMinute(SignInsPerMinute))
                 : RateLimitPartition.GetNoLimiter("no limit")),
-            PartitionedRateLimiter.Create<HttpContext, string>(http => IsPost(http, "/api/runs/preview") || IsPost(http, "/api/me/runs")
+            PartitionedRateLimiter.Create<HttpContext, string>(http => IsPost(http, "/api/runs/preview") || IsPost(http, "/api/me/runs") || IsPost(http, "/api/vests/files")
                 ? RateLimitPartition.GetConcurrencyLimiter("everyone", _ => new ConcurrencyLimiterOptions { PermitLimit = UploadsAtOnce, QueueLimit = UploadsWaiting })
                 : RateLimitPartition.GetNoLimiter("no limit")));
         o.OnRejected = async (context, ct) => await Results.Problem("That's a lot at once. Wait a minute and try again.",

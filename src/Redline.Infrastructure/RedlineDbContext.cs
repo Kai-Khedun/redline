@@ -21,6 +21,7 @@ public class RedlineDbContext(DbContextOptions<RedlineDbContext> options) : Iden
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<SessionParticipation> SessionParticipations => Set<SessionParticipation>();
     public DbSet<GpsSummary> GpsSummaries => Set<GpsSummary>();
+    public DbSet<VestImport> VestImports => Set<VestImport>();
     public DbSet<WellnessEntry> WellnessEntries => Set<WellnessEntry>();
     public DbSet<HrvReading> HrvReadings => Set<HrvReading>();
     public DbSet<CmjTest> CmjTests => Set<CmjTest>();

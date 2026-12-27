@@ -67,6 +67,21 @@ public static class AnalyticsDefaults
     public const double GpsSprintMinRateHz = 8;
 
     /// <summary>
+    /// Vests: up to half a second without a position is filled with a straight line, so one lost reading doesn't cut a
+    /// sprint in two. Filled positions never count towards top speed. [ASSUMPTION: our choice]
+    /// </summary>
+    public const double VestBridgeGapS = 0.5;
+
+    /// <summary>Vests: more than 5 minutes without a position is a break in the session (half-time, vest switched off), not lost signal. [ASSUMPTION]</summary>
+    public const double VestBreakGapS = 300;
+
+    /// <summary>Vests: from 1% of the session without a position the recording is called Fair. [ASSUMPTION: practice guideline, no consensus value]</summary>
+    public const double VestFairLostShare = 0.01;
+
+    /// <summary>Vests: from 10% of the session without a position the totals are called unreliable (Poor). [ASSUMPTION: practice guideline, no consensus value]</summary>
+    public const double VestPoorLostShare = 0.10;
+
+    /// <summary>
     /// Savitzky–Golay smoothing window for positions, in seconds (Savitzky &amp; Golay 1964, Anal Chem 36:1627). Defined in
     /// seconds so 10 Hz and 25 Hz data get the same smoothing: 0.7 s = 7 samples at 10 Hz, 17 at 25 Hz. The 0.7 s length
     /// is our choice (no consensus value in the literature); it is long enough to stop frame-to-frame jitter reading as speed.

@@ -9,6 +9,7 @@ using Redline.Api.Onboarding;
 using Redline.Api.Rtp;
 using Redline.Api.Setup;
 using Redline.Api.Trust;
+using Redline.Api.Vests;
 using Redline.Api.Live;
 using Redline.Api.Online;
 using Redline.Api.Planner;
@@ -89,6 +90,8 @@ builder.Services.AddSingleton<SquadDataCache>();
 builder.Services.AddSingleton<ReplayLibrary>();
 builder.Services.AddSingleton<PulseSessions>();
 builder.Services.AddSingleton<LiveSessions>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PendingVests>();
 builder.Services.AddHostedService<LiveSessionCleaner>();
 builder.Services.AddHostedService<PulseTicker>();
 builder.Services.AddHostedService<WarmUp>();
@@ -146,6 +149,7 @@ app.MapDataTrustApi();
 app.MapWeeklyReportApi();
 app.MapRunsApi();
 app.MapLiveApi();
+app.MapVestsApi();
 
 // "--record folder" writes down every answer for the online copy and stops (docs/ONLINE.md); otherwise this is the server.
 if (args is [OnlineRecorder.Flag, string folder])

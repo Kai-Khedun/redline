@@ -55,7 +55,7 @@ public static class RunReader
         // Fast recordings (a vest) go through the same engine as the match replay for distance, high-speed running and
         // sprints. It smooths positions itself, so it gets the cleaned fixes, never the smoothed path: twice would hide sprints.
         var load = run.SprintsAreReliable
-            ? ExternalLoad.FromPositions([.. run.Cleaned.Select(p => new PositionSample(p.TimeS, p.X, p.Y))], run.SampleRateHz, config)
+            ? ExternalLoad.FromPositions(GpsRun.OnEvenClock(run.Cleaned, run.SampleRateHz), run.SampleRateHz, config)
             : null;
         int every = Math.Max(1, (int)Math.Ceiling(run.Path.Count / (double)MaxPathPoints));
         var points = run.Path.Where((p, i) => i % every == 0 || p.StartsSegment || i == run.Path.Count - 1).ToList();

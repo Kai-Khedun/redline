@@ -25,7 +25,7 @@ public static class SetupEndpoints
     };
 
     /// <summary>
-    /// Speed and acceleration zones act on The Pulse's live replay only: stored sessions keep the threshold they were
+    /// Speed and acceleration zones act on the match replay and on new vest imports only: stored sessions keep the threshold they were
     /// computed with (each GPS row stores its own), so changing one never rewrites history.
     /// </summary>
     private static readonly IReadOnlySet<string> PulseOnly = new HashSet<string>
@@ -171,7 +171,7 @@ public static class SetupEndpoints
             .GroupBy(d => d.Key.Split('.')[0])
             .Select(g => new ThresholdGroupDto(g.Key, GroupTitles.GetValueOrDefault(g.Key, g.Key),
                 [.. g.Select(d => new ThresholdDto(d.Key, d.Description, config.Get(d.Key), d.Value, IsWhole(d.Key), !NotAppliedYet.Contains(d.Key),
-                    PulseOnly.Contains(d.Key) ? "applies to Match replay; stored sessions keep their own threshold" : null))]))
+                    PulseOnly.Contains(d.Key) ? "applies to Match replay and to vest files you import from now on; sessions already saved keep their own threshold" : null))]))
             .ToList();
         return new ThresholdsDto(groups, canEdit);
     }

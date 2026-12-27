@@ -35,6 +35,20 @@ public class SessionParticipation
     public int? Rpe { get; set; }
     /// <summary>Rpe × DurationMin in arbitrary units (AU). Computed by the database.</summary>
     public int? SrpeLoad { get; set; }
+    /// <summary>The vest import that added this row, so it can be undone; null when it came another way.</summary>
+    public int? VestImportId { get; set; }
+}
+
+/// <summary>One import of a squad's vest recordings. Undoing it takes out exactly what it added.</summary>
+public class VestImport
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public Session Session { get; set; } = null!;
+    /// <summary>The session didn't exist before this import.</summary>
+    public bool CreatedSession { get; set; }
+    public required string ImportedBy { get; set; }
+    public DateTime ImportedUtc { get; set; }
 }
 
 /// <summary>
@@ -76,6 +90,8 @@ public class GpsSummary
     /// <summary>Deceleration threshold (negative, m/s²).</summary>
     public double DecelThresholdMs2 { get; set; }
     public DataQuality DataQuality { get; set; }
+    /// <summary>The vest import that added this row, so it can be undone; null when it came another way.</summary>
+    public int? VestImportId { get; set; }
 }
 
 /// <summary>A session in the What-If planner (future). AthleteId null = whole squad.</summary>

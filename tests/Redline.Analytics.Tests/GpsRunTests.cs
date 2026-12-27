@@ -33,6 +33,49 @@ public class GpsRunTests
     }
 
     [Fact]
+    public void A_vest_s_missing_readings_are_filled_only_when_the_gap_is_short()
+    {
+        // 10 readings a second at 5 m/s: 0.5 m between readings. The one at 0.3 s is missing (a gap of 0.2 s: filled, at
+        // 1.5 m), and so are the ones from 1.1 to 1.6 s (a gap of 0.7 s: left empty).
+        var fixes = Line(0, 2, 0.1, t => 5 * t, null).Where((_, i) => i != 3 && i is < 11 or > 16).ToList();
+        var samples = GpsRun.OnEvenClock(fixes, 10);
+
+        Assert.Equal(21, samples.Count);
+        Assert.Equal(1.5, samples[3].XM!.Value, 9);
+        Assert.True(samples[3].Estimated); // adds distance, never top speed
+        Assert.All(samples.Where((_, i) => i != 3), s => Assert.False(s.Estimated));
+        Assert.Equal([11, 12, 13, 14, 15, 16], samples.Select((s, i) => (s, i)).Where(s => s.s.XM is null).Select(s => s.i));
+        Assert.Equal(10, samples[20].XM!.Value, 9);
+    }
+
+    [Fact]
+    public void A_vest_whose_clock_drifts_is_read_at_even_moments()
+    {
+        // Readings at 0, 0.11, 0.19, 0.3 s at 10 m/s. At exactly 0.1 s the position is between the first two:
+        // 0 + 1.1 × (0.1 / 0.11) = 1.0 m; at 0.2 s it is 1.9 + 1.1 × (0.01 / 0.11) = 2.0 m.
+        List<LocalFix> fixes = [new(0, 0, 0, null), new(0.11, 1.1, 0, null), new(0.19, 1.9, 0, null), new(0.3, 3, 0, null)];
+        var samples = GpsRun.OnEvenClock(fixes, 10);
+        Assert.Equal([0, 1, 2, 3], samples.Select(s => Math.Round(s.XM!.Value, 9)));
+        Assert.All(samples, s => Assert.False(s.Estimated));
+        Assert.Empty(GpsRun.OnEvenClock([], 10));
+    }
+
+    [Theory]
+    [InlineData(59.7, RecordingGrade.Good)]  // 0.3 of 60 min missing = 0.5%
+    [InlineData(59.1, RecordingGrade.Fair)]  // 0.9 of 60 min = 1.5%
+    [InlineData(54.3, RecordingGrade.Fair)]  // 5.7 of 60 min = 9.5%
+    [InlineData(53.4, RecordingGrade.Poor)]  // 6.6 of 60 min = 11%
+    public void Lost_signal_lowers_the_grade_and_half_time_does_not(double trackedMin, RecordingGrade expected)
+    {
+        // Two halves of 30 minutes with 15 minutes between them: a gap of 900 s is a break, so the session is 60 minutes.
+        List<LocalFix> fixes = [new(0, 0, 0, null), .. Line(1, 1800, 1, t => t), .. Line(2700, 4500, 1, t => t)];
+        var coverage = RecordingQuality.Of(fixes, trackedMin);
+        Assert.Equal(60, coverage.SessionMin, 6);
+        Assert.Equal(1 - trackedMin / 60, coverage.LostShare, 6);
+        Assert.Equal(expected, coverage.Grade);
+    }
+
+    [Fact]
     public void The_fastest_five_seconds_are_a_mean_over_five_seconds()
     {
         // 20 s at 2 m/s, 9 s at 6 m/s, 20 s at 2 m/s. Smoothing only touches fixes within 2 s of a change of pace, so the

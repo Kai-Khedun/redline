@@ -131,7 +131,7 @@ public static class RunFileReader
     }
 
     /// <summary>Seconds from a plain number, a Unix time in ms, or a date and time.</summary>
-    private static bool Seconds(string? cell, out double seconds, out DateOnly? day)
+    internal static bool Seconds(string? cell, out double seconds, out DateOnly? day)
     {
         day = null;
         if (Number(cell, out seconds))
@@ -151,9 +151,9 @@ public static class RunFileReader
         return false;
     }
 
-    private static bool Number(string? text, out double value) =>
+    internal static bool Number(string? text, out double value) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
 
     /// <summary>Vests write 0, 0 while they look for satellites.</summary>
-    private static bool OnEarth(double lat, double lon) => Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180 && (lat != 0 || lon != 0);
+    internal static bool OnEarth(double lat, double lon) => Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180 && (lat != 0 || lon != 0);
 }

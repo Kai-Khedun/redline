@@ -95,6 +95,7 @@ internal sealed class SessionParticipationConfig : IEntityTypeConfiguration<Sess
     {
         e.HasIndex(p => new { p.SessionId, p.AthleteId }).IsUnique();
         e.HasIndex(p => p.AthleteId);
+        e.HasOne<VestImport>().WithMany().HasForeignKey(p => p.VestImportId).OnDelete(DeleteBehavior.SetNull);
         // sRPE load (Foster et al. 2001) = RPE × duration. Computed by PostgreSQL so it can never drift.
         e.Property(p => p.SrpeLoad).HasComputedColumnSql("\"Rpe\" * \"DurationMin\"", stored: true);
         e.ToTable(t =>
@@ -111,6 +112,7 @@ internal sealed class GpsSummaryConfig : IEntityTypeConfiguration<GpsSummary>
     {
         e.HasIndex(g => new { g.SessionId, g.AthleteId }).IsUnique();
         e.HasIndex(g => g.AthleteId);
+        e.HasOne<VestImport>().WithMany().HasForeignKey(g => g.VestImportId).OnDelete(DeleteBehavior.SetNull);
         e.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Gps_Distances",

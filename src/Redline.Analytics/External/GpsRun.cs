@@ -59,6 +59,39 @@ public static class GpsRun
     }
 
     /// <summary>
+    /// Puts a vest's fixes on an even clock, which <see cref="ExternalLoad"/> needs: one sample every 1/rate seconds from the
+    /// first fix. Between two fixes at most 0.5 s apart (<see cref="AnalyticsDefaults.VestBridgeGapS"/>) the position is on the
+    /// straight line between them: p(t) = a + (b − a) · (t − tₐ) / (t_b − tₐ). Where a reading was missing the sample is
+    /// marked estimated, so it adds distance but never top speed. Across a longer gap there is no position.
+    /// </summary>
+    /// <param name="fixes">Cleaned fixes in time order (<see cref="GpsRunResult.Cleaned"/>).</param>
+    /// <param name="sampleRateHz">Fixes per second the vest records.</param>
+    public static List<PositionSample> OnEvenClock(IReadOnlyList<LocalFix> fixes, double sampleRateHz)
+    {
+        const double sameMomentS = 1e-6;
+        double stepS = 1 / sampleRateHz;
+        double longestStepS = 1.5 * stepS; // more than this between two fixes and at least one is missing
+        var samples = new List<PositionSample>();
+        int next = 1;
+        for (int i = 0; fixes.Count > 1 && i * stepS <= fixes[^1].TimeS - fixes[0].TimeS + sameMomentS; i++)
+        {
+            double t = fixes[0].TimeS + i * stepS;
+            while (next < fixes.Count - 1 && fixes[next].TimeS < t - sameMomentS)
+            {
+                next++;
+            }
+            var (a, b) = (fixes[next - 1], fixes[next]);
+            double gapS = b.TimeS - a.TimeS;
+            double share = Math.Clamp((t - a.TimeS) / gapS, 0, 1);
+            bool measured = share * gapS < sameMomentS || (1 - share) * gapS < sameMomentS;
+            samples.Add(measured || gapS <= AnalyticsDefaults.VestBridgeGapS
+                ? new PositionSample(t, a.X + share * (b.X - a.X), a.Y + share * (b.Y - a.Y), Estimated: !measured && gapS > longestStepS)
+                : new PositionSample(t, null, null));
+        }
+        return samples;
+    }
+
+    /// <summary>
     /// 1. Drop fixes the device calls worse than 25 m, fixes out of order, and jumps faster than 12 m/s.
     /// 2. A gap of more than 10 s is a pause: a new segment starts and no distance is counted across it.
     /// 3. Smooth each segment with a centred moving average (shorter at the ends, so ends don't shrink): over ±2 s for

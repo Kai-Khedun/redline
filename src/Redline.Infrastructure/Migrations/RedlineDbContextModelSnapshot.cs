@@ -604,9 +604,14 @@ namespace Redline.Infrastructure.Migrations
                     b.Property<double>("TotalDistanceM")
                         .HasColumnType("double precision");
 
+                    b.Property<int?>("VestImportId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AthleteId");
+
+                    b.HasIndex("VestImportId");
 
                     b.HasIndex("SessionId", "AthleteId")
                         .IsUnique();
@@ -1223,9 +1228,14 @@ namespace Redline.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasComputedColumnSql("\"Rpe\" * \"DurationMin\"", true);
 
+                    b.Property<int?>("VestImportId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AthleteId");
+
+                    b.HasIndex("VestImportId");
 
                     b.HasIndex("SessionId", "AthleteId")
                         .IsUnique();
@@ -1328,6 +1338,35 @@ namespace Redline.Infrastructure.Migrations
                     b.HasIndex("SessionId");
 
                     b.ToTable("TrackingDatasets");
+                });
+
+            modelBuilder.Entity("Redline.Domain.VestImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CreatedSession")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ImportedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTime>("ImportedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.ToTable("VestImports");
                 });
 
             modelBuilder.Entity("Redline.Domain.WellnessEntry", b =>
@@ -1608,6 +1647,11 @@ namespace Redline.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Redline.Domain.VestImport", null)
+                        .WithMany()
+                        .HasForeignKey("VestImportId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Athlete");
 
                     b.Navigation("Session");
@@ -1790,6 +1834,11 @@ namespace Redline.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Redline.Domain.VestImport", null)
+                        .WithMany()
+                        .HasForeignKey("VestImportId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Athlete");
 
                     b.Navigation("Session");
@@ -1818,6 +1867,17 @@ namespace Redline.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Redline.Domain.TrackingDataset", b =>
+                {
+                    b.HasOne("Redline.Domain.Session", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("Redline.Domain.VestImport", b =>
                 {
                     b.HasOne("Redline.Domain.Session", "Session")
                         .WithMany()
