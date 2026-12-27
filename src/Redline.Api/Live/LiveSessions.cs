@@ -45,17 +45,30 @@ public sealed class LiveSessions
     public IReadOnlyList<(LiveSession Session, int RunnerId)> RemoveLost(DateTime nowUtc) =>
         [.. _sessions.Values.SelectMany(s => s.RemoveLost(nowUtc).Select(id => (s, id)))];
 
+    /// <summary>Sessions whose staff let the club's trackers in.</summary>
+    public IReadOnlyList<LiveSession> TakingTrackers(DateTime nowUtc) => [.. _sessions.Values.Where(s => s.TakesTrackers && s.ExpiresUtc > nowUtc)];
+
+    /// <summary>Sessions with simulated vests running.</summary>
+    public IReadOnlyList<LiveSession> Simulating(DateTime nowUtc) => [.. _sessions.Values.Where(s => s.Simulation is not null && s.ExpiresUtc > nowUtc)];
+
     public bool Close(string code) => _sessions.TryRemove(code.Trim().ToUpperInvariant(), out _);
 }
+
+/// <summary>A vest or tracker that sends its positions in batches.</summary>
+/// <param name="Key">Tells vests apart within a session.</param>
+/// <param name="Origin">Where its metres are counted from; null: the session's own centre.</param>
+public sealed record VestSender(string Key, string Name, bool IsTest, (double Lat, double Lon)? Origin = null);
 
 /// <summary>One live session and its runners.</summary>
 public sealed class LiveSession(string code, DateTime expiresUtc)
 {
-    private const int MaxRunners = 12;
+    private const int MaxRunners = 30;
     private const int Colours = 8;
-    private const int MaxFixes = 3 * 3600;
+    private const int MaxFixes = 2 * 3 * 3600; // three hours at two a second
     private const int MaxNameLength = 20;
     private const double MinFixGapS = 0.2;
+    /// <summary>A vest measures ten times a second, but two positions a second are enough to watch and don't flood the screens.</summary>
+    private const double MinVestGapS = 0.45;
     /// <summary>Someone joining from further away than this starts from the centre instead of off the edge of the world.</summary>
     private const double SamePlaceM = 500;
     private const int ResumeKeyBytes = 16;
@@ -73,9 +86,16 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     public string Watchers => $"live-watch-{Code}";
     /// <summary>SignalR group of the phones taking part.</summary>
     public string Phones => $"live-phones-{Code}";
+    /// <summary>Staff let the club's own trackers into this session. Until then their positions are thrown away.</summary>
+    public bool TakesTrackers { get; set; }
+    /// <summary>The simulated vests, while they are switched on.</summary>
+    public SimulatedSquad? Simulation { get; set; }
 
-    private sealed class Runner(int id, string name, bool isTest, string resumeKey)
+    private sealed class Runner(int id, string name, bool isTest, string resumeKey, bool isVest = false)
     {
+        public bool IsVest { get; } = isVest;
+        /// <summary>Vests only: when the last batch arrived. They have no connection that could drop.</summary>
+        public DateTime HeardUtc { get; set; }
         public string ResumeKey { get; } = resumeKey;
         /// <summary>When the connection dropped, or null while there is one.</summary>
         public DateTime? LostUtc { get; set; }
@@ -143,7 +163,7 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     {
         lock (_gate)
         {
-            var gone = _runners.Where(r => r.Value.LostUtc is { } since && nowUtc - since > WaitForReturn).Select(r => r.Key).ToList();
+            var gone = _runners.Where(r => (r.Value.IsVest ? r.Value.HeardUtc : r.Value.LostUtc) is { } since && nowUtc - since > WaitForReturn).Select(r => r.Key).ToList();
             return [.. gone.Select(key => Leave(key)).OfType<int>()];
         }
     }
@@ -151,36 +171,78 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     /// <summary>The runner's new state after a position, or null when the position is unusable or too soon after the last.</summary>
     public LiveRunnerDto? Move(string connectionId, double lat, double lon, double accuracyM, double timeMs)
     {
+        lock (_gate)
+        {
+            return _runners.TryGetValue(connectionId, out var runner) ? Move(runner, new PhoneFixDto(lat, lon, accuracyM, timeMs), MinFixGapS) : null;
+        }
+    }
+
+    /// <summary>A batch from a vest, oldest position first. The first one makes it a runner. Returns what the screens should be told.</summary>
+    public IReadOnlyList<LiveRunnerDto> Receive(VestSender vest, IEnumerable<PhoneFixDto> fixes, DateTime nowUtc)
+    {
+        lock (_gate)
+        {
+            string key = VestKey(vest.Key);
+            if (!_runners.TryGetValue(key, out var runner))
+            {
+                if (_runners.Count >= MaxRunners)
+                {
+                    return [];
+                }
+                _runners[key] = runner = new Runner(_nextId++, vest.Name, vest.IsTest, "", isVest: true) { Origin = vest.Origin };
+            }
+            runner.HeardUtc = nowUtc;
+            return [.. fixes.Select(fix => Move(runner, fix, MinVestGapS)).OfType<LiveRunnerDto>()];
+        }
+    }
+
+    /// <summary>Forgets one vest. Returns the runner's id, if it had one.</summary>
+    public int? LeaveVest(string key) => Leave(VestKey(key));
+
+    private static string VestKey(string key) => $"vest {key}";
+
+    /// <summary>Forgets the club's trackers, or the simulated ones, and returns their ids.</summary>
+    public IReadOnlyList<int> RemoveVests(bool simulated)
+    {
+        lock (_gate)
+        {
+            return [.. _runners.Where(r => r.Value.IsVest && r.Value.IsTest == simulated).Select(r => r.Key).ToList().Select(Leave).OfType<int>()];
+        }
+    }
+
+    private LiveRunnerDto? Move(Runner runner, PhoneFixDto fix, double minGapS)
+    {
+        var (lat, lon, accuracyM, timeMs) = fix;
         if (!double.IsFinite(lat) || !double.IsFinite(lon) || !double.IsFinite(accuracyM) || !double.IsFinite(timeMs) || Math.Abs(lat) > 90 || Math.Abs(lon) > 180
             || accuracyM is < 0 or > AnalyticsDefaults.GpsMaxErrorM)
         {
             return null;
         }
-        lock (_gate)
+        if (runner.FixCount >= MaxFixes)
         {
-            if (!_runners.TryGetValue(connectionId, out var runner) || runner.FixCount >= MaxFixes)
-            {
-                return null;
-            }
-            if (runner.Origin is null)
-            {
-                _centre ??= (lat, lon);
-                var (dx, dy) = GpsRun.ToMetres(_centre.Value.Lat, _centre.Value.Lon, lat, lon);
-                runner.Origin = Math.Sqrt(dx * dx + dy * dy) <= SamePlaceM ? _centre : (lat, lon);
-                runner.StartMs = timeMs;
-            }
-            double timeS = (timeMs - runner.StartMs) / 1000;
-            if (runner.FixCount > 0 && timeS - runner.LastFixS < MinFixGapS)
-            {
-                return null;
-            }
-            var (x, y) = GpsRun.ToMetres(runner.Origin!.Value.Lat, runner.Origin.Value.Lon, lat, lon);
-            runner.Run.Add(new LocalFix(timeS, x, y, accuracyM));
-            runner.FixCount++;
-            runner.LastFixS = timeS;
-            runner.LastAccuracyM = accuracyM;
-            return ToDto(runner);
+            return null;
         }
+        if (runner.Origin is null)
+        {
+            _centre ??= (lat, lon);
+            var (dx, dy) = GpsRun.ToMetres(_centre.Value.Lat, _centre.Value.Lon, lat, lon);
+            runner.Origin = Math.Sqrt(dx * dx + dy * dy) <= SamePlaceM ? _centre : (lat, lon);
+        }
+        if (runner.FixCount == 0)
+        {
+            runner.StartMs = timeMs;
+        }
+        double timeS = (timeMs - runner.StartMs) / 1000;
+        if (runner.FixCount > 0 && timeS - runner.LastFixS < minGapS)
+        {
+            return null;
+        }
+        var (x, y) = GpsRun.ToMetres(runner.Origin.Value.Lat, runner.Origin.Value.Lon, lat, lon);
+        runner.Run.Add(new LocalFix(timeS, x, y, accuracyM));
+        runner.FixCount++;
+        runner.LastFixS = timeS;
+        runner.LastAccuracyM = accuracyM;
+        return ToDto(runner);
     }
 
     /// <summary>Whether a place on Earth is still remembered (for the tests that check it isn't).</summary>
@@ -214,6 +276,6 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
         var now = r.Run.Now();
         return new LiveRunnerDto(r.Id, r.Name, (r.Id - 1) % Colours, Math.Round(now.X, 2), Math.Round(now.Y, 2), r.LastAccuracyM,
             now.SpeedMs is { } v ? Math.Round(v * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DistanceM),
-            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS), r.IsTest, r.LostUtc is not null);
+            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS), r.IsTest, r.LostUtc is not null, r.IsVest);
     }
 }

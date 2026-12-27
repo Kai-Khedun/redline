@@ -93,6 +93,8 @@ builder.Services.AddSingleton<LiveSessions>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PendingVests>();
 builder.Services.AddHostedService<LiveSessionCleaner>();
+builder.Services.AddHostedService<SimulatedVests>();
+builder.Services.AddSingleton<LastHeard>();
 builder.Services.AddHostedService<PulseTicker>();
 builder.Services.AddHostedService<WarmUp>();
 builder.Services.AddSignalR()
@@ -150,6 +152,7 @@ app.MapWeeklyReportApi();
 app.MapRunsApi();
 app.MapLiveApi();
 app.MapVestsApi();
+app.MapTrackersApi();
 
 // "--record folder" writes down every answer for the online copy and stops (docs/ONLINE.md); otherwise this is the server.
 if (args is [OnlineRecorder.Flag, string folder])

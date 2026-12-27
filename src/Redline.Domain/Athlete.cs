@@ -107,4 +107,6 @@ public class Device
     public int? AthleteId { get; set; }
     public Athlete? Athlete { get; set; }
     public DateTime? PairedUtc { get; set; }
+    /// <summary>Live trackers only: the SHA-256 of the tracker's key. The key itself is shown once and never stored.</summary>
+    public string? KeyHash { get; set; }
 }

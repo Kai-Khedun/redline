@@ -37,6 +37,7 @@ public sealed class SquadData
     public required List<RtpCriterion> RtpCriteria { get; init; }
     public required List<GrowthMeasurement> Growth { get; init; }
     public required List<PlannedSession> Planned { get; init; }
+    public required List<Device> Devices { get; init; }
     public required AnalyticsConfig Config { get; init; }
 
     /// <summary>The demo's "today" (server clock): the last day with data. Clients never choose it.</summary>
@@ -109,6 +110,7 @@ public sealed class SquadData
         var criteria = await db.RtpCriteria.AsNoTracking().ToListAsync(ct);
         var growth = await db.GrowthMeasurements.AsNoTracking().ToListAsync(ct);
         var planned = await db.PlannedSessions.AsNoTracking().ToListAsync(ct);
+        var devices = await db.Devices.AsNoTracking().ToListAsync(ct);
         var thresholds = await db.ThresholdConfigs.AsNoTracking().Where(t => t.SquadId == squad.Id).ToListAsync(ct);
 
         // Wire navigation properties by id (untracked queries don't do it for us).
@@ -138,7 +140,7 @@ public sealed class SquadData
             SeedRun = seedRun, Club = squad.Club, Squad = squad, Athletes = athletes, Sessions = sessions,
             Participations = participations, Gps = gps, Wellness = wellness, Hrv = hrv, Cmj = cmj, BaselineTests = baselines,
             Consents = consents, Injuries = injuries, RtpCases = rtpCases, RtpCriteria = criteria, Growth = growth,
-            Planned = planned, Config = config,
+            Planned = planned, Devices = devices, Config = config,
         };
     }
 }

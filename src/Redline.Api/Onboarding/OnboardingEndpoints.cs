@@ -412,6 +412,7 @@ public static class OnboardingEndpoints
         vest.PairedUtc = link.Now;
         await OnboardingRules.SetStepAsync(db, link.Athlete.Id, OnboardingStep.DevicePairing, OnboardingState.Complete, link.Now, ct);
         await db.SaveChangesAsync(ct);
+        cache.Invalidate();
         return TypedResults.Ok(await ViewAsync(link, db, null, ct));
     }
 

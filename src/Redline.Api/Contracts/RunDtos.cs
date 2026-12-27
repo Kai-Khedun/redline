@@ -28,6 +28,9 @@ public sealed record RunSummaryDto(int Id, string Name, DateOnly? RecordedOn, do
 /// <summary>A live session: the code phones join with.</summary>
 public sealed record LiveSessionDto(string Code, DateTime ExpiresUtc);
 
+/// <summary>Turns something of a live session on or off.</summary>
+public sealed record LiveSwitchDto(bool On);
+
 /// <summary>What a phone sees before it joins.</summary>
 public sealed record LiveInviteDto(string Code, string ClubName);
 
@@ -37,7 +40,8 @@ public sealed record LiveInviteDto(string Code, string ClubName);
 /// <param name="Kmh">Speed over the last few seconds; null until there is enough to say.</param>
 /// <param name="IsTest">A simulated runner, labelled as such on screen.</param>
 /// <param name="SignalLost">The connection dropped. The dot stays where it last was, for a short while, in case it comes back.</param>
-public sealed record LiveRunnerDto(int Id, string Name, int Colour, double X, double Y, double? AccuracyM, double? Kmh, double DistanceM, double? FastestKmh, double ElapsedS, bool IsTest, bool SignalLost);
+/// <param name="IsVest">A vest or tracker of the club, not a phone.</param>
+public sealed record LiveRunnerDto(int Id, string Name, int Colour, double X, double Y, double? AccuracyM, double? Kmh, double DistanceM, double? FastestKmh, double ElapsedS, bool IsTest, bool SignalLost, bool IsVest);
 
 /// <summary>What a phone gets when it joins.</summary>
 /// <param name="ResumeKey">Only this phone knows it. With it the phone can carry on as the same runner after its connection drops.</param>

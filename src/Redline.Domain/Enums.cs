@@ -80,7 +80,14 @@ public enum OnboardingState
     NotRequired,
 }
 
-public enum DeviceType { GpsVest, HeartRateStrap, HrvSensor }
+public enum DeviceType
+{
+    GpsVest,
+    HeartRateStrap,
+    HrvSensor,
+    /// <summary>Sends its position to Redline while the player is moving, with a key of its own.</summary>
+    LiveTracker,
+}
 
 public enum BaselineTestType
 {

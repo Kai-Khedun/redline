@@ -63,6 +63,8 @@ internal sealed class DeviceConfig : IEntityTypeConfiguration<Device>
     {
         e.Property(d => d.Serial).HasMaxLength(32);
         e.HasIndex(d => d.Serial).IsUnique();
+        e.Property(d => d.KeyHash).HasMaxLength(64);
+        e.HasIndex(d => d.KeyHash).IsUnique();
         e.HasOne(d => d.Athlete).WithMany().OnDelete(DeleteBehavior.SetNull);
     }
 }

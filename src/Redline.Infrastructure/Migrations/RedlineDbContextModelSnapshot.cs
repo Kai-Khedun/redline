@@ -517,6 +517,10 @@ namespace Redline.Infrastructure.Migrations
                     b.Property<int?>("AthleteId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("KeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTime?>("PairedUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -533,6 +537,9 @@ namespace Redline.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AthleteId");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
 
                     b.HasIndex("Serial")
                         .IsUnique();

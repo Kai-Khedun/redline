@@ -32,11 +32,11 @@ public sealed class PublicDemoApiTests(ApiFixture api) : IClassFixture<ApiFixtur
     }
 
     [Fact]
-    public async Task Every_endpoint_that_could_save_is_refused_except_the_four_that_save_nothing()
+    public async Task Every_endpoint_that_could_save_is_refused_except_the_few_that_save_nothing()
     {
         await using var factory = PublicApi();
         using var client = await SignIn(factory, "Physio");
-        string[] allowed = ["POST /api/auth/demo", "POST /api/planner/project", "POST /api/runs/preview", "POST /api/live/", "DELETE /api/live/{code}"];
+        string[] allowed = ["POST /api/auth/demo", "POST /api/planner/project", "POST /api/runs/preview", "POST /api/live/", "DELETE /api/live/{code}", "POST /api/live/{code}/simulation"];
         var refused = new List<string>();
 
         // Every route the API has, not a list kept by hand: a new endpoint is checked the day it is added.

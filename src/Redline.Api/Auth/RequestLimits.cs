@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
+using Redline.Api.Live;
 
 namespace Redline.Api.Auth;
 
@@ -12,6 +13,9 @@ public static class RequestLimits
 {
     /// <summary>A page needs about ten requests.</summary>
     private const int RequestsPerMinute = 1200;
+
+    /// <summary>From one address: fifty trackers on the club's Wi-Fi, each sending once a second, twice over.</summary>
+    private const int TrackerBatchesPerMinute = 6000;
 
     /// <summary>For everyone at one address together, because a whole squad may sign in on the club's Wi-Fi before training. Each account also locks itself after a few wrong passwords.</summary>
     private const int SignInsPerMinute = 120;
@@ -26,7 +30,9 @@ public static class RequestLimits
     public static void AddRequestLimits(this IServiceCollection services) => services.AddRateLimiter(o =>
     {
         o.GlobalLimiter = PartitionedRateLimiter.CreateChained(
-            PartitionedRateLimiter.Create<HttpContext, string>(http => RateLimitPartition.GetFixedWindowLimiter(Person(http), _ => PerMinute(RequestsPerMinute))),
+            PartitionedRateLimiter.Create<HttpContext, string>(http => IsPost(http, TrackersEndpoints.IntakePath)
+                ? RateLimitPartition.GetFixedWindowLimiter($"trackers {Address(http)}", _ => PerMinute(TrackerBatchesPerMinute))
+                : RateLimitPartition.GetFixedWindowLimiter(Person(http), _ => PerMinute(RequestsPerMinute))),
             PartitionedRateLimiter.Create<HttpContext, string>(http => IsPost(http, "/api/auth")
                 ? RateLimitPartition.GetFixedWindowLimiter(Address(http), _ => PerMinute(SignInsPerMinute))
                 : RateLimitPartition.GetNoLimiter("no limit")),

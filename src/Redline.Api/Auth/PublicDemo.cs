@@ -37,6 +37,7 @@ public static class PublicDemo
     private static bool SavesNothing(HttpRequest request) =>
         HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method)
         || (HttpMethods.IsPost(request.Method) && request.Path.Value?.TrimEnd('/') is "/api/auth/demo" or "/api/planner/project" or UploadPath or LivePath)
+        || (HttpMethods.IsPost(request.Method) && request.Path.StartsWithSegments(LivePath) && request.Path.Value!.EndsWith("/simulation", StringComparison.Ordinal))
         || (HttpMethods.IsDelete(request.Method) && request.Path.StartsWithSegments(LivePath))
         || request.Path.StartsWithSegments("/hubs");
 

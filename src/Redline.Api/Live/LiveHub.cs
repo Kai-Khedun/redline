@@ -194,6 +194,29 @@ public static class LiveEndpoints
             }
             return Results.NoContent();
         });
+        staff.MapPost("/{code}/trackers", (string code, LiveSwitchDto request, HttpContext http, LiveSessions sessions, IHubContext<LiveHub> hub, CancellationToken ct) =>
+            Switch(code, http, sessions, hub, simulated: false, session => session.TakesTrackers = request.On, ct)).Produces(StatusCodes.Status204NoContent);
+        staff.MapPost("/{code}/simulation", (string code, LiveSwitchDto request, HttpContext http, LiveSessions sessions, IHubContext<LiveHub> hub, CancellationToken ct) =>
+            Switch(code, http, sessions, hub, simulated: true, session => session.Simulation = request.On ? new SimulatedSquad() : null, ct)).Produces(StatusCodes.Status204NoContent);
+    }
+
+    /// <summary>Lets the club's trackers or the simulated vests in, or takes them out: off means their dots go at once.</summary>
+    private static async Task<IResult> Switch(string code, HttpContext http, LiveSessions sessions, IHubContext<LiveHub> hub, bool simulated, Action<LiveSession> change, CancellationToken ct)
+    {
+        if (!CurrentUserFilter.Current(http).IsStaff)
+        {
+            return StaffOnly();
+        }
+        if (sessions.Find(code, DateTime.UtcNow) is not { } session)
+        {
+            return Results.Problem("This session has ended.", statusCode: StatusCodes.Status404NotFound, title: "Session not found");
+        }
+        change(session);
+        foreach (int id in session.RemoveVests(simulated)) // switched on again starts afresh
+        {
+            await hub.Clients.Group(session.Watchers).SendAsync("left", id, ct);
+        }
+        return Results.NoContent();
     }
 
     private static IResult StaffOnly() => Results.Problem("Live sessions are run by staff.", statusCode: StatusCodes.Status403Forbidden, title: "Not available for your role");
