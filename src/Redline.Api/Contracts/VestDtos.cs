@@ -8,7 +8,8 @@ public sealed record VestDeskDto(DateOnly Today, IReadOnlyList<VestSessionDto> S
 public sealed record VestSessionDto(int Id, DateOnly Date, string Title, string Type, IReadOnlyList<int> HasNumbers);
 
 /// <param name="Consented">Agreed to GPS and performance data. Without it their recording can't be imported.</param>
-public sealed record VestPlayerDto(int Id, string Name, int ShirtNumber, bool Consented, string? Vest);
+/// <param name="TestedTopKmh">Their tested top speed, to spot a vest that was worn by somebody else.</param>
+public sealed record VestPlayerDto(int Id, string Name, int ShirtNumber, bool Consented, string? Vest, double? TestedTopKmh);
 
 /// <summary>An import that can still be undone.</summary>
 public sealed record VestImportDto(int Id, DateOnly SessionDate, string SessionTitle, int Players, string ImportedBy, DateTime ImportedUtc);

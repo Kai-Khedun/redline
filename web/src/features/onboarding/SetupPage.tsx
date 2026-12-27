@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError, apiGet, apiPost } from "../../api/client";
 import type { HealthScreenView, InviteLink, TrackerRow } from "../../api/types";
-import { pageAddress } from "../../online/online";
+import { ONLINE, pageAddress } from "../../online/online";
 import { useSession } from "../../state/session";
 import { Loading, Panel, QueryError, ScrollStrip } from "../../ui/Panel";
 import { Stage } from "../../ui/Stage";
 import { RosterImport } from "../setup/RosterImport";
 import { Thresholds } from "../setup/Thresholds";
+import { VestImport } from "../setup/VestImport";
 import { QUESTIONS } from "./Steps";
 import { REGIONS } from "./BodyMap";
 
@@ -173,6 +175,7 @@ function Tracker() {
 const TABS = [
   { key: "tracker", label: "Players", roles: ["HeadOfPerformance", "Physio"] },
   { key: "roster", label: "Add a squad", roles: ["HeadOfPerformance"] },
+  { key: "vests", label: "Vest files", roles: ["HeadOfPerformance"] },
   { key: "thresholds", label: "Thresholds", roles: ["HeadOfPerformance", "Physio", "Coach"] },
 ] as const;
 
@@ -181,6 +184,7 @@ function leadOf(tab: string | undefined, role: string): string | undefined {
   if (tab === "tracker" && role === "Physio") return "Who has done which step. Health screens open for the medical team only.";
   if (tab === "tracker") return "Send a player a link to do their part on their own phone, in about ten minutes. Under 18, a parent or guardian has to confirm too.";
   if (tab === "roster") return "Drop in a spreadsheet of players. Every row is checked before anything is saved.";
+  if (tab === "vests") return "Drop in what the vests recorded. You see every player's numbers first, and nothing is saved until you say so.";
   if (tab === "thresholds") return "The lines Redline compares with. Many come from published studies. The others are our own starting choices, and the club can change them.";
   return undefined;
 }
@@ -188,19 +192,20 @@ function leadOf(tab: string | undefined, role: string): string | undefined {
 /** /setup: staff setup (brief §4.5): onboarding tracker and invite links, roster import, thresholds. */
 export default function SetupPage() {
   const role = useSession((s) => s.role);
-  const tabs = TABS.filter((t) => (t.roles as readonly string[]).includes(role));
-  const [picked, setPicked] = useState<string | null>(null);
+  const tabs = TABS.filter((t) => (t.roles as readonly string[]).includes(role) && !(ONLINE && t.key === "vests")); // the online copy has no server to read files
+  const [params, setParams] = useSearchParams();
+  const picked = params.get("tab");
   const tab = tabs.find((t) => t.key === picked) ?? tabs[0];
   const rows = useTracker(tabs.some((t) => t.key === "tracker")).data;
   const waiting = rows?.filter((r) => !r.complete).length;
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
-      <Stage title={waiting === undefined ? "Setup" : waiting === 0 ? "Everyone is set up" : `${waiting} player${waiting === 1 ? "" : "s"} still to set up`}
+      <Stage title={tab?.key === "vests" ? "Who ran what" : waiting === undefined ? "Setup" : waiting === 0 ? "Everyone is set up" : `${waiting} player${waiting === 1 ? "" : "s"} still to set up`}
         lead={leadOf(tab?.key, role)}>
         {tabs.length > 1 && (
           <div aria-label="Setup" className="mt-7 flex flex-wrap gap-2" role="tablist">
             {tabs.map((t) => (
-              <button key={t.key} type="button" role="tab" aria-selected={t.key === tab?.key} onClick={() => setPicked(t.key)}
+              <button key={t.key} type="button" role="tab" aria-selected={t.key === tab?.key} onClick={() => setParams({ tab: t.key }, { replace: true })}
                 className={`min-h-11 rounded-full px-5 text-sm ${t.key === tab?.key ? "glass-lit" : "glass text-muted hover:text-text"}`}>{t.label}</button>
             ))}
           </div>
@@ -208,6 +213,7 @@ export default function SetupPage() {
       </Stage>
       {tab?.key === "tracker" && <Tracker />}
       {tab?.key === "roster" && <RosterImport />}
+      {tab?.key === "vests" && <VestImport />}
       {tab?.key === "thresholds" && <Thresholds />}
       {!tab && <QueryError error={new ApiError(403, "Setup is a staff area.")} />}
     </div>

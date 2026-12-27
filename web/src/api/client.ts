@@ -24,6 +24,11 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   return send<T>(path, { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
+/** Sends a file as it is, without loading it into the page first. Its name goes in a header, so it never ends up in an address or a log. */
+export async function apiUpload<T>(path: string, file: File): Promise<T> {
+  return send<T>(path, { method: "POST", headers: { ...authHeaders(), "Content-Type": "text/csv", "X-File-Name": encodeURIComponent(file.name) }, body: file });
+}
+
 export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
   return send<T>(path, { method: "PATCH", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }

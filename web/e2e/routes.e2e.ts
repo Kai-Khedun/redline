@@ -272,6 +272,36 @@ test("staff setup", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("setup: a squad's vest file is read, checked, imported and undone", async ({ page }) => {
+  const errors = watchErrors(page);
+  await signIn(page, "HeadOfPerformance");
+  await page.goto("/setup?tab=vests");
+  await page.getByRole("button", { name: "Try it with a simulated squad" }).click();
+  const recordings = page.getByRole("list", { name: "Recordings" }).getByRole("listitem");
+  await expect(recordings).toHaveCount(8, { timeout: 20_000 });
+  await expect(page.getByText(/These recordings are simulated/)).toBeVisible();
+  await expect(recordings.getByText(/Short gaps in the signal/)).toHaveCount(1);
+  // Seven vests are known; the last one isn't, so it waits until somebody says who wore it.
+  await expect(page.getByRole("button", { name: "Import 7 players" })).toBeEnabled();
+  await expect(recordings.nth(7)).toContainText("Choose who wore it.");
+  const first = await recordings.nth(0).getByRole("combobox").inputValue();
+  await recordings.nth(7).getByRole("combobox").selectOption(first);
+  await expect(recordings.nth(7)).toContainText("This player is on two recordings.");
+  await recordings.nth(0).getByRole("checkbox").uncheck();
+  await expect(recordings.nth(7)).not.toContainText("This player is on two recordings.");
+  await recordings.nth(7).getByRole("checkbox").uncheck();
+  await page.getByRole("checkbox", { name: "Remember who wears which vest" }).uncheck(); // the demo's own vests stay as they are
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Import 6 players" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "6 players added to Training (simulated vests)" })).toBeVisible();
+  await page.getByRole("button", { name: /^Undo/ }).first().click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Yes, undo it" }).click();
+  await expect(page.getByText("Training (simulated vests)")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("athlete app and privacy page (phone size)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });

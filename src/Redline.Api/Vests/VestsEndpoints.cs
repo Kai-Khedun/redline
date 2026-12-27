@@ -51,9 +51,17 @@ public static class VestsEndpoints
         return TypedResults.Ok(new VestDeskDto(data.Today,
             [.. data.Sessions.Where(s => s.Type != SessionType.Rehab && s.Date <= data.Today && s.Date > data.Today.AddDays(-SessionsShownDays))
                 .OrderByDescending(s => s.Date).Select(s => new VestSessionDto(s.Id, s.Date, s.Title, s.Type.ToString(), [.. hasNumbers[s.Id]]))],
-            [.. data.Athletes.Select(a => new VestPlayerDto(a.Id, a.FullName, a.ShirtNumber, data.HasConsent(a, ConsentType.GpsPerformance), vests.FirstOrDefault(v => v.AthleteId == a.Id)?.Serial))],
+            [.. data.Athletes.Select(a =>
+            {
+                bool consented = data.HasConsent(a, ConsentType.GpsPerformance);
+                return new VestPlayerDto(a.Id, a.FullName, a.ShirtNumber, consented, vests.FirstOrDefault(v => v.AthleteId == a.Id)?.Serial, consented ? TestedTopKmh(data, a) : null);
+            })],
             imports));
     }
+
+    private static double? TestedTopKmh(SquadData data, Athlete athlete) =>
+        data.BaselineTests.Where(b => b.AthleteId == athlete.Id && b.TestType == BaselineTestType.MaxSpeed && b.Value is not null).MaxBy(b => b.TestedOn)?.Value is { } topMs
+            ? Math.Round(topMs * AnalyticsDefaults.KmhPerMs, 1) : null;
 
     /// <summary>
     /// A simulated file to try the import with: players from this squad and their vest numbers. The last recording has a vest
@@ -68,7 +76,7 @@ public static class VestsEndpoints
         }
         var data = await cache.GetAsync(ct);
         var paired = await db.Devices.AsNoTracking().Where(d => d.Type == DeviceType.GpsVest && d.AthleteId != null).OrderBy(d => d.Serial).ToListAsync(ct);
-        var vests = paired.Select(d => (d.Serial, Athlete: data.Find(d.AthleteId!.Value))).Where(v => v.Athlete is { Status: AvailabilityStatus.Available }).Take(known)
+        var vests = paired.Select(d => (d.Serial, Athlete: data.Find(d.AthleteId!.Value))).Where(v => v.Athlete is { Status: AvailabilityStatus.Available, Position: not Position.GK }).Take(known) // the simulator only knows outfield running
             .Select(v => (v.Serial, v.Athlete!.FullName)).Append(("NEW-VEST", "")).ToList();
         return TypedResults.Content(ExampleFile.Write(vests, losesSignal: 2), "text/csv");
     }

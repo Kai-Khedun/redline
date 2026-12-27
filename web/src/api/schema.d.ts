@@ -2972,6 +2972,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VestDeskDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vests/example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vests/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "text/csv": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VestRowDto"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vests/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VestSaveDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VestSavedDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vests/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4930,6 +5203,145 @@ export interface components {
             high: null | number;
             /** @description Below / Inside / Above, or null when it can't be said. */
             side: null | string;
+        };
+        VestChoiceDto: {
+            id: string;
+            /** Format: int32 */
+            athleteId: number;
+        };
+        /** @description Everything the vest import screen needs before a file is chosen. */
+        VestDeskDto: {
+            /**
+             * Format: date
+             * @description The last day with data: a session can't be later.
+             */
+            today: string;
+            sessions: components["schemas"]["VestSessionDto"][];
+            players: components["schemas"]["VestPlayerDto"][];
+            imports: components["schemas"]["VestImportDto"][];
+        };
+        /** @description An import that can still be undone. */
+        VestImportDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            sessionDate: string;
+            sessionTitle: string;
+            /** Format: int32 */
+            players: number;
+            importedBy: string;
+            /** Format: date-time */
+            importedUtc: string;
+        };
+        VestNewSessionDto: {
+            /** Format: date */
+            date: string;
+            /** @description Training, Match or Recovery. */
+            type: string;
+        };
+        VestPlayerDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            shirtNumber: number;
+            /** @description Agreed to GPS and performance data. Without it their recording can't be imported. */
+            consented: boolean;
+            vest: null | string;
+            /**
+             * Format: double
+             * @description Their tested top speed, to spot a vest that was worn by somebody else.
+             */
+            testedTopKmh: null | number;
+        };
+        /** @description One player's recording, read and waiting to be saved. The positions themselves are already gone. */
+        VestRowDto: {
+            /** @description Names the recording when saving. */
+            id: string;
+            fileName: string;
+            /** @description The vest's number in the file. */
+            vest: null | string;
+            /** @description The player's name in the vest system. */
+            nameInFile: null | string;
+            /**
+             * Format: date-time
+             * @description When it began, if the file says so without doubt.
+             */
+            startedUtc: null | string;
+            /**
+             * Format: int32
+             * @description Whose it is, if Redline can tell.
+             */
+            athleteId: null | number;
+            /** @description Vest or Name; null when nobody matched. */
+            matchedBy: null | string;
+            totals: null | components["schemas"]["VestTotalsDto"];
+            problem: null | string;
+            /** @description The file says it came from pretend vests. */
+            simulated: boolean;
+        };
+        VestSaveDto: {
+            /**
+             * Format: int32
+             * @description An existing session, or null to make NewSession.
+             */
+            sessionId: null | number;
+            newSession: null | components["schemas"]["VestNewSessionDto"];
+            rows: components["schemas"]["VestChoiceDto"][];
+            /** @description Pair each vest number with its player, so the next file matches by itself. */
+            rememberVests: boolean;
+        };
+        VestSavedDto: {
+            /** Format: int32 */
+            importId: number;
+            /** Format: int32 */
+            players: number;
+            /** Format: date */
+            sessionDate: string;
+            sessionTitle: string;
+        };
+        VestSessionDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            date: string;
+            title: string;
+            type: string;
+            /** @description Players who already have GPS numbers for this session. */
+            hasNumbers: number[];
+        };
+        VestTotalsDto: {
+            /**
+             * Format: int32
+             * @description Without breaks of more than five minutes.
+             */
+            minutes: number;
+            /** Format: int32 */
+            distanceM: number;
+            /**
+             * Format: int32
+             * @description High-speed running, sprints not included.
+             */
+            hsrM: number;
+            /** Format: int32 */
+            sprintM: number;
+            /** Format: int32 */
+            sprints: number;
+            /** Format: double */
+            topSpeedKmh: number;
+            /** Format: int32 */
+            accels: number;
+            /** Format: int32 */
+            decels: number;
+            /** Format: double */
+            sampleRateHz: number;
+            /** @description Good, Fair or Poor. */
+            quality: string;
+            /**
+             * Format: double
+             * @description Share of the session without a position.
+             */
+            lostPct: number;
         };
         WaterfallStepDto: {
             key: string;

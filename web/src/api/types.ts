@@ -73,6 +73,13 @@ export type ReportRtp = S["ReportRtpDto"];
 export type MyRtp = S["MyRtpDto"];
 export type Run = S["RunDto"];
 export type RunSummary = S["RunSummaryDto"];
+export type VestDesk = S["VestDeskDto"];
+export type VestSession = S["VestSessionDto"];
+export type VestPlayer = S["VestPlayerDto"];
+/** `key` is the screen's own: a recording that can't be used has no id. */
+export type VestRow = S["VestRowDto"] & { key: string };
+export type VestSave = S["VestSaveDto"];
+export type VestSaved = S["VestSavedDto"];
 export type LiveSession = S["LiveSessionDto"];
 export type LiveInvite = S["LiveInviteDto"];
 /** Sent by the live hub (SignalR), so it isn't in the generated contract. Mirrors LiveRunnerDto. */
