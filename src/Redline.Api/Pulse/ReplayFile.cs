@@ -47,6 +47,8 @@ public static class ReplayFile
         new(false, (p, i) => Speed(p.SpeedMs[i]), (p, i, v) => p.SpeedMs[i] = Speed(v)),
         new(false, (p, i) => Speed(p.PeakSpeedMs[i]), (p, i, v) => p.PeakSpeedMs[i] = Speed(v)),
         new(false, (p, i) => Whole(p.DistanceM[i], Deci), (p, i, v) => p.DistanceM[i] = v / (float)Deci),
+        new(false, (p, i) => Whole(p.WalkDistanceM[i], Deci), (p, i, v) => p.WalkDistanceM[i] = v / (float)Deci),
+        new(false, (p, i) => Whole(p.JogDistanceM[i], Deci), (p, i, v) => p.JogDistanceM[i] = v / (float)Deci),
         new(false, (p, i) => Whole(p.HsrDistanceM[i], Deci), (p, i, v) => p.HsrDistanceM[i] = v / (float)Deci),
         new(false, (p, i) => Whole(p.SprintDistanceM[i], Deci), (p, i, v) => p.SprintDistanceM[i] = v / (float)Deci),
         new(false, (p, i) => Whole(p.EstimatedDistanceM[i], Deci), (p, i, v) => p.EstimatedDistanceM[i] = v / (float)Deci),
@@ -165,11 +167,11 @@ public static class ReplayFile
     private static ReplayPlayer Empty(TrackedPlayer info, int firstIndex, int lastIndex, int length) => new()
     {
         Info = info, FirstIndex = firstIndex, LastIndex = lastIndex, State = new PresenceState[length], X = new float[length], Y = new float[length],
-        SpeedMs = new float[length], PeakSpeedMs = new float[length], DistanceM = new float[length], HsrDistanceM = new float[length],
+        SpeedMs = new float[length], PeakSpeedMs = new float[length], DistanceM = new float[length], WalkDistanceM = new float[length], JogDistanceM = new float[length], HsrDistanceM = new float[length],
         SprintDistanceM = new float[length], EstimatedDistanceM = new float[length], HsrEfforts = new ushort[length], SprintEfforts = new ushort[length],
         Accels = new ushort[length], Decels = new ushort[length],
         // Only used to prepare a replay, which has already been done.
-        SpeedSeen = [], Summary = null!, DetectedShare = 0,
+        Summary = null!, DetectedShare = 0,
     };
 
     /// <summary>Rounds exactly as <see cref="PulseStream"/> does, so a replay from a file shows the same digits.</summary>

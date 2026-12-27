@@ -12,7 +12,11 @@ public sealed record RunUploadDto(string FileName, string Content, string? Name)
 /// <param name="Sprints">Sprint efforts, only when the recording is fast enough to trust.</param>
 /// <param name="Note">What this recording can and can't tell you, in plain words.</param>
 public sealed record RunDto(int? Id, string Name, string Source, DateOnly? RecordedOn, double DurationS, double MovingS, double DistanceM, double? FastestKmh,
-    double? FastestStartS, double SampleRateHz, double? AccuracyM, bool SprintsReliable, double? HsrM, int? Sprints, int DroppedFixes, string Note, RunPathDto Path);
+    double? FastestStartS, double SampleRateHz, double? AccuracyM, bool SprintsReliable, double? HsrM, int? Sprints, int DroppedFixes, string Note, RunPathDto Path, RunZonesDto? Zones = null);
+
+/// <summary>A run's distance by speed (m). Null on runs kept before Redline measured it.</summary>
+/// <param name="FastM">Everything above high-speed running.</param>
+public sealed record RunZonesDto(double WalkM, double JogM, double RunM, double FastM, double WalkMaxKmh, double JogMaxKmh, double RunMaxKmh);
 
 /// <summary>The path as parallel lists, one entry per point.</summary>
 /// <param name="T">Seconds since the start.</param>

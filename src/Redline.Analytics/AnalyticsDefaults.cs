@@ -12,6 +12,12 @@ public static class AnalyticsDefaults
     /// <summary>Conversion factor: speed in km/h = speed in m/s × 3.6.</summary>
     public const double KmhPerMs = 3.6;
 
+    /// <summary>Top of the walking zone, 7.2 km/h = 2.0 m/s (Bradley et al. 2010, J Strength Cond Res 24(9):2343–2351, Premier League). Standing is part of it.</summary>
+    public const double WalkMaxSpeedMs = 2.0;
+
+    /// <summary>Top of the jogging zone, 14.4 km/h = 4.0 m/s (Bradley et al. 2010). Running is everything between this and high-speed running.</summary>
+    public const double JogMaxSpeedMs = 4.0;
+
     /// <summary>High-speed running threshold, 19.8 km/h = 5.5 m/s (most common absolute value; Gualtieri et al. 2023). UEFA/FIFA use 20 km/h.</summary>
     public const double HsrThresholdMs = 5.5;
 
@@ -35,6 +41,22 @@ public static class AnalyticsDefaults
 
     /// <summary>Minimum duration of an acceleration/deceleration effort, 0.5 s (literature range 0.2–1 s; Harper et al. 2019).</summary>
     public const double AccelMinDurationS = 0.5;
+
+    /// <summary>
+    /// Above this a burst from standing is treated as a tracking error, 9.94 m/s²: two standard deviations above the match-day
+    /// mean of the most explosive position (centre-backs, A₀ 8.68 ± 0.63 m/s²; Alonso-Callejo et al. 2022, Sci Rep 12:19266).
+    /// Used with <see cref="BestSprintSpeedMs"/>. [ASSUMPTION: the mean is measured; using mean + 2 SD as the cut-off is our choice, not a human limit]
+    /// </summary>
+    public const double BestStandingAccelMs2 = 9.94;
+
+    /// <summary>The speed at which a burst is taken to have no acceleration left, 10.18 m/s: two standard deviations above the match-day mean of the fastest position (wide midfielders, S₀ 9.50 ± 0.34 m/s; same study). [ASSUMPTION: our cut-off for tracking errors]</summary>
+    public const double BestSprintSpeedMs = 10.18;
+
+    /// <summary>A stop that averages more than this is treated as a tracking error, 6.3 m/s²: the top of the 5.7–6.3 m/s² reported for matches (Harper et al. 2022, Sports Med 52:2321–2354). [ASSUMPTION: our cut-off; the source doesn't call it a maximum, so a real stop can be left out]</summary>
+    public const double MaxBelievableStopMs2 = 6.3;
+
+    /// <summary>A burst, stop or sprint beyond the cut-offs above is taken for a tracking error; moments within 1 s of one are left out too. Also how long the camera must have seen a player before and after a moment. [ASSUMPTION: our choice]</summary>
+    public const double MomentMarginS = 1;
 
     /// <summary>Speeds above 12 m/s (43.2 km/h) are physically impossible for footballers and are treated as tracking errors (brief §5.7).</summary>
     public const double MaxPlausibleSpeedMs = 12.0;

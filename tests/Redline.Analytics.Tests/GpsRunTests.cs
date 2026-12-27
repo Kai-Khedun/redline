@@ -214,4 +214,26 @@ public class GpsRunTests
         var nothing = GpsRun.FromFixes([]);
         Assert.Equal((0d, 0d, 0), (nothing.DistanceM, nothing.SampleRateHz, nothing.UsedFixes));
     }
+
+    [Fact]
+    public void A_run_is_split_by_speed_and_the_zones_add_up_to_its_distance()
+    {
+        // One fix a second along a line: 60 s at 0.2 m/s (GPS wander, counts nowhere), 60 s at 1.5 (walk: 90 m), 60 s at 3 (jog: 180 m),
+        // 60 s at 5 (run: 300 m), 60 s at 6 (above 5.5 m/s, fast: 360 m).
+        double[] speeds = [0.2, 1.5, 3, 5, 6];
+        var fixes = new List<LocalFix> { new(0, 0, 0, null) };
+        for (int s = 0; s < 300; s++)
+        {
+            fixes.Add(new LocalFix(s + 1, fixes[^1].X + speeds[s / 60], 0, null));
+        }
+        var run = GpsRun.FromFixes(fixes);
+        var zones = GpsRun.Zones(run.Path, AnalyticsDefaults.HsrThresholdMs);
+
+        // Smoothing over ±2 s blurs each change of speed a little.
+        Assert.InRange(zones.WalkM, 85, 95);
+        Assert.InRange(zones.JogM, 173, 187);
+        Assert.InRange(zones.RunM, 288, 312);
+        Assert.InRange(zones.FastM, 348, 366);
+        Assert.Equal(run.DistanceM, zones.WalkM + zones.JogM + zones.RunM + zones.FastM, 6);
+    }
 }

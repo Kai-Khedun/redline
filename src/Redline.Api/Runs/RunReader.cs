@@ -50,6 +50,8 @@ public static class RunReader
         }
     }
 
+    private static double Kmh(double ms) => Math.Round(ms * AnalyticsDefaults.KmhPerMs, 1);
+
     private static RunDto ToDto(GpsRunResult run, string name, RunFile file, AnalyticsConfig config)
     {
         // Fast recordings (a vest) go through the same engine as the match replay for distance, high-speed running and
@@ -62,10 +64,15 @@ public static class RunReader
         string note = run.SprintsAreReliable
             ? string.Create(CultureInfo.InvariantCulture, $"Recorded {run.SampleRateHz:0} times a second, like a club's vest, so sprints can be measured.")
             : "Recorded too slowly to measure single sprints, so none are shown. Distance is good on a steady run in the open, and reads low with lots of tight turns. Short bursts read a little slow.";
+        var zones = load is null
+            ? GpsRun.Zones(run.Path, config.HsrThresholdMs)
+            : new ZoneDistances(load.WalkDistanceM, load.JogDistanceM, load.RunDistanceM, load.HsrDistanceM + load.SprintDistanceM);
         return new RunDto(null, name, file.Source, file.StartedOn, Math.Round(run.DurationS), Math.Round(run.MovingS), Math.Round(load?.TotalDistanceM ?? run.DistanceM),
             run.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, run.FastestStartS, Math.Round(run.SampleRateHz, 1),
             run.MedianAccuracyM is { } a ? Math.Round(a, 1) : null, run.SprintsAreReliable, load is null ? null : Math.Round(load.HsrDistanceM), load?.SprintEfforts, run.DroppedFixes, note,
             new RunPathDto([.. points.Select(p => Math.Round(p.TimeS, 1))], [.. points.Select(p => Math.Round(p.X, 1))], [.. points.Select(p => Math.Round(p.Y, 1))],
-                [.. points.Select(p => Math.Round(p.SpeedMs * AnalyticsDefaults.KmhPerMs, 1))], [.. points.Select((p, i) => (p, i)).Where(q => q.p.StartsSegment).Select(q => q.i)]));
+                [.. points.Select(p => Math.Round(p.SpeedMs * AnalyticsDefaults.KmhPerMs, 1))], [.. points.Select((p, i) => (p, i)).Where(q => q.p.StartsSegment).Select(q => q.i)]),
+            new RunZonesDto(Math.Round(zones.WalkM), Math.Round(zones.JogM), Math.Round(zones.RunM), Math.Round(zones.FastM),
+                Kmh(AnalyticsDefaults.WalkMaxSpeedMs), Kmh(AnalyticsDefaults.JogMaxSpeedMs), Kmh(config.HsrThresholdMs)));
     }
 }

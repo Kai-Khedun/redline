@@ -1,5 +1,8 @@
 namespace Redline.Analytics.External;
 
+/// <summary>Distance in each speed zone (m). Fast is everything above high-speed running: slow GPS can't tell a sprint from a fast run.</summary>
+public sealed record ZoneDistances(double WalkM, double JogM, double RunM, double FastM);
+
 /// <summary>One position from a phone, watch or vest, in metres from a starting point (never a place on Earth).</summary>
 /// <param name="TimeS">Seconds since the first fix.</param>
 /// <param name="X">Metres east of the start.</param>
@@ -179,6 +182,32 @@ public static class GpsRun
 
         var errors = kept.Where(f => f.AccuracyM is not null).Select(f => f.AccuracyM!.Value).Order().ToList();
         return new GpsRunResult(path, duration, moving, distance, fastest, fastestStart, rate, errors.Count == 0 ? null : Middle(errors), kept.Count, fixes.Count - kept.Count, kept);
+    }
+
+    /// <summary>
+    /// The run's distance split by speed: each step between two points of the path goes to the zone of its own speed (walking
+    /// to 7.2 km/h, jogging to 14.4, running to the high-speed threshold, then fast). Steps slower than 0.5 m/s are GPS
+    /// wander and count nowhere, as in <see cref="FromFixes"/>, so the zones add up to <see cref="GpsRunResult.DistanceM"/>.
+    /// </summary>
+    public static ZoneDistances Zones(IReadOnlyList<RunPoint> path, double hsrThresholdMs)
+    {
+        double walk = 0, jog = 0, run = 0, fast = 0;
+        for (int i = 1; i < path.Count; i++)
+        {
+            if (path[i].StartsSegment)
+            {
+                continue; // a pause, not a step
+            }
+            double dx = path[i].X - path[i - 1].X, dy = path[i].Y - path[i - 1].Y;
+            double step = Math.Sqrt(dx * dx + dy * dy);
+            double speed = step / (path[i].TimeS - path[i - 1].TimeS);
+            if (speed < AnalyticsDefaults.GpsStandingSpeedMs) { continue; }
+            if (speed <= AnalyticsDefaults.WalkMaxSpeedMs) { walk += step; }
+            else if (speed <= AnalyticsDefaults.JogMaxSpeedMs) { jog += step; }
+            else if (speed <= hsrThresholdMs) { run += step; }
+            else { fast += step; }
+        }
+        return new ZoneDistances(walk, jog, run, fast);
     }
 
     private static List<LocalFix> Smooth(List<LocalFix> segment, double reachS)

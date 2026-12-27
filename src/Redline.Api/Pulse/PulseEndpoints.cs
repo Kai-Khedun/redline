@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Redline.Analytics;
 using Redline.Api.Contracts;
 using Redline.Api.Auth;
 using Redline.Infrastructure.Tracking;
@@ -87,8 +88,15 @@ public static class PulseEndpoints
                 p.Info.ObjectId, p.Info.Team.ToString(), p.Info.ShirtNumber, p.Info.Role, p.Info.DisplayName, p.FirstIndex, p.LastIndex, Math.Round(p.DetectedShare, 3)))],
             [.. d.Coverage.Select(r => new PulseCoverageDto(r.Start, r.End))],
             Math.Round(d.Tracked.Count(t => t) / (double)d.FrameCount, 3),
-            [.. d.Events.Select(e => new PulseEventDto(e.Index, e.Kind, e.Label, e.ObjectId))],
-            new PulseThresholdsDto(c.HsrThresholdMs, c.SprintThresholdMs, c.AccelThresholdMs2, c.DecelThresholdMs2,
+            [.. d.Events.Select(e => new PulseEventDto(e.Index, e.Kind, e.Label))],
+            [.. d.Moments.Select(x =>
+            {
+                int peak = x.Moment.PeakIndex;
+                return new PulseMomentDto(x.Moment.Kind.ToString(), x.Player.Info.ObjectId, x.StartIndex, x.PeakIndex, x.EndIndex, Math.Round(d.ClockS[x.PeakIndex], 1),
+                    Math.Round(x.Moment.FromMs, 2), Math.Round(x.Moment.ToMs, 2), Math.Round(x.Moment.DurationS, 1), Math.Round(x.Moment.DistanceM, 1),
+                    Math.Round(x.Player.X[peak], 1), Math.Round(x.Player.Y[peak], 1), ReplayDataset.CurveReachS, x.SpeedCurveMs);
+            })],
+            new PulseThresholdsDto(AnalyticsDefaults.WalkMaxSpeedMs, AnalyticsDefaults.JogMaxSpeedMs, c.HsrThresholdMs, c.SprintThresholdMs, c.AccelThresholdMs2, c.DecelThresholdMs2,
                 c.HsrMinDwellS, c.SprintMinDwellS, c.AccelMinDurationS, c.SmoothingWindowS, lagSamples / d.FrameRateHz)));
     }
 
@@ -120,7 +128,9 @@ public static class PulseEndpoints
                 Math.Round(s.TrackedMinutes, 1),
                 s.TrackedMinutes >= MinTrackedMinutesForRate ? Math.Round(s.TotalDistanceM / s.TrackedMinutes, 1) : null,
                 Math.Round(p.DetectedShare, 3),
-                s.RejectedSamples);
+                s.RejectedSamples,
+                Math.Round(s.WalkDistanceM, 1),
+                Math.Round(s.JogDistanceM, 1));
         }).ToList();
         return TypedResults.Ok(new PulseSummaryDto(sessionId, players));
     }

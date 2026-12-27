@@ -128,10 +128,17 @@ const scenes = [
     await wait(4200);
   } },
   { name: "replay", role: "Coach", url: "/pulse", act: async (page, say) => {
-    say("A real match, replayed in the stadium");
-    // Pressed from inside the page, so it doesn't scroll away from the pitch to reach the buttons.
-    await page.getByRole("button", { name: /^Sprint: / }).nth(1).evaluate((b) => b.click());
-    await wait(6500);
+    // Pressed from inside the page, so it doesn't scroll away from the pitch to reach the cards.
+    const watch = async (name) => {
+      await page.getByRole("button", { name }).evaluate((b) => b.click());
+      await wait(9300); // three seconds in, slow motion through the hardest point, and out again
+    };
+    say("A real match, and the moments that hit hardest");
+    await watch(/^Hard stop: Neo/);
+    await watch(/^Burst: Musa/);
+    say("Every metre, split by how fast it was run");
+    await page.locator("[aria-labelledby=effort]").evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 80, behavior: "smooth" }));
+    await wait(5200);
   } },
   { name: "run", role: null, url: "/run", ready: async (page) => {
     await page.getByRole("button", { name: "Try the sample run" }).click();

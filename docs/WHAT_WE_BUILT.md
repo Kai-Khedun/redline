@@ -108,11 +108,11 @@ To try it with real phones on the same Wi-Fi:
 
 Phones only share location with a secure page, so this uses the demo's own certificate. The phone shows a warning the first time.
 
-**The club's trackers.** Any device that can send its position over the internet can join. Each has a key of its own that belongs to one player, sends that player's positions and opens nothing else. Staff switch trackers on for a session. Until then, and for anyone who hasn't agreed to GPS data, what arrives is thrown away. **Ten simulated vests** show a squad on the pitch without any hardware.
+**The club's trackers.** Any device that can send its position over the internet can join. Each has a key of its own that belongs to one player, sends that player's positions and opens nothing else. Staff switch trackers on for a session. Until then, and for anyone who hasn't agreed to be tracked live, what arrives is thrown away. **Ten simulated vests** show a squad on the pitch without any hardware.
 
 ### Vest files
 
-After a session, the Head of Performance drops the squad's 10 Hz file into Setup. Redline works out who wore each vest from its number or the name in the file, and asks when it isn't sure. It shows every recording with its totals and anything odd before saving, and an import can be undone. Then the totals join each player's load. The positions aren't kept.
+After a session, the Head of Performance drops the squad's 10 Hz file into Setup. Redline works out who wore each vest from its number or the name in the file, and asks when it isn't sure. It shows every recording with its totals and anything odd before saving, asks how long each player really played, and an import can be undone. Then the totals join each player's load. The positions aren't kept.
 
 [Tracking players](TRACKERS.md) explains all three routes: phones, vest files and live trackers. None has been tried with real hardware yet. A live feed from Catapult's or STATSports' own system isn't connected, because that needs an agreement with the maker.
 
@@ -122,11 +122,16 @@ After a session, the Head of Performance drops the squad's 10 Hz file into Setup
 
 A real A-League match replayed in a 3D stadium. The server streams raw player positions ten times a second, and distance, high-speed running, sprints, accelerations and speed are computed from them as it plays.
 
-- It starts by itself, like any video. On a computer the stadium fills the page and the controls float over it; on a phone they sit under the picture. Dots on the timeline are the sprints.
+- It starts by itself, like any video. On a computer the stadium fills the page and the controls float over it; on a phone they sit under the picture. Dots on the timeline are the big moments.
 - Trails change colour with speed. A bolt of lightning marks a sprint that lasted at least a second.
-- Tap a player and the camera follows them with their speed on screen.
+- **The big moments.** Redline finds the match's biggest bursts, hardest stops and fastest sprints by itself. Press one and the camera moves in, slows to a quarter speed at the hardest point, and shows the change: 25 to 4 km/h in 1.3 seconds.
+- **Speed zones.** Tap a player and the camera follows them. Under the picture is their distance so far, split over walking, jogging, running, high speed and sprinting, with their bursts, hard stops and a live line of their speed.
 - Below the pitch the players race each other: most ground, most fast running or top speed, overtaking as the match plays. Science shows the full table instead.
 - The view from above adds team shape, heatmaps and the nearest opponent.
+
+![The big moments](images/moments.png)
+
+**What a moment is, and isn't.** It is only listed if the camera saw all of it, and if it stays inside limits we set to weed out tracking errors: the first list had a player going from 1 to 23 km/h in 0.7 seconds, which was the camera losing someone and finding them again. A smaller error can still slip in, so read the numbers as rough. And it is never a collision. Positions can't show those; that takes the motion sensor inside a vest.
 
 Broadcast cameras don't see everyone. Players off camera are faded and their numbers marked with "~". Stretches with no tracking are skipped and shown as gaps on the timeline.
 
@@ -179,6 +184,9 @@ The formulas live in one project, `Redline.Analytics`, which does nothing but ma
 | Jump height | Latest test against his last 6; small changes count as noise | Hopkins 2004; Claudino et al. 2017 |
 | Fastest five seconds of a run | Best distance over any 5 seconds, from smoothed GPS | Jennings et al. 2010; Scott et al. 2016 |
 | High-speed running, sprints | Distance above 19.8 and 25.2 km/h, if held long enough | Gualtieri et al. 2023; Allen et al. 2024 |
+| Walking, jogging, running | Up to 7.2, 14.4 and 19.8 km/h; what's left after the fast zones | Bradley et al. 2010 |
+| Bursts and hard stops | Speeding up or slowing down by more than 3 m/s² for half a second | Harper et al. 2019 |
+| Spotting a tracking error | Beyond the best acceleration, speed and braking reported for matches, plus a margin. The cut-off is our own | Alonso-Callejo et al. 2022; Harper et al. 2022 |
 | Return-to-play stages | Injured → rehab → participation → sport → performance | Ardern et al. 2016; Taberner et al. 2019 |
 
 **How a status is decided.** Three areas decide it: wellness, heart-rate variability and jump. One below normal is *Caution*. Two, or one far below, is a *Flag*. If too much is missing, there's no status at all. A jump in load adds a badge and lowers the index, but never changes the status. This traffic-light rule and the readiness index are Redline's own design, informed by research. They aren't a published standard, and the app says so.
@@ -272,6 +280,7 @@ The browser tests need the demo running.
 
 - **It's a demo.** The online copy lets anyone be any role with one click, and saves nothing. On a server of its own it has a public mode with the same rules ([HOSTING.md](HOSTING.md)).
 - **No real device has been tried.** Phones, vest files and live trackers are tested with simulated players only. Before its numbers are believed, a device has to be checked on a measured course ([how](TRACKERS.md#before-you-believe-a-new-device)). Pairing a vest or heart-rate strap during onboarding is simulated. Invite links are shown on screen, not emailed.
+- **Vest files are read from positions only.** A vest's own speed reading is more precise, so sprints, top speed and accelerations can differ from the maker's numbers.
 - **Phone GPS is only good to a few metres.** On a small pitch, expect the dot to wander.
 - **One squad.** There's no support for several clubs yet.
 - **Some reference values are assumptions,** such as the fitness-test averages on the Athlete Card and the return-to-play targets. They're marked in the app and the code, and staff can change the targets.

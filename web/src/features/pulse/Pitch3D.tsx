@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
 import type { PulseManifest } from "../../api/types";
 import { KeepSmooth, MovePicture, PitchModel, Stadium, WarmUp, createRenderer, stepBack, usePixelRatio } from "../stadium/StadiumScene";
+import { MomentLight } from "./momentLight";
 import { PlayerField } from "./playerField";
 import type { PulseController } from "./usePulseStream";
 
@@ -18,6 +19,8 @@ const FLY_FROM = new THREE.Vector3(-120, 96, 210);
 const FLY_S = 3.2;
 /** How far the camera sits from a followed player, and how long it takes to move in after a selection. */
 const FOLLOW_DISTANCE_M = 58;
+/** In a big moment the camera comes this close. */
+const CLOSE_DISTANCE_M = 34;
 const FOLLOW_MOVE_S = 1.6;
 const SCENERY_DELAY_MS = 120;
 
@@ -26,13 +29,15 @@ interface Props {
   controller: PulseController;
   selectedId: number | null;
   follow: boolean;
+  /** A big moment is playing: move in. */
+  close: boolean;
   reducedMotion: boolean;
   /** Room for the controls that float over the picture: moves the pitch up by this share of the height. */
   up: number;
 }
 
 /** The 3D pitch (brief §4.3): a pitch floating in the dark, glowing lines, players as discs with numbers, the ball. */
-export default function Pitch3D({ manifest, controller, selectedId, follow, reducedMotion, up }: Props) {
+export default function Pitch3D({ manifest, controller, selectedId, follow, close, reducedMotion, up }: Props) {
   // Nothing is drawn until the shaders are compiled (see WarmUp), so the first frame never freezes the page.
   const [frameloop, setFrameloop] = useState<"never" | "always">("never");
   // The stadium is scenery: it is built a moment after the pitch, so neither makes the page wait for both.
@@ -50,9 +55,9 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
         <fog attach="fog" args={["#05070a", 170, 420]} />
         {scenery && <Stadium />}
         <PitchModel lengthM={manifest.pitchLengthM} widthM={manifest.pitchWidthM} />
-        <Players manifest={manifest} controller={controller} selectedId={selectedId} reducedMotion={reducedMotion} />
+        <Players manifest={manifest} controller={controller} selectedId={selectedId} close={close} reducedMotion={reducedMotion} />
         <MovePicture up={up} />
-        <CameraRig controller={controller} followId={follow ? selectedId : null} reducedMotion={reducedMotion} />
+        <CameraRig controller={controller} followId={follow ? selectedId : null} distanceM={close ? CLOSE_DISTANCE_M : FOLLOW_DISTANCE_M} reducedMotion={reducedMotion} />
         <KeepSmooth slowFrameS={slowFrameS} onSlow={lower} />
         <WarmUp onReady={() => setFrameloop("always")} />
       </Canvas>
@@ -61,21 +66,25 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, redu
 }
 
 /** Everything that moves, updated on every frame without React re-rendering (see playerField.ts). */
-function Players({ manifest, controller, selectedId, reducedMotion }: Omit<Props, "follow" | "up">) {
+function Players({ manifest, controller, selectedId, close, reducedMotion }: Omit<Props, "follow" | "up">) {
   const field = useMemo(() => new PlayerField(manifest), [manifest]);
-  useEffect(() => () => field.dispose(), [field]);
-  useFrame(() => field.update(controller, selectedId, reducedMotion));
-  return <primitive object={field.group} />;
+  const light = useMemo(() => new MomentLight(manifest.moments, manifest.frameRateHz), [manifest]);
+  useEffect(() => () => { field.dispose(); light.dispose(); }, [field, light]);
+  useFrame(() => {
+    field.update(controller, selectedId, reducedMotion, close);
+    light.update(controller.frameIndex(performance.now()), reducedMotion);
+  });
+  return <><primitive object={field.group} /><primitive object={light.group} /></>;
 }
 
 const easeInOutCubic = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
 /** Camera fly-in (skipped with reduced motion), then orbit controls; follow-cam glides the target to the selected player. */
-function CameraRig({ controller, followId, reducedMotion }: { controller: PulseController; followId: number | null; reducedMotion: boolean }) {
+function CameraRig({ controller, followId, distanceM, reducedMotion }: { controller: PulseController; followId: number | null; distanceM: number; reducedMotion: boolean }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const fly = useRef<{ startMs: number | null; done: boolean }>({ startMs: null, done: false });
   const goal = useMemo(() => new THREE.Vector3(), []);
-  const moveIn = useRef<{ id: number | null; untilMs: number }>({ id: null, untilMs: 0 });
+  const moveIn = useRef<{ id: number | null; distanceM: number; untilMs: number }>({ id: null, distanceM, untilMs: 0 });
 
   useFrame(({ camera }, delta) => {
     const c = controls.current;
@@ -95,8 +104,8 @@ function CameraRig({ controller, followId, reducedMotion }: { controller: PulseC
       }
       return;
     }
-    if (moveIn.current.id !== followId) {
-      moveIn.current = { id: followId, untilMs: now + FOLLOW_MOVE_S * 1000 };
+    if (moveIn.current.id !== followId || moveIn.current.distanceM !== distanceM) {
+      moveIn.current = { id: followId, distanceM, untilMs: now + FOLLOW_MOVE_S * 1000 };
     }
     if (followId === null) return;
     const p = controller.buffer.sample(controller.frameIndex(now))?.players.get(followId);
@@ -108,7 +117,7 @@ function CameraRig({ controller, followId, reducedMotion }: { controller: PulseC
     if (now < moveIn.current.untilMs) {
       const offset = camera.position.clone().sub(c.target);
       const length = offset.length();
-      const wanted = reducedMotion ? FOLLOW_DISTANCE_M : length + (FOLLOW_DISTANCE_M - length) * Math.min(1, delta * 2.6);
+      const wanted = reducedMotion ? distanceM : length + (distanceM - length) * Math.min(1, delta * 2.6);
       camera.position.copy(c.target).add(offset.multiplyScalar(wanted / length));
     }
     c.update();

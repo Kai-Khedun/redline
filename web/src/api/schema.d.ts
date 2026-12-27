@@ -4743,15 +4743,13 @@ export interface components {
             /** Format: int32 */
             endIndex: number;
         };
-        /** @description A moment to jump to. */
+        /** @description A place in the match to jump to. */
         PulseEventDto: {
             /** Format: int32 */
             index: number;
-            /** @description "kick-off", "second-half" or "sprint". */
+            /** @description "kick-off" or "second-half". */
             kind: string;
             label: string;
-            /** Format: int32 */
-            objectId: null | number;
         };
         /**
          * @description Where a player spent their tracked time, in square cells. Teams change ends at half-time, so second-half positions are
@@ -4811,7 +4809,57 @@ export interface components {
              */
             trackedShare: number;
             events: components["schemas"]["PulseEventDto"][];
+            moments: components["schemas"]["PulseMomentDto"][];
             thresholds: components["schemas"]["PulseThresholdsDto"];
+        };
+        /** @description One of the match's biggest bursts, hardest stops or fastest sprints: each player's best of a kind, and only what the camera saw from start to end. */
+        PulseMomentDto: {
+            /** @description "Burst", "Stop" or "Sprint". */
+            kind: string;
+            /** Format: int32 */
+            objectId: number;
+            /** Format: int32 */
+            startIndex: number;
+            /**
+             * Format: int32
+             * @description Replay frame where it was hardest.
+             */
+            peakIndex: number;
+            /** Format: int32 */
+            endIndex: number;
+            /** Format: double */
+            clockS: number;
+            /**
+             * Format: double
+             * @description Speed at the start (m/s).
+             */
+            fromMs: number;
+            /**
+             * Format: double
+             * @description Speed at the end (m/s); for a sprint its top speed over 1 s.
+             */
+            toMs: number;
+            /**
+             * Format: double
+             * @description How long it lasted (s): for a burst or a stop, the time beyond ±3 m/s².
+             */
+            durationS: number;
+            /** Format: double */
+            distanceM: number;
+            /**
+             * Format: double
+             * @description Where on the pitch it was hardest (m from the centre spot).
+             */
+            x: number;
+            /** Format: double */
+            y: number;
+            /**
+             * Format: double
+             * @description SpeedCurveMs runs from this long before PeakIndex to this long after it.
+             */
+            curveReachS: number;
+            /** @description The player's speed at even steps; null where it isn't known. */
+            speedCurveMs: (null | number)[];
         };
         /** @description A period in replay frames. */
         PulsePeriodDto: {
@@ -4895,6 +4943,10 @@ export interface components {
             detectedShare: number;
             /** Format: int32 */
             rejectedSamples: number;
+            /** Format: double */
+            walkDistanceM: number;
+            /** Format: double */
+            jogDistanceM: number;
         };
         /** @description A replay you can open in The Pulse. */
         PulseReplayDto: {
@@ -4925,6 +4977,13 @@ export interface components {
         };
         /** @description The thresholds the meters use (from the squad's config), so the UI never hard-codes them. */
         PulseThresholdsDto: {
+            /**
+             * Format: double
+             * @description Top of the walking zone; jogging goes from there to JogMaxSpeedMs, running from there to HsrThresholdMs.
+             */
+            walkMaxSpeedMs: number;
+            /** Format: double */
+            jogMaxSpeedMs: number;
             /** Format: double */
             hsrThresholdMs: number;
             /** Format: double */
@@ -5390,6 +5449,7 @@ export interface components {
             /** @description What this recording can and can't tell you, in plain words. */
             note: string;
             path: components["schemas"]["RunPathDto"];
+            zones?: null | components["schemas"]["RunZonesDto"];
         };
         /** @description The path as parallel lists, one entry per point. */
         RunPathDto: {
@@ -5421,6 +5481,26 @@ export interface components {
             fileName: string;
             content: string;
             name: null | string;
+        };
+        /** @description A run's distance by speed (m). Null on runs kept before Redline measured it. */
+        RunZonesDto: {
+            /** Format: double */
+            walkM: number;
+            /** Format: double */
+            jogM: number;
+            /** Format: double */
+            runM: number;
+            /**
+             * Format: double
+             * @description Everything above high-speed running.
+             */
+            fastM: number;
+            /** Format: double */
+            walkMaxKmh: number;
+            /** Format: double */
+            jogMaxKmh: number;
+            /** Format: double */
+            runMaxKmh: number;
         };
         /** @description A session the athlete took part in. */
         SessionToRateDto: {

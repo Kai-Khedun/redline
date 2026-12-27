@@ -7,7 +7,9 @@ import { publicFile } from "../../online/online";
 import { isSignedIn, useSession } from "../../state/session";
 import { formatShortDate } from "../../ui/format";
 import { Stage } from "../../ui/Stage";
+import { ZoneBars } from "../../ui/ZoneBars";
 import { useWide } from "../../ui/useWide";
+import { ZONES, zoneRanges } from "../pulse/zones";
 import { sizeNote } from "../stadium/track";
 import { Playback } from "./playback";
 
@@ -20,6 +22,20 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const distance = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`);
+
+/** How the run's distance splits by speed. Slow GPS can't tell a sprint from a fast run, so there are four zones here, not five: the top one is everything above running. */
+function RunZones({ zones, sprintsReliable }: { zones: NonNullable<Run["zones"]>; sprintsReliable: boolean }) {
+  const labels = [...ZONES.slice(0, 3).map((z) => z.label), "Fast running"];
+  const metres = [zones.walkM, zones.jogM, zones.runM, zones.fastM];
+  const ranges = zoneRanges([zones.walkMaxKmh, zones.jogMaxKmh, zones.runMaxKmh]);
+  return (
+    <div className="mt-8 border-t border-white/8 pt-6">
+      <h2 className="mb-2 px-3 text-sm text-muted">Distance by speed</h2>
+      <ZoneBars rows={metres.map((m, i) => ({ label: labels[i]!, colour: ZONES[i]!.colour, range: ranges[i]!, metres: m }))} />
+      {!sprintsReliable && <p className="mt-3 px-3 text-sm text-muted">At this recording speed, short bursts are smoothed, so some fast metres count in a slower zone.</p>}
+    </div>
+  );
+}
 
 /** A run playing in the stadium, with its clock, its numbers and a jump to the fastest five seconds. */
 export function Replay({ run, highlight = false }: { run: Run; highlight?: boolean }) {
@@ -85,6 +101,7 @@ export function Replay({ run, highlight = false }: { run: Run; highlight?: boole
         <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
           {facts.map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="display mt-1 text-5xl leading-none font-semibold">{v}</dd></div>)}
         </dl>
+        {run.zones && <RunZones zones={run.zones} sprintsReliable={run.sprintsReliable} />}
         <p className="mt-6 max-w-2xl text-sm text-muted">{run.note}</p>
       </div>
     </div>

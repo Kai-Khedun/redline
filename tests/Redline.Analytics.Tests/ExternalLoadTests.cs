@@ -254,4 +254,118 @@ public class ExternalLoadTests
         double[] open = [5, 6, 6, 6, 6, 6, 6];
         Assert.Single(ExternalLoad.Efforts(open, open.Length, i => open[i] > 5.5, 0.5, 0.1));
     }
+
+    [Fact]
+    public void Every_metre_lands_in_one_zone_and_the_zones_add_up()
+    {
+        // 10 s at 1 m/s (walk: 10 m), 10 s at 3 (jog: 30 m), 10 s at 5 (run: 50 m), 10 s at 6 (high-speed: 60 m), 10 s at 8 (sprint: 80 m).
+        static double X(double t) => t <= 10 ? t : t <= 20 ? 10 + 3 * (t - 10) : t <= 30 ? 40 + 5 * (t - 20) : t <= 40 ? 90 + 6 * (t - 30) : 150 + 8 * (t - 40);
+        var samples = Track(501, X);
+        var r = ExternalLoad.FromPositions(samples, Hz, Config);
+
+        // The smoothing blurs each change of speed over 0.7 s, so a zone can be a metre or two out.
+        Assert.InRange(r.WalkDistanceM, 9, 11);
+        Assert.InRange(r.JogDistanceM, 28, 32);
+        Assert.InRange(r.RunDistanceM, 48, 52);
+        Assert.InRange(r.HsrDistanceM, 58, 62);
+        Assert.InRange(r.SprintDistanceM, 78, 82);
+        Assert.Equal(r.TotalDistanceM, r.WalkDistanceM + r.JogDistanceM + r.RunDistanceM + r.HsrDistanceM + r.SprintDistanceM, 9);
+
+        var live = ExternalLoad.Timeline(samples, Hz, Config);
+        Assert.Equal(r.WalkDistanceM, live.WalkDistanceM[^1], 9);
+        Assert.Equal(r.JogDistanceM, live.JogDistanceM[^1], 9);
+    }
+
+    [Fact]
+    public void A_burst_too_short_to_count_as_high_speed_running_counts_as_running()
+    {
+        // 5 m/s throughout except 0.3 s at 6 m/s: below the 0.5 s an effort needs, so nothing is high-speed running and nothing is lost.
+        var r = ExternalLoad.FromPositions(Track(101, t => 5 * t + Math.Clamp(t - 5, 0, 0.3)), Hz, Config);
+        Assert.Equal(0, r.HsrDistanceM);
+        Assert.Equal(r.TotalDistanceM, r.RunDistanceM, 9);
+    }
+
+    /// <summary>Jogs at 1 m/s for 2 s, speeds up at 4 m/s² for 1.5 s to 7 m/s, holds it for 1 s, brakes at 5 m/s² for 1.2 s back to 1 m/s, jogs for 2 s.</summary>
+    private static double BurstAndStop(double t)
+    {
+        double a = Math.Clamp(t - 2, 0, 1.5), hold = Math.Clamp(t - 3.5, 0, 1), b = Math.Clamp(t - 4.5, 0, 1.2), end = Math.Max(0, t - 5.7);
+        return Math.Min(t, 2) + a + 2 * a * a + 7 * hold + 7 * b - 2.5 * b * b + end;
+    }
+
+    [Fact]
+    public void A_burst_and_a_stop_become_moments_with_the_speeds_before_and_after()
+    {
+        var moments = ExternalLoad.Timeline(Track(78, BurstAndStop), Hz, Config).Moments;
+
+        Assert.Equal([MomentKind.Burst, MomentKind.Stop], moments.Select(m => m.Kind));
+        var (burst, stop) = (moments[0], moments[1]);
+        // The speeds are read where the acceleration passes ±3 m/s². The smoothing (0.7 s) rounds the corners, so the
+        // full 1 → 7 m/s shows as a little less, never more.
+        Assert.InRange(burst.FromMs, 1, 2.2);
+        Assert.InRange(burst.ToMs, 5.8, 7);
+        Assert.InRange(burst.DurationS, 1, 1.5);
+        Assert.InRange(burst.PeakIndex / Hz, 2.3, 3.2);
+        Assert.InRange(stop.FromMs, 5.8, 7);
+        Assert.InRange(stop.ToMs, 1, 2.2);
+        Assert.InRange(stop.PeakIndex / Hz, 4.7, 5.5);
+        Assert.Equal(burst.ToMs - burst.FromMs, burst.Size, 9);
+        Assert.Equal(stop.FromMs - stop.ToMs, stop.Size, 9);
+        Assert.InRange(burst.DistanceM, 4, 7); // about 1.3 s at a mean of 4 m/s
+    }
+
+    [Fact]
+    public void A_sprint_moment_reports_its_best_second_and_its_length()
+    {
+        // 4 s at 4 m/s, then up by 1 m/s² for 4 s to 8 m/s, 3 s at 8 m/s, down by 1 m/s² for 4 s, 4 s at 4 m/s.
+        static double X(double t)
+        {
+            double up = Math.Clamp(t - 4, 0, 4), hold = Math.Clamp(t - 8, 0, 3), down = Math.Clamp(t - 11, 0, 4), end = Math.Max(0, t - 15);
+            return 4 * Math.Min(t, 4) + 4 * up + up * up / 2 + 8 * hold + 8 * down - down * down / 2 + 4 * end;
+        }
+        var sprint = Assert.Single(ExternalLoad.Timeline(Track(191, X), Hz, Config).Moments);
+        Assert.Equal(MomentKind.Sprint, sprint.Kind);
+        Assert.Equal(8, sprint.ToMs, 6);
+        Assert.Equal(sprint.ToMs, sprint.Size);
+        // Above 7 m/s from t = 7 to t = 12: 5 s, of which 1 s up (7.5 m), 3 s at 8 m/s (24 m) and 1 s down (7.5 m) = 39 m.
+        // The speed is exactly 7 m/s at both ends, so rounding can add one sample (0.1 s, 0.7 m).
+        Assert.InRange(sprint.DurationS, 4.8, 5.11);
+        Assert.InRange(sprint.DistanceM, 37.5, 39.8);
+        Assert.InRange(sprint.PeakIndex / Hz, 8.3, 10.7);
+    }
+
+    [Theory]
+    // From 1 m/s for 1 s: 10.18 − 9.18 · e^(−9.94 / 10.18) = 10.18 − 9.18 · 0.3767 = 6.72 m/s is the most anyone reaches.
+    [InlineData(MomentKind.Burst, 1, 6.7, 1.0, true)]
+    [InlineData(MomentKind.Burst, 1, 6.8, 1.0, false)]
+    // From 5 m/s for 1 s: 10.18 − 5.18 · 0.3767 = 8.23 m/s. The faster you already are, the less you can add.
+    [InlineData(MomentKind.Burst, 5, 8.2, 1.0, true)]
+    [InlineData(MomentKind.Burst, 5, 8.3, 1.0, false)]
+    // Stops: 8 → 2 m/s in 1 s is 6.0 m/s² (possible); in 0.9 s it is 6.7 (not).
+    [InlineData(MomentKind.Stop, 8, 2, 1.0, true)]
+    [InlineData(MomentKind.Stop, 8, 2, 0.9, false)]
+    // Sprints: the best second may reach 10.18 m/s.
+    [InlineData(MomentKind.Sprint, 7, 10.1, 3.0, true)]
+    [InlineData(MomentKind.Sprint, 7, 10.3, 3.0, false)]
+    public void Efforts_beyond_the_cut_offs_are_taken_for_tracking_errors(MomentKind kind, double fromMs, double toMs, double durationS, bool believable) =>
+        Assert.Equal(believable, ExternalLoad.IsBelievable(new Moment(kind, 0, 0, 0, fromMs, toMs, durationS, 0)));
+
+    [Fact]
+    public void A_tracking_jump_is_no_moment_and_spoils_what_is_within_a_second_of_it()
+    {
+        // The burst and stop from before, then the position slides 6 m in 0.6 s, 0.7 s after the stop:
+        // the camera correcting itself. The burst, more than a second earlier, stays.
+        var moments = ExternalLoad.Timeline(Track(100, t => BurstAndStop(t) + 9 * Math.Clamp(t - 6.4, 0, 0.6)), Hz, Config).Moments;
+        Assert.Equal([MomentKind.Burst], moments.Select(m => m.Kind));
+    }
+
+    [Fact]
+    public void An_effort_the_camera_did_not_see_from_start_to_end_is_counted_but_is_no_moment()
+    {
+        // One position in the middle of the burst (t = 2.8 s) is extrapolated.
+        var samples = Track(78, BurstAndStop);
+        samples[28] = samples[28] with { Estimated = true };
+        var timeline = ExternalLoad.Timeline(samples, Hz, Config);
+        Assert.Equal(1, timeline.Accels[^1]);
+        Assert.Equal([MomentKind.Stop], timeline.Moments.Select(m => m.Kind));
+    }
 }

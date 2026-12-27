@@ -27,6 +27,7 @@ export type PulseReplay = S["PulseReplayDto"];
 export type PulseManifest = S["PulseManifestDto"];
 export type PulsePlayer = S["PulsePlayerDto"];
 export type PulseEvent = S["PulseEventDto"];
+export type PulseMoment = S["PulseMomentDto"];
 export type PulseThresholds = S["PulseThresholdsDto"];
 export type PulseSummary = S["PulseSummaryDto"];
 export type PulseHeatmap = S["PulseHeatmapDto"];

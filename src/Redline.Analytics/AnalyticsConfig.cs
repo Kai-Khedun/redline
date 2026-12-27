@@ -73,8 +73,8 @@ public sealed class AnalyticsConfig
             "readiness thresholds must satisfy 0 < amber < red and the cap must be positive");
         Require(ReadinessWeightWellness >= 0 && ReadinessWeightHrv >= 0 && ReadinessWeightCmj >= 0 && ReadinessWeightLoad >= 0,
             "readiness weights must not be negative");
-        Require(HsrThresholdMs > 0 && HsrThresholdMs < SprintThresholdMs && SprintThresholdMs < MaxPlausibleSpeedMs,
-            "speed thresholds must satisfy 0 < HSR < sprint < max plausible speed");
+        Require(HsrThresholdMs > AnalyticsDefaults.JogMaxSpeedMs && HsrThresholdMs < SprintThresholdMs && SprintThresholdMs < MaxPlausibleSpeedMs,
+            "speed thresholds must satisfy jogging (4 m/s) < HSR < sprint < max plausible speed");
         Require(DecelThresholdMs2 < 0 && AccelThresholdMs2 > 0, "decel threshold must be negative and accel threshold positive");
         Require(HsrMinDwellS > 0 && SprintMinDwellS > 0 && AccelMinDurationS > 0, "minimum effort durations must be positive");
         Require(SmoothingWindowS > 0 && SmoothingWindowS <= 2, "the smoothing window must be between 0 and 2 s");

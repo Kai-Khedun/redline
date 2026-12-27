@@ -29,6 +29,8 @@ export interface PulseMeter {
   peakSpeedMs: number | null;
   /** Part of distanceM that came from off-camera (extrapolated) positions. */
   estimatedDistanceM: number;
+  walkDistanceM: number;
+  jogDistanceM: number;
 }
 
 /** A stretch without tracking that playback skipped. */

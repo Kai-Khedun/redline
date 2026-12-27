@@ -22,15 +22,21 @@ The screen has to stay on: a phone stops sharing its location with a web page wh
 
 **Setup → Vest files** (Head of Performance). Choose the export of a session: one file with everybody, or a file for each player. **Try it with a simulated squad** shows how it works without one.
 
-Redline finds who wore each vest, shows you every recording with its totals and anything odd about it, and saves nothing until you press **Import**. An import can be undone.
+Redline finds who wore each vest and shows you every recording with its totals. Nothing is saved until you press **Import**, and an import can be undone. Before you import:
+
+- **Fill in the minutes.** For a match, say how long each player played. A substitute wears the vest for two hours and may play for twenty minutes.
+- **Look at the amber notes.** They point out gaps in the signal, a recording from another day, and a top speed the player has never reached in a test.
+- **Say whose an unknown vest is.** Its numbers stay hidden until you do, because they may belong to somebody who said no to GPS.
 
 It reads CSV files with a time, a latitude and a longitude for each reading, with commas or semicolons. The layouts come from Catapult's published code and from public examples of its exports. We don't know yet whether a STATSports export fits.
+
+**How far to trust the numbers.** Redline works everything out from the positions. Distance should be close to your vest system's own. Sprints, top speed and accelerations can differ more, because Redline doesn't use the vest's own speed reading, which is more precise. It also doesn't check how many satellites the vest could see. So compare a player's sessions within one system, and don't pass somebody's return-to-play speed test on GPS alone.
 
 ## Live trackers
 
 ### Give a tracker its key
 
-**Setup → Live trackers** (Head of Performance). Name the tracker, choose who wears it, and copy the key. It's shown once: Redline keeps only a fingerprint of it. The player must have agreed to GPS data, and so must a parent or guardian if they're under 18.
+**Setup → Live trackers** (Head of Performance). Name the tracker, choose who wears it, and copy the key. It's shown once: Redline keeps only a fingerprint of it. The player must have agreed to live tracking, which is part of **GPS & performance** under **My privacy**. If they're under 18, a parent or guardian has to agree. A yes given before live trackers were added doesn't count until they've read the new text.
 
 Then start a session on **Live** and switch on **The club's trackers**.
 

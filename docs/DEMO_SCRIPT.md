@@ -75,9 +75,15 @@ Leave the landing page on screen while people settle: a real match is playing on
 
 **Show:** the camera flies onto the pitch and the match starts by itself. This is real open tracking data (SkillCorner), with fictional player names.
 
-**Click:** **4×**, then one of the **Sprint** chips.
+**Click:** scroll to **The big moments** and press Neo Sithole's **Hard stop**.
 
-**Say:** "Every metre is worked out live from raw positions. A lightning trail means a sprint that lasted a full second on camera. When the TV cuts away, it's skipped and marked on the timeline."
+**Show:** the camera moves in, the picture slows down, and the numbers land: 25 to 4 km/h in 1.3 seconds.
+
+**Say:** "That comes from raw positions, ten a second. Redline finds the biggest bursts, stops and sprints by itself, and leaves out anything too fast to believe, because that's usually the camera losing a player. It can't see collisions. That takes the motion sensor in a vest."
+
+**Click:** scroll to that player's panel under the cards.
+
+**Say:** "Every metre is split by speed, from walking to sprinting, live."
 
 **Click:** scroll down to **Most fast running**, then the top player.
 

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { PulseHeatmap, PulseManifest } from "../../api/types";
 import { TEAM_COLOUR, ZONE_COLOUR, lightning, nearest, pitchMarkings, speedZone, sprintBolt, teamShape } from "./geometry";
+import { lightAge, momentAt } from "./momentLight";
+import { kindOf } from "./reel";
 import type { PlayerPoint } from "./replayBuffer";
 import type { PulseController } from "./usePulseStream";
 
@@ -135,6 +137,22 @@ export function Pitch2D({ manifest, controller, selectedId, onSelect, overlays, 
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           bolt.forEach((b, i) => (i === 0 ? ctx.moveTo(X(b.x), Y(b.y)) : ctx.lineTo(X(b.x), Y(b.y))));
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // The light where a big moment happens: two rings that race out and fade.
+      const moment = momentAt(manifest.moments, index, manifest.frameRateHz);
+      if (moment) {
+        const age = lightAge(moment, index, manifest.frameRateHz);
+        const front = reduced ? 0.45 : 1 - Math.pow(1 - age, 3);
+        ctx.strokeStyle = kindOf(moment).colour;
+        for (const share of [1, 0.6]) {
+          ctx.globalAlpha = (1 - age) * share;
+          ctx.lineWidth = 3 * share;
+          ctx.beginPath();
+          ctx.arc(X(moment.x), Y(moment.y), 9 * front * share * s, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.globalAlpha = 1;

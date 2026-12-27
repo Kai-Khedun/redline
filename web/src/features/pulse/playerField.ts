@@ -21,6 +21,9 @@ const FLASH_S = 0.45;
 const OFF_CAMERA_OPACITY = 0.35;
 const HALO_SIZE_M = 7.5;
 const NUMBER_SIZE_M = 3;
+/** Up close in a big moment: smaller numbers, and everyone but the player it is about steps back. */
+const CLOSE_NUMBER_SCALE = 0.6;
+const BYSTANDER_OPACITY = 0.45;
 const NUMBER_HEIGHT_M = 3;
 const BALL_RADIUS_M = 0.35;
 
@@ -43,6 +46,7 @@ export class PlayerField {
   private readonly wasSprinting: boolean[];
   private readonly flashStartMs: number[];
   private readonly trail: PlayerPoint[] = [];
+  private readonly numberScale = { value: 1 };
 
   constructor(private readonly manifest: PulseManifest) {
     const players = manifest.players;
@@ -62,7 +66,7 @@ export class PlayerField {
 
     const lights = many(new THREE.PlaneGeometry(HALO_SIZE_M, HALO_SIZE_M).rotateX(-Math.PI / 2).translate(0, 0.03, 0), count, { place: this.place, tint }, haloMaterial());
     const discs = many(new THREE.CylinderGeometry(0.85, 1.05, 0.8, 32).translate(0, 0.4, 0), count, { place: this.place, tint }, discMaterial());
-    const numbers = many(new THREE.PlaneGeometry(1, 1), count, { place: this.place, cell }, numberMaterial(players.map((p) => String(p.shirtNumber))));
+    const numbers = many(new THREE.PlaneGeometry(1, 1), count, { place: this.place, cell }, numberMaterial(players.map((p) => String(p.shirtNumber)), this.numberScale));
     const flashes = many(new THREE.PlaneGeometry(1, 1), count, { place: this.flashPlace, tint: flashTint }, flashMaterial());
 
     this.trails = new THREE.Mesh(ribbonGeometry(count * (MAX_TRAIL_POINTS + 1)), new THREE.MeshBasicMaterial({
@@ -82,8 +86,10 @@ export class PlayerField {
     });
   }
 
-  update(controller: PulseController, selectedId: number | null, reducedMotion: boolean) {
+  /** @param close A big moment of the selected player is playing. */
+  update(controller: PulseController, selectedId: number | null, reducedMotion: boolean, close: boolean) {
     const now = performance.now();
+    this.numberScale.value += ((close ? CLOSE_NUMBER_SCALE : 1) - this.numberScale.value) * 0.08;
     const index = controller.frameIndex(now);
     const frame = controller.buffer.sample(index);
     const seed = reducedMotion ? 1 : Math.floor(now / BOLT_FLICKER_MS);
@@ -99,7 +105,7 @@ export class PlayerField {
         this.flashPlace.setW(i, 0);
         continue;
       }
-      this.place.setXYZW(i, p.x, -p.y, p.detected ? 1 : OFF_CAMERA_OPACITY, 1);
+      this.place.setXYZW(i, p.x, -p.y, (p.detected ? 1 : OFF_CAMERA_OPACITY) * (close && id !== selectedId ? BYSTANDER_OPACITY : 1), 1);
       if (id === selectedId) {
         this.ring.visible = true;
         this.ring.position.set(p.x, 0, -p.y);
@@ -268,7 +274,7 @@ const ATLAS_COLUMNS = 8;
 const ATLAS_CELL_PX = 64;
 
 /** Shirt numbers, all painted on one picture; each player shows their own cell of it. Always face the camera. */
-function numberMaterial(labels: string[]): THREE.ShaderMaterial {
+function numberMaterial(labels: string[], scale: { value: number }): THREE.ShaderMaterial {
   const rows = Math.ceil(labels.length / ATLAS_COLUMNS);
   const canvas = document.createElement("canvas");
   canvas.width = ATLAS_COLUMNS * ATLAS_CELL_PX;
@@ -292,14 +298,14 @@ function numberMaterial(labels: string[]): THREE.ShaderMaterial {
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { map: { value: map }, cells: { value: new THREE.Vector2(ATLAS_COLUMNS, rows) } },
+    uniforms: { map: { value: map }, cells: { value: new THREE.Vector2(ATLAS_COLUMNS, rows) }, scale },
     vertexShader: `
-      attribute vec4 place; attribute float cell; uniform vec2 cells; varying vec2 vUv; varying float vOpacity;
+      attribute vec4 place; attribute float cell; uniform vec2 cells; uniform float scale; varying vec2 vUv; varying float vOpacity;
       void main() {
         vUv = (vec2(mod(cell, cells.x), cells.y - 1.0 - floor(cell / cells.x)) + uv) / cells;
         vOpacity = place.z;
         vec4 centre = viewMatrix * vec4(place.x, ${NUMBER_HEIGHT_M.toFixed(1)}, place.y, 1.0);
-        centre.xy += position.xy * ${NUMBER_SIZE_M.toFixed(1)} * place.w;
+        centre.xy += position.xy * ${NUMBER_SIZE_M.toFixed(1)} * scale * place.w;
         gl_Position = projectionMatrix * centre;
       }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vOpacity; void main() { vec4 ink = texture2D(map, vUv); gl_FragColor = vec4(ink.rgb, ink.a * vOpacity); ${FINISH} }`,

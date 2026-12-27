@@ -11,7 +11,7 @@ public sealed class PulsePlayback(ReplayDataset dataset)
     public double Position { get; set; }
     /// <summary>Last replay frame sent to the viewer.</summary>
     public int LastSent { get; set; } = -1;
-    public int Speed { get; set; } = 1;
+    public double Speed { get; set; } = 1;
     public bool Playing { get; set; }
     /// <summary>Play, pause or speed changed and the viewer's page hasn't been told yet. The ticker tells it.</summary>
     public bool ControlsChanged { get; set; }
@@ -48,8 +48,8 @@ public static class PulseStream
     /// <summary>Every third batch carries the meters: about three times a second, as often as the page shows them.</summary>
     public const int BatchesPerMeters = 3;
 
-    /// <summary>Playback speeds the scrubber offers (brief §4.3: 1×/4×/16×).</summary>
-    public static readonly IReadOnlyList<int> Speeds = [1, 4, 16];
+    /// <summary>Playback speeds on offer: slow motion for the moments, then 1×/4×/16× (brief §4.3).</summary>
+    public static readonly IReadOnlyList<double> Speeds = [0.25, 1, 4, 16];
 
     /// <summary>Upper bound on frames per batch, so a slow tick can't produce a huge message.</summary>
     public const int MaxFramesPerBatch = 64;
@@ -73,7 +73,7 @@ public static class PulseStream
     public static PulseBatchDto Seek(PulsePlayback p, double replayTimeS) => JumpTo(p, (int)Math.Round(replayTimeS * p.Dataset.FrameRateHz));
 
     /// <summary>Sets one of <see cref="Speeds"/>.</summary>
-    public static void SetSpeed(PulsePlayback p, int speed)
+    public static void SetSpeed(PulsePlayback p, double speed)
     {
         p.Speed = speed;
         p.ControlsChanged = true;
@@ -213,7 +213,9 @@ public static class PulseStream
                 player.Decels[slot],
                 onPitch && !float.IsNaN(speed) ? Math.Round(speed, 2) : null,
                 float.IsNaN(player.PeakSpeedMs[slot]) ? null : Math.Round(player.PeakSpeedMs[slot], 2),
-                Math.Round(player.EstimatedDistanceM[slot], 1)));
+                Math.Round(player.EstimatedDistanceM[slot], 1),
+                Math.Round(player.WalkDistanceM[slot], 1),
+                Math.Round(player.JogDistanceM[slot], 1)));
         }
         return meters;
     }

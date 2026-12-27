@@ -91,8 +91,8 @@ public sealed class PulseHub(ReplayLibrary library, PulseSessions sessions) : Hu
         await Clients.Caller.SendAsync(FramesMethod, batch);
     }
 
-    /// <summary>Sets 1×, 4× or 16×.</summary>
-    public Task SetSpeed(int speed)
+    /// <summary>Sets one of the speeds on offer: ¼×, 1×, 4× or 16×.</summary>
+    public Task SetSpeed(double speed)
     {
         if (!PulseStream.Speeds.Contains(speed))
         {

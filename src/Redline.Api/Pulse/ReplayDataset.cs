@@ -31,14 +31,14 @@ public sealed class ReplayPlayer
     public required PresenceState[] State { get; init; }
     public required float[] SpeedMs { get; init; }
     public required float[] DistanceM { get; init; }
+    public required float[] WalkDistanceM { get; init; }
+    public required float[] JogDistanceM { get; init; }
     public required float[] HsrDistanceM { get; init; }
     public required float[] SprintDistanceM { get; init; }
     /// <summary>Running peak speed (camera-seen seconds only); NaN until there is one.</summary>
     public required float[] PeakSpeedMs { get; init; }
     /// <summary>Running distance from intervals with an extrapolated (off-camera) end point.</summary>
     public required float[] EstimatedDistanceM { get; init; }
-    /// <summary>Whether each speed rests only on camera-seen positions (the engine's rule for peak speed).</summary>
-    public required bool[] SpeedSeen { get; init; }
     public required ushort[] HsrEfforts { get; init; }
     public required ushort[] SprintEfforts { get; init; }
     public required ushort[] Accels { get; init; }
@@ -52,12 +52,21 @@ public sealed class ReplayPlayer
     public int Slot(int index) => index < FirstIndex || index > LastIndex ? -1 : index - FirstIndex;
 }
 
-/// <summary>A notable moment to jump to.</summary>
+/// <summary>A place in the match to jump to.</summary>
 /// <param name="Index">Replay index to jump to.</param>
-/// <param name="Kind">"kick-off", "second-half" or "sprint".</param>
+/// <param name="Kind">"kick-off" or "second-half".</param>
 /// <param name="Label">What to show in the list.</param>
-/// <param name="ObjectId">The player involved, for sprints.</param>
-public sealed record ReplayEvent(int Index, string Kind, string Label, int? ObjectId);
+public sealed record ReplayEvent(int Index, string Kind, string Label);
+
+/// <summary>One of the match's biggest bursts, stops or sprints, with who did it.</summary>
+/// <param name="Moment">The effort, with indexes that count from the player's first frame.</param>
+/// <param name="SpeedCurveMs">The player's speed around it, for a small chart.</param>
+public sealed record ReplayMoment(Moment Moment, ReplayPlayer Player, IReadOnlyList<double?> SpeedCurveMs)
+{
+    public int StartIndex => Player.FirstIndex + Moment.StartIndex;
+    public int PeakIndex => Player.FirstIndex + Moment.PeakIndex;
+    public int EndIndex => Player.FirstIndex + Moment.EndIndex;
+}
 
 /// <summary>
 /// A tracking dataset prepared for replay. The replay timeline joins the two periods and drops half-time:
@@ -71,14 +80,12 @@ public sealed class ReplayDataset
     /// </summary>
     private const double HalfTimeBreakS = 1;
 
-    /// <summary>How many of the fastest sprints become "jump to" events.</summary>
-    private const int SprintEventCount = 8;
+    /// <summary>How many bursts, stops and sprints each are worth showing.</summary>
+    private const int MomentsPerKind = 6;
 
-    /// <summary>Jump this many seconds before a sprint starts, so the viewer sees the build-up.</summary>
-    private const double SprintLeadS = 3;
-
-    /// <summary>How far into a sprint to look for its top speed (s).</summary>
-    private const double SprintSearchS = 4;
+    /// <summary>A moment's speed curve covers this long before and after its hardest point.</summary>
+    public const double CurveReachS = 4;
+    private const int CurveEveryFrames = 2;
 
     public required int SessionId { get; init; }
     public required string Title { get; init; }
@@ -98,8 +105,10 @@ public sealed class ReplayDataset
     /// <summary>Players by object id − 1.</summary>
     public required ReplayPlayer[] Players { get; init; }
     public required IReadOnlyList<(int Start, int End)> Coverage { get; init; }
-    /// <summary>Moments to jump to; filled in once the players' meters exist.</summary>
+    /// <summary>Places to jump to; filled in once the replay is built.</summary>
     public IReadOnlyList<ReplayEvent> Events { get; private set; } = [];
+    /// <summary>The match's biggest bursts, stops and sprints, in match order.</summary>
+    public IReadOnlyList<ReplayMoment> Moments { get; private set; } = [];
     public required AnalyticsConfig Config { get; init; }
 
     public double FrameRateHz => Manifest.FrameRateHz;
@@ -197,6 +206,7 @@ public sealed class ReplayDataset
         }
 
         var players = new ReplayPlayer[m.Players.Count == 0 ? 0 : m.Players.Max(p => p.ObjectId)];
+        var moments = new List<ReplayMoment>();
         foreach (var (objectId, span) in spans)
         {
             int start = first[objectId];
@@ -210,7 +220,7 @@ public sealed class ReplayDataset
             }
             var timeline = ExternalLoad.Timeline(samples, m.FrameRateHz, config);
             int seen = span.State.Count(s => s != PresenceState.Absent);
-            players[objectId - 1] = new ReplayPlayer
+            var player = players[objectId - 1] = new ReplayPlayer
             {
                 Info = span.Info,
                 FirstIndex = start,
@@ -220,11 +230,12 @@ public sealed class ReplayDataset
                 State = span.State,
                 SpeedMs = [.. timeline.SpeedMs.Select(v => v is { } speed ? (float)speed : float.NaN)],
                 DistanceM = [.. timeline.DistanceM.Select(v => (float)v)],
+                WalkDistanceM = [.. timeline.WalkDistanceM.Select(v => (float)v)],
+                JogDistanceM = [.. timeline.JogDistanceM.Select(v => (float)v)],
                 HsrDistanceM = [.. timeline.HsrDistanceM.Select(v => (float)v)],
                 SprintDistanceM = [.. timeline.SprintDistanceM.Select(v => (float)v)],
                 PeakSpeedMs = [.. timeline.MaxSpeedMs.Select(v => v is { } peak ? (float)peak : float.NaN)],
                 EstimatedDistanceM = [.. timeline.EstimatedDistanceM.Select(v => (float)v)],
-                SpeedSeen = timeline.SpeedSeen,
                 HsrEfforts = [.. timeline.HsrEfforts.Select(v => (ushort)v)],
                 SprintEfforts = [.. timeline.SprintEfforts.Select(v => (ushort)v)],
                 Accels = [.. timeline.Accels.Select(v => (ushort)v)],
@@ -232,6 +243,7 @@ public sealed class ReplayDataset
                 Summary = ExternalLoad.FromPositions(samples, m.FrameRateHz, config),
                 DetectedShare = seen == 0 ? 0 : span.State.Count(s => s == PresenceState.Detected) / (double)seen,
             };
+            moments.AddRange(timeline.Moments.Select(m => new ReplayMoment(m, player, [])));
         }
 
         var dataset = new ReplayDataset
@@ -250,10 +262,11 @@ public sealed class ReplayDataset
             Config = config,
         };
         dataset.Events = FindEvents(dataset);
+        dataset.Moments = FindMoments(dataset, moments);
         return dataset;
     }
 
-    /// <summary>Kick-off, the second half, and the fastest sprints (jump in a few seconds before each).</summary>
+    /// <summary>Kick-off and the second half.</summary>
     private static List<ReplayEvent> FindEvents(ReplayDataset d)
     {
         var events = new List<ReplayEvent>();
@@ -262,62 +275,35 @@ public sealed class ReplayDataset
             int start = d.NextTracked(group.First().i);
             if (start >= 0)
             {
-                events.Add(new ReplayEvent(start, group.Key == 1 ? "kick-off" : "second-half", group.Key == 1 ? "Kick-off" : "Second half", null));
+                events.Add(new ReplayEvent(start, group.Key == 1 ? "kick-off" : "second-half", group.Key == 1 ? "Kick-off" : "Second half"));
             }
         }
 
-        // A sprint's speed is reported like peak speed: the best mean over 1 s of positions the camera saw. Sprints the
-        // camera never saw for a full second get no label (extrapolated runs read up to 36 km/h on this data).
-        int dwell = (int)Math.Ceiling(d.Config.SprintMinDwellS * d.FrameRateHz - 1e-9);
-        int peakWindow = Math.Max(1, (int)Math.Round(d.Config.PeakSpeedWindowS * d.FrameRateHz));
-        int lookAhead = (int)Math.Round(SprintSearchS * d.FrameRateHz);
-        var sprints = new List<(int Index, double PeakMs, ReplayPlayer Player)>();
-        foreach (var player in d.Players.Where(p => p is not null))
-        {
-            for (int s = 1; s < player.SprintEfforts.Length; s++)
-            {
-                if (player.SprintEfforts[s] > player.SprintEfforts[s - 1])
-                {
-                    // The effort is counted once it has lasted the dwell; it started `dwell` samples earlier.
-                    double seen = BestSeenMean(player, Math.Max(0, s - dwell), lookAhead, peakWindow);
-                    if (seen > 0)
-                    {
-                        sprints.Add((player.FirstIndex + s, seen, player));
-                    }
-                }
-            }
-        }
-        // Fastest first, one per player (their best camera-seen sprint), so the list shows different players.
-        var picked = sprints.OrderByDescending(s => s.PeakMs).DistinctBy(s => s.Player).Take(SprintEventCount).ToList();
-        foreach (var (index, peakMs, player) in picked.OrderBy(s => s.Index))
-        {
-            int jump = d.NextTracked(Math.Max(0, index - (int)Math.Round(SprintLeadS * d.FrameRateHz)));
-            events.Add(new ReplayEvent(jump, "sprint", $"Sprint: {player.Info.DisplayName}, {peakMs * AnalyticsDefaults.KmhPerMs:0.0} km/h", player.Info.ObjectId));
-        }
         return [.. events.OrderBy(e => e.Index)];
     }
 
-    /// <summary>
-    /// Highest mean of <paramref name="window"/> consecutive camera-seen speeds (the engine's peak-speed rule), within
-    /// <paramref name="length"/> samples from <paramref name="start"/>; 0 if there is no such window.
-    /// </summary>
-    private static double BestSeenMean(ReplayPlayer player, int start, int length, int window)
+    /// <summary>The match's biggest bursts, hardest stops and fastest sprints, in match order: each player's best of a kind, so the list shows different players.</summary>
+    private static List<ReplayMoment> FindMoments(ReplayDataset d, IEnumerable<ReplayMoment> all)
     {
-        double best = 0;
-        for (int i = start; i + window <= Math.Min(player.SpeedMs.Length, start + length); i++)
+        return [.. all
+            .GroupBy(m => m.Moment.Kind)
+            .SelectMany(kind => kind.OrderByDescending(m => m.Moment.Size).DistinctBy(m => m.Player).Take(MomentsPerKind))
+            .Select(m => m with { SpeedCurveMs = Curve(d, m) })
+            .OrderBy(m => m.PeakIndex)];
+    }
+
+    /// <summary>The player's speed from a few seconds before the moment to a few seconds after it, at every other frame; null where the camera didn't see them.</summary>
+    private static List<double?> Curve(ReplayDataset d, ReplayMoment m)
+    {
+        int reach = (int)Math.Round(CurveReachS * d.FrameRateHz);
+        var curve = new List<double?>();
+        for (int i = m.PeakIndex - reach; i <= m.PeakIndex + reach; i += CurveEveryFrames)
         {
-            double sum = 0;
-            int k = 0;
-            for (; k < window && !float.IsNaN(player.SpeedMs[i + k]) && player.SpeedSeen[i + k]; k++)
-            {
-                sum += player.SpeedMs[i + k];
-            }
-            if (k == window)
-            {
-                best = Math.Max(best, sum / window);
-            }
+            int slot = m.Player.Slot(i);
+            bool seen = slot >= 0 && m.Player.State[slot] == PresenceState.Detected && !float.IsNaN(m.Player.SpeedMs[slot]);
+            curve.Add(!seen ? null : Math.Round(m.Player.SpeedMs[slot], 2));
         }
-        return best;
+        return curve;
     }
 
     /// <summary>Runs of consecutive true values as (start, end) inclusive.</summary>

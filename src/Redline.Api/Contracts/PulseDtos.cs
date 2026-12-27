@@ -34,6 +34,7 @@ public sealed record PulseManifestDto(
     IReadOnlyList<PulseCoverageDto> Coverage,
     double TrackedShare,
     IReadOnlyList<PulseEventDto> Events,
+    IReadOnlyList<PulseMomentDto> Moments,
     PulseThresholdsDto Thresholds);
 
 /// <summary>A period in replay frames.</summary>
@@ -50,13 +51,28 @@ public sealed record PulsePlayerDto(int ObjectId, string Team, int ShirtNumber, 
 /// <summary>A stretch of tracked replay frames (inclusive).</summary>
 public sealed record PulseCoverageDto(int StartIndex, int EndIndex);
 
-/// <summary>A moment to jump to.</summary>
-/// <param name="Kind">"kick-off", "second-half" or "sprint".</param>
-public sealed record PulseEventDto(int Index, string Kind, string Label, int? ObjectId);
+/// <summary>A place in the match to jump to.</summary>
+/// <param name="Kind">"kick-off" or "second-half".</param>
+public sealed record PulseEventDto(int Index, string Kind, string Label);
+
+/// <summary>One of the match's biggest bursts, hardest stops or fastest sprints: each player's best of a kind, and only what the camera saw from start to end.</summary>
+/// <param name="Kind">"Burst", "Stop" or "Sprint".</param>
+/// <param name="PeakIndex">Replay frame where it was hardest.</param>
+/// <param name="FromMs">Speed at the start (m/s).</param>
+/// <param name="ToMs">Speed at the end (m/s); for a sprint its top speed over 1 s.</param>
+/// <param name="DurationS">How long it lasted (s): for a burst or a stop, the time beyond ±3 m/s².</param>
+/// <param name="X">Where on the pitch it was hardest (m from the centre spot).</param>
+/// <param name="CurveReachS">SpeedCurveMs runs from this long before PeakIndex to this long after it.</param>
+/// <param name="SpeedCurveMs">The player's speed at even steps; null where it isn't known.</param>
+public sealed record PulseMomentDto(string Kind, int ObjectId, int StartIndex, int PeakIndex, int EndIndex, double ClockS, double FromMs, double ToMs, double DurationS, double DistanceM,
+    double X, double Y, double CurveReachS, IReadOnlyList<double?> SpeedCurveMs);
 
 /// <summary>The thresholds the meters use (from the squad's config), so the UI never hard-codes them.</summary>
 /// <param name="DecisionLagS">How far HSR/sprint meters can trail the picture: an effort only counts once it has lasted its minimum duration.</param>
+/// <param name="WalkMaxSpeedMs">Top of the walking zone; jogging goes from there to JogMaxSpeedMs, running from there to HsrThresholdMs.</param>
 public sealed record PulseThresholdsDto(
+    double WalkMaxSpeedMs,
+    double JogMaxSpeedMs,
     double HsrThresholdMs,
     double SprintThresholdMs,
     double AccelThresholdMs2,
@@ -89,7 +105,9 @@ public sealed record PulsePlayerSummaryDto(
     double TrackedMinutes,
     double? MetresPerTrackedMinute,
     double DetectedShare,
-    int RejectedSamples);
+    int RejectedSamples,
+    double WalkDistanceM,
+    double JogDistanceM);
 
 /// <summary>
 /// Where a player spent their tracked time, in square cells. Teams change ends at half-time, so second-half positions are
@@ -114,7 +132,7 @@ public sealed record PulseBatchDto(
     double ClockS,
     int Period,
     bool Playing,
-    int Speed,
+    double Speed,
     bool Ended,
     bool Reset,
     IReadOnlyList<PulseFrameDto> Frames,
@@ -133,6 +151,7 @@ public sealed record PulseFrameDto(int I, double[]? B, double[] P);
 /// <param name="SpeedMs">Current smoothed speed, or null when not tracked.</param>
 /// <param name="PeakSpeedMs">Peak so far over camera-seen seconds; null until there is one.</param>
 /// <param name="EstimatedDistanceM">Part of DistanceM from off-camera (extrapolated) positions.</param>
+/// <param name="WalkDistanceM">Distance at up to 7.2 km/h. With JogDistanceM (to 14.4), HSR and sprint taken off the total, the rest is running.</param>
 public sealed record PulseMeterDto(
     int ObjectId,
     bool OnPitch,
@@ -146,7 +165,9 @@ public sealed record PulseMeterDto(
     int Decels,
     double? SpeedMs,
     double? PeakSpeedMs,
-    double EstimatedDistanceM);
+    double EstimatedDistanceM,
+    double WalkDistanceM,
+    double JogDistanceM);
 
 /// <summary>A skipped stretch without tracking.</summary>
 public sealed record PulseCutawayDto(int FromIndex, int ToIndex, double Seconds);

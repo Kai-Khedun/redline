@@ -63,12 +63,13 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   await apply.click();
   await expect(page.getByText("Thursday, Saturday and Wednesday")).toHaveCount(0, { timeout: 10_000 }); // one step-up day fewer
 
-  // 5. The Pulse (40 s): the match plays by itself; 4×, jump to a sprint, rank by fast running, follow a player.
+  // 5. The Pulse (40 s): the match plays by itself; 4×, watch a hard stop, rank by fast running, follow a player.
   step("5. Match replay");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Match replay" }).click();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeEnabled({ timeout: 20_000 });
   await page.getByRole("button", { name: "4×" }).click();
-  await page.getByRole("button", { name: /^Sprint: / }).first().click();
+  await page.getByRole("button", { name: /^Hard stop: / }).first().click();
+  await expect(page.getByRole("heading", { name: /so far$/ })).toBeVisible(); // that player's distance, zones and bursts
   await page.getByRole("button", { name: "Most fast running" }).click();
   const race = page.getByRole("region", { name: "Who has run the most" });
   await race.getByRole("listitem").first().getByRole("button").click();

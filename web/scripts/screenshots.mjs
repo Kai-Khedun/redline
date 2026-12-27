@@ -92,8 +92,17 @@ const shots = [
   { name: "athlete-app", role: "Athlete", url: "/me", wait: 2500, view: { ...phone, athleteId: id("Liam Petersen") } },
   { name: "pulse", role: "Coach", url: `/pulse/${replay}`, wait: 4500,
     before: async (page) => {
-      await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
-      await page.waitForTimeout(2600);
+      await page.getByRole("button", { name: /^Hard stop: Neo/ }).click();
+      await page.getByText("Hard stop", { exact: true }).and(page.locator(".uppercase")).waitFor();
+      await page.waitForTimeout(1000); // the light on the grass is at its widest
+    } },
+  { name: "moments", role: "Coach", url: `/pulse/${replay}`, wait: 3000, before: (page) => page.locator("[aria-labelledby=moments]").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90)) },
+  { name: "effort", role: "Coach", url: `/pulse/${replay}`, wait: 3000,
+    before: async (page) => {
+      await page.getByRole("button", { name: /^Sprint: Neo/ }).click();
+      await page.waitForTimeout(8000);
+      await page.locator("[aria-labelledby=effort]").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90));
+      await page.waitForTimeout(600);
     } },
 ];
 
@@ -106,12 +115,13 @@ async function takeShot({ name, role, url, wait, view, before }) {
   console.log("saved", `${name}.png`);
 }
 
-/** Six seconds of the match replay at 4×, eight frames a second, at half size to keep the file small. */
+/** Six seconds of the match replay, into a hard stop in slow motion, eight frames a second, at half size to keep the file small. */
 async function takeGif() {
   const page = await openPage("Coach", `/pulse/${replay}`);
   await page.getByRole("button", { name: "Pause", exact: true }).waitFor(); // it plays by itself
   await page.waitForTimeout(4500);
-  await page.getByRole("button", { name: /^Sprint: / }).nth(1).click();
+  await page.getByRole("button", { name: /^Hard stop: Neo/ }).click();
+  await page.waitForTimeout(1800);
   const box = await page.locator("canvas").first().boundingBox();
   const gif = GIFEncoder();
   const delay = 125;

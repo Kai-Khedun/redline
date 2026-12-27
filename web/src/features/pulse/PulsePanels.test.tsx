@@ -1,8 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { PulseManifest, PulsePlayer } from "../../api/types";
+import type { PulseManifest, PulseMoment, PulsePlayer } from "../../api/types";
 import { MetersPanel } from "./MetersPanel";
+import { Moments } from "./Moments";
+import type { Reel } from "./reel";
 import { Scrubber } from "./Scrubber";
 import type { PulseMeter } from "./types";
 
@@ -11,7 +13,7 @@ const player = (objectId: number, displayName: string, team: string, shirtNumber
 });
 const meter = (objectId: number, distanceM: number, extra: Partial<PulseMeter> = {}): PulseMeter => ({
   objectId, onPitch: true, estimated: false, distanceM, hsrDistanceM: 10, sprintDistanceM: 2, hsrEfforts: 1, sprintEfforts: 0,
-  accels: 1, decels: 2, speedMs: 5, peakSpeedMs: 8, estimatedDistanceM: 0, ...extra,
+  accels: 1, decels: 2, speedMs: 5, peakSpeedMs: 8, estimatedDistanceM: 0, walkDistanceM: 0, jogDistanceM: 0, ...extra,
 });
 const players = [player(1, "Sipho Ndlovu", "Home", 8), player(2, "Thabo Mkhize", "Home", 9), player(3, "Kestrels #10", "Away", 10)];
 
@@ -52,25 +54,52 @@ describe("Scrubber", () => {
     frameRateHz: 10, frameCount: 1000,
     coverage: [{ startIndex: 0, endIndex: 400 }, { startIndex: 600, endIndex: 999 }],
     periods: [{ period: 1, startIndex: 0, endIndex: 499, startClockS: 0 }, { period: 2, startIndex: 500, endIndex: 999, startClockS: 2700 }],
-    events: [{ index: 0, kind: "kick-off", label: "Kick-off", objectId: null }, { index: 320, kind: "sprint", label: "Sprint: Sipho Ndlovu, 31.0 km/h", objectId: 1 }],
+    events: [{ index: 0, kind: "kick-off", label: "Kick-off" }, { index: 500, kind: "second-half", label: "Second half" }],
+    moments: [],
   } as unknown as PulseManifest;
   const hud = { index: 120, clockS: 12, period: 1, playing: false, speed: 1, ended: false };
 
-  it("jumps to an event and selects the sprinter", async () => {
+  it("jumps to the second half", async () => {
     const onSeek = vi.fn();
-    const onEvent = vi.fn();
-    render(<Scrubber manifest={manifest} hud={hud} onPlay={() => {}} onPause={() => {}} onSeek={onSeek} onSpeed={() => {}} onEvent={onEvent} />);
-    await userEvent.click(screen.getByRole("button", { name: /Sprint: Sipho Ndlovu/ }));
-    expect(onSeek).toHaveBeenCalledWith(32);
-    expect(onEvent).toHaveBeenCalledWith(1);
+    render(<Scrubber manifest={manifest} hud={hud} onPlay={() => {}} onPause={() => {}} onSeek={onSeek} onSpeed={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Second half" }));
+    expect(onSeek).toHaveBeenCalledWith(50);
     expect(screen.getByText("00:12")).toBeInTheDocument();
   });
 
-  it("offers 1×, 4× and 16×", async () => {
+  it("offers slow motion, 1×, 4× and 16×", async () => {
     const onSpeed = vi.fn();
-    render(<Scrubber manifest={manifest} hud={hud} onPlay={() => {}} onPause={() => {}} onSeek={() => {}} onSpeed={onSpeed} onEvent={() => {}} />);
+    render(<Scrubber manifest={manifest} hud={hud} onPlay={() => {}} onPause={() => {}} onSeek={() => {}} onSpeed={onSpeed} />);
     await userEvent.click(screen.getByRole("button", { name: "16×" }));
     expect(onSpeed).toHaveBeenCalledWith(16);
+    await userEvent.click(screen.getByRole("button", { name: "Slow motion" }));
+    expect(onSpeed).toHaveBeenLastCalledWith(0.25);
     expect(screen.getByRole("slider", { name: "Replay position" })).toHaveAttribute("aria-valuetext", "0:12 of 1:39 playing time");
+  });
+});
+
+describe("Moments", () => {
+  const moment = (kind: string, objectId: number, peakIndex: number, fromMs: number, toMs: number): PulseMoment => ({
+    kind, objectId, peakIndex, startIndex: peakIndex - 5, endIndex: peakIndex + 8, clockS: peakIndex / 10, fromMs, toMs, durationS: 1.3, distanceM: 42, x: 0, y: 0, curveReachS: 4,
+    speedCurveMs: [fromMs, null, toMs],
+  });
+  const manifest = { players, moments: [moment("Stop", 1, 700, 7, 1), moment("Sprint", 2, 1500, 7, 8.7), moment("Burst", 3, 27000, 1, 6)] } as unknown as PulseManifest;
+  const reel = (): Reel => ({ moment: null, hit: false, left: 0, start: vi.fn(), stop: vi.fn() });
+
+  it("says what happened in words and plays the one you press", async () => {
+    const r = reel();
+    render(<Moments manifest={manifest} reel={r} />);
+    await userEvent.click(screen.getByRole("button", { name: "Hard stop: Sipho Ndlovu, 25 to 4 km/h in 1.3 seconds, minute 2" }));
+    expect(r.start).toHaveBeenCalledWith([manifest.moments[0]]);
+    expect(screen.getByRole("button", { name: "Sprint: Thabo Mkhize, 31.3 km/h top speed in a 42 metre sprint, minute 3" })).toBeInTheDocument();
+  });
+
+  it("shows one kind at a time and plays them all", async () => {
+    const r = reel();
+    render(<Moments manifest={manifest} reel={r} />);
+    await userEvent.click(screen.getByRole("button", { name: "Bursts" }));
+    expect(within(screen.getByRole("list", { name: "Moments" })).getAllByRole("listitem")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Play all 1" }));
+    expect(r.start).toHaveBeenCalledWith([manifest.moments[2]]);
   });
 });

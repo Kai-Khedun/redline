@@ -61,7 +61,7 @@ test("the match plays, jumps and pauses", async ({ page }) => {
   const at = async () => Number(await clock.inputValue());
   const before = await at();
   await expect.poll(at, { timeout: 15_000 }).toBeGreaterThan(before);
-  await page.getByRole("button", { name: /^Sprint: / }).first().click();
+  await page.getByRole("button", { name: /^Hard stop: / }).last().click();
   await expect.poll(at, { timeout: 15_000 }).toBeGreaterThan(before + 60);
   await pause.click();
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();

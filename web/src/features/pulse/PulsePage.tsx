@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 import { usePulseHeatmap, usePulseManifest, usePulseReplays, usePulseSummary } from "../../api/hooks";
 import type { PulseManifest } from "../../api/types";
@@ -10,13 +10,17 @@ import { useWide } from "../../ui/useWide";
 import { InfoChip } from "../../ui/InfoDrawer";
 import { EmptyState, Loading, Panel, QueryError } from "../../ui/Panel";
 import { fmt } from "../../ui/format";
+import { Effort } from "./Effort";
 import { KMH_PER_MS, TEAM_COLOUR, nearest, teamShape } from "./geometry";
 import { Leaders } from "./Leaders";
 import { MetersPanel } from "./MetersPanel";
+import { MomentCaption, Moments } from "./Moments";
+import { useReel } from "./reel";
 import { Pitch2D, type Overlays } from "./Pitch2D";
 import { Scrubber } from "./Scrubber";
 import { PulseController, usePulseStream, type PulseHud } from "./usePulseStream";
 import type { PulseMeter } from "./types";
+import { ZONES, zoneMetres, zoneOf } from "./zones";
 
 // three.js is large: the 3D pitch loads only when it is shown.
 const Pitch3D = lazy(() => import("./Pitch3D"));
@@ -171,12 +175,13 @@ function Scoreboard({ manifest, hud }: { manifest: PulseManifest; hud: PulseHud 
 /** Top of the speed bar: a little above the fastest speeds in football, so a full sprint nearly fills it. */
 const SPEED_BAR_MAX_KMH = 36;
 
-/** The followed player's speed, large, on the picture. The bar's marks are the HSR and sprint thresholds. */
+/** The followed player's speed, large, on the picture, with the zone it is in. The bar's marks are the HSR and sprint thresholds. */
 function Telemetry({ player, meter, manifest, raised }: { raised: boolean; player: PulseManifest["players"][number]; meter: PulseMeter | null; manifest: PulseManifest }) {
   const kmh = meter?.speedMs == null ? null : meter.speedMs * KMH_PER_MS;
   const hsr = manifest.thresholds.hsrThresholdMs * KMH_PER_MS;
   const sprint = manifest.thresholds.sprintThresholdMs * KMH_PER_MS;
-  const colour = kmh !== null && kmh > sprint ? "var(--color-volt)" : kmh !== null && kmh > hsr ? "var(--color-caution)" : "var(--color-text)";
+  const zone = meter?.speedMs == null ? null : ZONES[zoneOf(meter.speedMs, manifest.thresholds)]!;
+  const colour = kmh !== null && kmh > hsr ? zone!.colour : "var(--color-text)";
   const share = (v: number) => `${Math.min(100, (v / SPEED_BAR_MAX_KMH) * 100)}%`;
   return (
     <div className={`pointer-events-none absolute right-4 z-10 rounded-2xl border border-white/12 bg-bg/75 p-3 sm:w-64 sm:p-4 ${raised ? "bottom-44" : "bottom-4"}`} aria-hidden="true">
@@ -188,6 +193,15 @@ function Telemetry({ player, meter, manifest, raised }: { raised: boolean; playe
         <Bar share={(kmh ?? 0) / SPEED_BAR_MAX_KMH} colour={colour} durationMs={150} />
         {[hsr, sprint].map((t) => <span key={t} className="absolute -top-1 h-3.5 w-px bg-muted" style={{ left: share(t) }} />)}
       </div>
+      <p className="mt-2.5 flex items-baseline justify-between gap-3 text-sm text-text/80">
+        <span>{zone ? `${zone.label}${meter!.estimated ? " (estimated)" : ""}` : "Not tracked right now"}</span>
+        {meter && <span className="display text-xl leading-none text-text tabular-nums">{fmt(meter.distanceM / 1000, 2)}<span className="ml-1 text-xs font-semibold text-muted">km</span></span>}
+      </p>
+      {meter && meter.distanceM > 0 && (
+        <div className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+          {zoneMetres(meter).map((metres, i) => <span key={ZONES[i]!.key} style={{ flexGrow: metres, background: ZONES[i]!.colour }} />)}
+        </div>
+      )}
     </div>
   );
 }
@@ -230,8 +244,16 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
   }, [manifest]);
   const t = manifest.thresholds;
   const toggle = (key: keyof Overlays) => setOverlays((o) => ({ ...o, [key]: !o[key] }));
-  const select = (objectId: number) => setSelectedId((current) => (current === objectId ? null : objectId));
-  const chooseFromEvent = useCallback((objectId: number | null) => { if (objectId !== null) setSelectedId(objectId); }, []);
+  const reel = useReel(manifest, controller, stream, useCallback((objectId: number) => { setSelectedId(objectId); setFollow(true); }, []));
+  const picture = useRef<HTMLDivElement>(null);
+  /** The cards are below the picture: bring it back into view, or the moment plays where nobody is looking. */
+  const watch: typeof reel.start = (moments) => {
+    picture.current?.scrollIntoView({ block: "start", behavior: reducedMotion ? "auto" : "smooth" });
+    reel.start(moments);
+  };
+  /** Anything the viewer does by hand takes over from the reel. */
+  const byHand = <T extends unknown[]>(action: (...args: T) => void) => (...args: T) => { reel.stop(); action(...args); };
+  const select = byHand((objectId: number) => setSelectedId((current) => (current === objectId ? null : objectId)));
   const difference = summary.data && stream.hud.ended ? largestDifferencePct(stream.meters, summary.data.players) : null;
 
   return (
@@ -243,10 +265,12 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
 
       {/* One object, like a video player. In the stadium the controls float over the picture; from above, and on a phone,
           they sit underneath, so they never cover the pitch. */}
-      <div className="glass relative overflow-hidden rounded-3xl">
+      <div ref={picture} className="glass relative scroll-mt-28 overflow-hidden md:scroll-mt-20 rounded-3xl">
         <div className={`relative overflow-hidden bg-bg ${floating ? "h-[clamp(28rem,50vw,calc(100vh-13rem))]" : "aspect-[4/3] md:aspect-[21/9]"}`}>
           <Scoreboard manifest={manifest} hud={stream.hud} />
-          {selected && <Telemetry player={selected} meter={selectedMeter} manifest={manifest} raised={floating} />}
+          <MomentCaption manifest={manifest} reel={reel} raised={floating} reducedMotion={reducedMotion} />
+          {/* On a phone there is room for one of the two: the big words win while a moment plays. */}
+          {selected && (wide || !reel.moment) && <Telemetry player={selected} meter={selectedMeter} manifest={manifest} raised={floating} />}
           <div className="absolute top-4 right-4 z-10 flex rounded-full border border-white/12 bg-bg/75 p-1 text-sm" role="group" aria-label="View">
             {(["3d", "2d"] as const).map((v) => (
               <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
@@ -259,7 +283,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
             ready3d ? (
               <Suspense fallback={<div className="p-4"><Loading label="Loading the 3D pitch" /></div>}>
                 <NoWebGlBoundary onFail={() => setView("2d")}>
-                  <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} reducedMotion={reducedMotion} up={floating ? ROOM_FOR_CONTROLS : 0} />
+                  <Pitch3D manifest={manifest} controller={controller} selectedId={selectedId} follow={follow} close={reel.moment !== null} reducedMotion={reducedMotion} up={floating ? ROOM_FOR_CONTROLS : 0} />
                 </NoWebGlBoundary>
               </Suspense>
             ) : <div className="p-4"><Loading label="Loading the 3D pitch" /></div>
@@ -289,8 +313,7 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
           )}
         </div>
         <div className={floating ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#05070a] via-[#05070a]/85 to-transparent px-3 pt-14 pb-1 [&>*]:pointer-events-auto" : "border-t border-white/8 pt-1"}>
-          <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={stream.seek} onSpeed={stream.setSpeed}
-            onEvent={chooseFromEvent} />
+          <Scrubber manifest={manifest} hud={stream.hud} onPlay={stream.play} onPause={stream.pause} onSeek={byHand(stream.seek)} onSpeed={byHand(stream.setSpeed)} />
         </div>
       </div>
 
@@ -316,6 +339,9 @@ function PulseView({ manifest }: { manifest: PulseManifest }) {
           </p>
         )}
       </div>
+
+      <Moments manifest={manifest} reel={{ ...reel, start: watch }} />
+      {selected && <Effort manifest={manifest} controller={controller} player={selected} meter={selectedMeter} />}
 
       {!science ? (
         <div className="glass rounded-3xl p-5 md:p-8">

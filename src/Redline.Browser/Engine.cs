@@ -87,7 +87,7 @@ internal static partial class Engine
     internal static string? Seek(double replayTimeS) => Write(PulseStream.Seek(_replay!, replayTimeS));
 
     [JSExport]
-    internal static void SetSpeed(int speed) => PulseStream.SetSpeed(_replay!, speed);
+    internal static void SetSpeed(double speed) => PulseStream.SetSpeed(_replay!, speed);
 
     /// <summary>The frames to show after this much time has passed, or null when there is nothing new.</summary>
     [JSExport]

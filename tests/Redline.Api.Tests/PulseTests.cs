@@ -51,23 +51,43 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Contains(m.Players, p => p.DisplayName == "Tshepo Maseko" && p.Team == "Home");
         // Storyline players a viewer has just seen flagged in the Command Centre don't appear in the open-data replay.
         Assert.DoesNotContain(m.Players, p => p.DisplayName is "Sipho Ndlovu" or "Thabo Mkhize");
-        // One sprint event per player, and labels come from camera-seen seconds only: no off-camera 36 km/h "sprints".
-        var sprinters = m.Events.Where(e => e.Kind == "sprint").Select(e => e.ObjectId).ToList();
-        Assert.Equal(sprinters.Count, sprinters.Distinct().Count());
-        foreach (var e in m.Events.Where(e => e.Kind == "sprint"))
-        {
-            double kmh = double.Parse(e.Label[(e.Label.LastIndexOf(", ", StringComparison.Ordinal) + 2)..].Replace(" km/h", ""), System.Globalization.CultureInfo.InvariantCulture);
-            Assert.InRange(kmh, 25.2, 34);
-        }
         Assert.Equal(10, m.FrameRateHz);
         Assert.InRange(m.TrackedShare, 0.68, 0.70);                       // 69% of playing time has tracking
         Assert.InRange(m.Coverage.Sum(c => c.EndIndex - c.StartIndex + 1) - m.TrackedShare * m.FrameCount, -30, 30);
         Assert.Contains(m.Events, e => e.Kind == "kick-off");
         Assert.Contains(m.Events, e => e.Kind == "second-half");
-        Assert.Contains(m.Events, e => e.Kind == "sprint" && e.ObjectId is not null);
         Assert.Equal(7.0, m.Thresholds.SprintThresholdMs);
         Assert.Equal(1.0, m.Thresholds.DecisionLagS, 9);
         Assert.All(m.Players, p => Assert.InRange(p.DetectedShare, 0, 1));
+    }
+
+    [Fact]
+    public async Task The_moments_are_each_players_best_and_believable()
+    {
+        int id = (await Replay()).SessionId;
+        var m = await Get<PulseManifestDto>(Coach, $"/api/pulse/{id}");
+        Assert.Equal(["Burst", "Sprint", "Stop"], m.Moments.Select(x => x.Kind).Distinct().Order());
+        foreach (var kind in m.Moments.GroupBy(x => x.Kind))
+        {
+            Assert.Equal(6, kind.Count());
+            Assert.Equal(6, kind.Select(x => x.ObjectId).Distinct().Count()); // six different players
+        }
+        Assert.All(m.Moments, x =>
+        {
+            Assert.True(x.StartIndex <= x.PeakIndex && x.PeakIndex <= x.EndIndex);
+            Assert.InRange(x.X, -m.PitchLengthM / 2 - 3, m.PitchLengthM / 2 + 3);
+            Assert.InRange(x.Y, -m.PitchWidthM / 2 - 3, m.PitchWidthM / 2 + 3);
+            Assert.InRange(Math.Max(x.FromMs, x.ToMs), 2, 34 / 3.6); // camera-seen only: no off-camera 36 km/h
+            Assert.Equal(41, x.SpeedCurveMs.Count);                  // 4 s either side, five a second
+        });
+        Assert.All(m.Moments.Where(x => x.Kind == "Burst"), x =>
+        {
+            Assert.True((x.ToMs - x.FromMs) / x.DurationS >= 3);
+            Assert.True(x.ToMs <= 10.18 - (10.18 - x.FromMs) * Math.Exp(-9.94 * x.DurationS / 10.18) + 0.02); // the cut-off, plus rounding
+        });
+        Assert.All(m.Moments.Where(x => x.Kind == "Stop"), x => Assert.InRange((x.FromMs - x.ToMs) / x.DurationS, 3, 6.35));
+        Assert.All(m.Moments.Where(x => x.Kind == "Sprint"), x => Assert.InRange(x.ToMs, 7, 34 / 3.6));
+        Assert.Equal((2.0, 4.0), (m.Thresholds.WalkMaxSpeedMs, m.Thresholds.JogMaxSpeedMs));
     }
 
     [Fact]
@@ -100,6 +120,9 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
         {
             var live = batch.Meters!.Single(m => m.ObjectId == total.ObjectId);
             AssertWithinOnePercent(total.DistanceM, live.DistanceM);
+            AssertWithinOnePercent(total.WalkDistanceM, live.WalkDistanceM);
+            AssertWithinOnePercent(total.JogDistanceM, live.JogDistanceM);
+            Assert.True(live.WalkDistanceM + live.JogDistanceM + live.HsrDistanceM + live.SprintDistanceM <= live.DistanceM + 0.5);
             AssertWithinOnePercent(total.HsrDistanceM, live.HsrDistanceM);
             AssertWithinOnePercent(total.SprintDistanceM, live.SprintDistanceM);
             Assert.Equal(total.HsrEfforts, live.HsrEfforts);

@@ -17,7 +17,7 @@ A map of the app: where to start, what each screen is for, and where to click. R
 | **3** | Click **Sipho Ndlovu** | His page. Each sentence is one thing that differs from *his own* normal. Click a sentence for the chart behind it |
 | **4** | Press **Science** at the top | The same page with its numbers: 59 out of 100, and where the other 41 points went |
 | **5** | Press **Plain**, then **Week planner** | Next week, played day by day. Drag a day's bar down and watch the squad move. Then press **Try it for Sipho** |
-| **6** | Open **Match replay** | A real match in 3D. Press **4×**, then a **Sprint** button under the picture, then tap a player to follow them |
+| **6** | Open **Match replay** | A real match in 3D. Scroll to **The big moments** and press a **hard stop**. Then tap any player to follow them |
 | **7** | Change the role at the top right to **Coach** and open Sipho again | The health details are gone. In the full version, the server refuses to send them to a coach |
 
 ## Four things that work everywhere
@@ -98,8 +98,16 @@ The line is the player's usual training since the injury: falling while they're 
 
 ![Match replay](images/pulse.png)
 
-A real match of open tracking data, with invented names. Distance, speed and sprints are computed from the players' positions and count up as it plays. The TV cameras miss part of the match, so while a player is off camera their distance is estimated, and marked. On a computer the stadium fills the page and the controls float over it.
-**Press** 1×, 4× or 16×, a **Sprint** button, or a player. **Drag** the picture to look around. **Science** has the view from above, with team shape and heatmaps.
+A real match of open tracking data, with invented names. Distance, speed, sprints, bursts and hard stops are computed from the players' positions and count up as it plays. The TV cameras miss part of the match, so while a player is off camera their distance is estimated, and marked. On a computer the stadium fills the page and the controls float over it.
+**Press** 1×, 4×, 16× or ¼× (slow motion), or a player. **Drag** the picture to look around.
+
+![The big moments](images/moments.png)
+
+**The big moments** are the match's biggest bursts, hardest stops and fastest sprints. **Press** a card to watch it: the camera moves in, the picture slows down at the hardest point, and the numbers land on the screen. **Play the best 6** runs them one after another. Collisions aren't here: a position can't show one, only the motion sensor inside a vest can.
+
+![One player's effort](images/effort.png)
+
+**Follow a player** and you get their distance so far, how it splits over five speeds from walking to sprinting (the one they're in now is lit), their bursts and hard stops, and their speed drawn as it happens. **Science** has the view from above, with team shape and heatmaps.
 
 ### Your run
 *Can I try it with my own data?*
