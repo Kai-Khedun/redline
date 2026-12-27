@@ -26,7 +26,7 @@ describe("the reel", () => {
   const m = (kind: string, peakIndex: number, fromMs: number, toMs: number) => ({ kind, peakIndex, fromMs, toMs }) as PulseMoment;
 
   it("slows down around the hardest point and moves on after it", () => {
-    expect([-3, -0.6, 0, 0.7, 2.2].map(stepAt)).toEqual([
+    expect([-3, -0.5, 0, 0.5, 2.2].map(stepAt)).toEqual([
       { slow: false, hit: false, over: false }, { slow: true, hit: false, over: false }, { slow: true, hit: true, over: false },
       { slow: false, hit: true, over: false }, { slow: false, hit: true, over: true },
     ]);

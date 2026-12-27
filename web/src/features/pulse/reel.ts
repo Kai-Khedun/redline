@@ -37,8 +37,8 @@ export function best(moments: PulseMoment[], ofEach: number): PulseMoment[] {
 /** A moment plays from this long before its hardest point to this long after it, and slows down around it (seconds of the match). */
 const LEAD_S = 3;
 const AFTER_S = 2.2;
-const SLOW_FROM_S = -0.6;
-const SLOW_TO_S = 0.7;
+const SLOW_FROM_S = -0.5;
+const SLOW_TO_S = 0.5;
 export const SLOW_MOTION = 0.25;
 const CHECK_MS = 40;
 

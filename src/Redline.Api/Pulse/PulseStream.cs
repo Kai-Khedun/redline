@@ -111,6 +111,11 @@ public static class PulseStream
 
         p.Position = Math.Max(p.Position, p.LastSent) + p.Speed * d.FrameRateHz * elapsedS;
         int end = Math.Min(d.FrameCount - 1, (int)Math.Floor(p.Position));
+        if (end <= p.LastSent)
+        {
+            return Batch(p, [], reset: false, ended: false, cutaway: null); // slow motion: less than one frame has passed
+        }
+
         var frames = new List<int>();
         for (int i = p.LastSent + 1; i <= end && frames.Count < MaxFramesPerBatch; i++)
         {
@@ -125,16 +130,9 @@ public static class PulseStream
         {
             // Inside a cut-away: skip straight to the next tracked frame instead of showing an empty pitch.
             int next = d.NextTracked(p.LastSent + 1);
-            if (next > end)
-            {
-                cutaway = new PulseCutawayDto(p.LastSent + 1, next - 1, Math.Round((next - p.LastSent - 1) / d.FrameRateHz, 1));
-                p.Position = next;
-                frames.Add(next);
-            }
-            else
-            {
-                return Batch(p, [], reset: false, ended: false, cutaway: null); // less than one frame has passed
-            }
+            cutaway = new PulseCutawayDto(p.LastSent + 1, next - 1, Math.Round((next - p.LastSent - 1) / d.FrameRateHz, 1));
+            p.Position = next;
+            frames.Add(next);
         }
         else if (frames.Count == MaxFramesPerBatch)
         {

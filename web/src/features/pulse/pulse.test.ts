@@ -54,6 +54,18 @@ describe("ReplayBuffer", () => {
 });
 
 describe("PlaybackClock", () => {
+  it("eases into slow motion without jumping, then runs evenly at a quarter of the speed", () => {
+    const clock = new PlaybackClock(10);
+    clock.snap(97.5); // where it sits at normal speed: a quarter of a second behind frame 100
+    clock.tick(0, 100, true, 0.25);
+    const at: number[] = [];
+    for (let ms = 10; ms <= 6000; ms += 10) at.push(clock.tick(ms, 100 + Math.floor(ms / 400), true, 0.25)); // 2.5 frames a second arrive
+    const steps = at.slice(1).map((v, i) => (v - at[i]!) * 100); // frames a second
+    expect(Math.max(...steps)).toBeLessThan(4);
+    expect(Math.min(...steps)).toBeGreaterThan(1.9);
+    expect(at.at(-1)! - at[299]!).toBeCloseTo(7.5, -0.5); // the last three seconds: 7.5 frames, give or take a frame
+  });
+
   it("runs at speed × frame rate, a little behind the newest frame", () => {
     const clock = new PlaybackClock(10);
     clock.snap(100);

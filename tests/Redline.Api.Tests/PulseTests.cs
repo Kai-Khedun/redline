@@ -91,6 +91,22 @@ public sealed class PulseTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Slow_motion_sends_a_quarter_of_the_frames()
+    {
+        var dataset = (await api.Service<ReplayLibrary>().GetAsync((await Replay()).SessionId, CancellationToken.None))!;
+        var playback = new PulsePlayback(dataset);
+        PulseStream.JumpTo(playback, dataset.Moments[0].PeakIndex - 20); // the camera saw a moment from start to end, so there is no cut-away
+        playback.Playing = true;
+        PulseStream.SetSpeed(playback, 0.25);
+        int start = playback.LastSent;
+        for (double s = 0; s < 4 - 1e-9; s += PulseStream.TickS)
+        {
+            Assert.Null(PulseStream.Advance(playback, PulseStream.TickS).Cutaway);
+        }
+        Assert.InRange(playback.LastSent - start, 9, 10); // 4 s at a quarter speed is 1 s of match: 10 frames at 10 Hz
+    }
+
+    [Fact]
     public async Task Live_meters_at_the_end_of_the_replay_match_the_post_session_summary()
     {
         // Brief §4.3 AC: meter totals at the end of the replay match the backend's post-session summary within ±1%.

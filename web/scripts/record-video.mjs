@@ -1,4 +1,4 @@
-// Films a tour of under two minutes, from the running demo, for a portfolio: node scripts/record-video.mjs [out.mp4] [only]
+// Films a two-minute tour, from the running demo, for a portfolio: node scripts/record-video.mjs [out.mp4] [only]
 //
 // 1. A real browser is driven through the app while Chrome's screencast saves every frame with its time.
 // 2. A second page puts the frames on a canvas with captions and encodes them to H.264 (WebCodecs), so no video
@@ -25,7 +25,7 @@ const WIDE = { width: 1680, height: 945, scale: 8 / 7 }; // the same size, zoome
 const PHONE = { width: 390, height: 844, scale: 1.1 };
 // A real window records two to three times as many frames a second as a headless one. It sits off the edge of the screen,
 // so it isn't in the way, and is told to keep drawing there.
-const OFF_SCREEN = ["--window-position=-4000,0", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"];
+const OFF_SCREEN = ["--window-position=-4000,0", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--hide-scrollbars"];
 const frames = mkdtempSync(join(tmpdir(), "redline-video-"));
 
 const browser = await chromium.launch({ channel: process.env.SHOT_BROWSER ?? "msedge", headless: false, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", ...OFF_SCREEN, LIVE_HOST] });
@@ -134,7 +134,7 @@ const scenes = [
     // Pressed from inside the page, so it doesn't scroll away from the pitch to reach the cards.
     const watch = async (name) => {
       await page.getByRole("button", { name }).evaluate((b) => b.click());
-      await wait(9300); // three seconds in, slow motion through the hardest point, and out again
+      await wait(8400); // three seconds in, slow motion through the hardest point, and out again
     };
     say("A real match, and the moments that hit hardest");
     await watch(/^Hard stop .*Neo/);

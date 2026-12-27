@@ -181,10 +181,10 @@ export class PlaybackClock {
     const target = latest - framesPerSecond * RENDER_LAG_S;
     this.index += framesPerSecond * dt;
     const drift = target - this.index;
-    if (Math.abs(drift) > framesPerSecond) {
+    if (Math.abs(drift) > Math.max(framesPerSecond, this.frameRateHz)) {
       this.index = target; // more than a second out (a jump): snap
     } else {
-      this.index += drift * Math.min(1, dt * 2); // ease back
+      this.index += drift * Math.min(1, dt * 2 * Math.min(1, speed)); // ease back; gently in slow motion, or it would pulse with every frame that arrives
     }
     this.index = Math.min(this.index, latest);
     return this.index;
