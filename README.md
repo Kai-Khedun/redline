@@ -100,7 +100,7 @@ cd web; npm test
 
 - **Tests:** 369 .NET tests and 119 web tests. 26 browser tests cover every main page and click through the whole demo, and 6 more check the online copy before it is published.
 - **Accessibility:** no automated WCAG 2.1 AA violations (axe) on the main pages; reduced motion is honoured and tested.
-- **Speed:** once open, the screens draw at the full rate of a 240 Hz display. Lighthouse performance is 83–100 on the nine desktop pages and 68–83 on the three phone pages (the middle of three runs each). The phone scores lose most of their points to one step: starting the graphics that draw the stadium and the light lines, about 0.3 seconds on the first visit, which Lighthouse multiplies by four to imitate a slow phone. Accessibility scores 100 on all twelve.
+- **Speed:** once open, Today, the player page, the planner, return to play and the player's own page draw 235 frames a second or more on a 240 Hz screen. Lighthouse performance is 83–100 on the nine desktop pages and 68–83 on the three phone pages (the middle of three runs each). The phone scores lose most of their points to one step: starting the graphics that draw the stadium and the light lines, about 0.3 seconds on the first visit, which Lighthouse multiplies by four to imitate a slow phone. Accessibility scores 100 on all twelve.
 
 ```powershell
 cd web; npm run e2e
