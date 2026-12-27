@@ -247,18 +247,18 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 |---|---|
 | Formula tests, with hand-worked answers | 194 pass |
 | Season generator tests | 56 pass |
-| API tests against a real database, including who may see what | 118 pass |
-| Web tests | 118 pass |
+| API tests against a real database, including who may see what | 119 pass |
+| Web tests | 119 pass |
 | Browser tests: every main page, plus the whole demo clicked through | 26 pass |
 | The public mode, as a stranger would use it | 3 pass |
 | The online copy, opened as a visitor before it is published | 6 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
-| Page speed (Lighthouse, 0–100) | 97–100 on all twelve pages measured |
+| Page speed (Lighthouse, 0–100) | 83–100 on nine desktop pages, 68–83 on three phone pages. Accessibility 100 on all twelve |
 | Putting it on a server | Practised on a stand-in server: first time, update, and a fresh season. Not yet on a real one |
 
 An automated accessibility check catches common problems, not all of them. The app also honours the "reduce motion" setting.
 
-The speed scores are the middle of three runs each, on a quiet laptop. Match replay loads a 3D stadium, so its score depends on how busy the machine is: the same page has scored between 74 and 99 here. Once it's running it's smooth, at well over 60 frames a second.
+The speed scores are the middle of three runs each, on a laptop with other work going on. They were 97 or higher before the glowing lines and the landing film moved to the graphics chip. Starting that takes about 0.3 seconds on the first visit, and Lighthouse multiplies it by four to imitate a slow phone. In return, everything after it is smoother: Today, the player page, the planner and return to play run at 235 frames a second or more on a 240 Hz screen.
 
 To run them:
 
