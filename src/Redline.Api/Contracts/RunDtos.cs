@@ -36,4 +36,13 @@ public sealed record LiveInviteDto(string Code, string ClubName);
 /// <param name="AccuracyM">How far off the phone thinks it may be: drawn as the ring around the dot.</param>
 /// <param name="Kmh">Speed over the last few seconds; null until there is enough to say.</param>
 /// <param name="IsTest">A simulated runner, labelled as such on screen.</param>
-public sealed record LiveRunnerDto(int Id, string Name, int Colour, double X, double Y, double? AccuracyM, double? Kmh, double DistanceM, double? FastestKmh, double ElapsedS, bool IsTest);
+/// <param name="SignalLost">The connection dropped. The dot stays where it last was, for a short while, in case it comes back.</param>
+public sealed record LiveRunnerDto(int Id, string Name, int Colour, double X, double Y, double? AccuracyM, double? Kmh, double DistanceM, double? FastestKmh, double ElapsedS, bool IsTest, bool SignalLost);
+
+/// <summary>What a phone gets when it joins.</summary>
+/// <param name="ResumeKey">Only this phone knows it. With it the phone can carry on as the same runner after its connection drops.</param>
+public sealed record LiveJoinedDto(LiveRunnerDto Runner, string ResumeKey);
+
+/// <summary>One position from a phone.</summary>
+/// <param name="TimeMs">When the phone measured it, by its own clock (ms).</param>
+public sealed record PhoneFixDto(double Latitude, double Longitude, double AccuracyM, double TimeMs);

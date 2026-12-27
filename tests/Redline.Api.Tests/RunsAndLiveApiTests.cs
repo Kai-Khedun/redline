@@ -138,8 +138,8 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         await using var phone = api.Hub("/hubs/live", null); // no sign-in
         await phone.StartAsync();
         await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<List<LiveRunnerDto>>("Watch", session.Code));
-        await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<LiveRunnerDto>("Join", "WRONG1", "Kai", false));
-        var me = await phone.InvokeAsync<LiveRunnerDto>("Join", session.Code, "  Kai <b>", false);
+        await Assert.ThrowsAsync<HubException>(() => phone.InvokeAsync<LiveJoinedDto>("Join", "WRONG1", "Kai", false));
+        var me = (await phone.InvokeAsync<LiveJoinedDto>("Join", session.Code, "  Kai <b>", false)).Runner;
         Assert.Equal("Kai b", me.Name);
 
         LiveRunnerDto? last = null;
@@ -153,11 +153,11 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
         // Someone in another city still lands on the pitch.
         await using var far = api.Hub("/hubs/live", null);
         await far.StartAsync();
-        await far.InvokeAsync<LiveRunnerDto>("Join", session.Code, "Far away", true);
+        await far.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Far away", true);
         var remote = await far.InvokeAsync<LiveRunnerDto?>("Move", -33.9, 18.4, 5.0, 0.0);
         Assert.Equal((0d, 0d, true), (remote!.X, remote.Y, remote.IsTest));
 
-        await phone.StopAsync();
+        await phone.InvokeAsync("Leave");
         Assert.Equal(me.Id, await left.Task.WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.Equal("Far away", Assert.Single(await screen.InvokeAsync<List<LiveRunnerDto>>("Watch", session.Code)).Name);
 
@@ -240,5 +240,64 @@ public sealed class RunsAndLiveApiTests(ApiFixture api) : IClassFixture<ApiFixtu
 
         var card = (await api.Client("Athlete", sipho).GetFromJsonAsync<MintCardDto>("/api/me/card"))!;
         Assert.Equal("Sipho Ndlovu", card.Name);
+    }
+
+    [Fact]
+    public void A_phone_that_loses_its_connection_is_waited_for_and_one_that_leaves_is_not()
+    {
+        var now = new DateTime(2026, 12, 9, 16, 0, 0, DateTimeKind.Utc);
+        var session = new LiveSession("ABC234", now.AddHours(3));
+        var kai = session.Join("first connection", "Kai", isTest: false)!;
+        session.Join("other phone", "Sam", isTest: false);
+        session.Move("first connection", Lat, Lon, 5, 0);
+
+        Assert.True(session.Lose("first connection", now)!.SignalLost);
+        Assert.Empty(session.RemoveLost(now.AddSeconds(119)));
+        Assert.Null(session.Resume("second connection", "somebody else's key"));
+        var back = session.Resume("second connection", kai.ResumeKey)!;
+        Assert.Equal((kai.Runner.Id, false), (back.Id, back.SignalLost));
+
+        // The old connection's late goodbye changes nothing, and positions now arrive on the new one.
+        Assert.Null(session.Leave("first connection"));
+        Assert.Null(session.Move("first connection", Lat, Lon, 5, 1000));
+        Assert.NotNull(session.Move("second connection", Lat, Lon, 5, 2000));
+
+        // Gone for more than two minutes: forgotten, with its key.
+        session.Lose("second connection", now);
+        Assert.Equal([kai.Runner.Id], session.RemoveLost(now.AddSeconds(121)));
+        Assert.Null(session.Resume("third connection", kai.ResumeKey));
+        Assert.Equal("Sam", Assert.Single(session.Everyone()).Name);
+        Assert.NotNull(session.Leave("other phone")); // pressed Stop: at once
+        Assert.False(session.KnowsAPlace);
+    }
+
+    [Fact]
+    public async Task Positions_saved_up_during_a_break_count_as_if_there_had_been_none()
+    {
+        var session = (await (await api.Client("Coach").PostAsync("/api/live", null)).Content.ReadFromJsonAsync<LiveSessionDto>())!;
+        PhoneFixDto At(int second) => new(Lat + second * StepDeg, Lon, 5, second * 1000.0);
+        await using var steady = api.Hub("/hubs/live", null);
+        await steady.StartAsync();
+        await steady.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Steady", false);
+        LiveRunnerDto? expected = null;
+        for (int t = 0; t <= 40; t++)
+        {
+            var fix = At(t);
+            expected = await steady.InvokeAsync<LiveRunnerDto?>("Move", fix.Latitude, fix.Longitude, fix.AccuracyM, fix.TimeMs);
+        }
+
+        // The other phone sends ten seconds, has no connection for twenty, and is back with those twenty in its pocket.
+        await using var before = api.Hub("/hubs/live", null);
+        await before.StartAsync();
+        var joined = await before.InvokeAsync<LiveJoinedDto>("Join", session.Code, "Broken", false);
+        await before.InvokeAsync<LiveRunnerDto?>("CatchUp", Enumerable.Range(0, 11).Select(At));
+        await using var after = api.Hub("/hubs/live", null);
+        await after.StartAsync();
+        Assert.Equal(joined.Runner.Id, (await after.InvokeAsync<LiveRunnerDto?>("Resume", session.Code, joined.ResumeKey))!.Id);
+        await after.InvokeAsync<LiveRunnerDto?>("CatchUp", Enumerable.Range(11, 20).Select(At));
+        var last = await after.InvokeAsync<LiveRunnerDto?>("CatchUp", Enumerable.Range(31, 10).Select(At));
+
+        Assert.Equal((expected!.DistanceM, expected.Kmh, expected.FastestKmh), (last!.DistanceM, last.Kmh, last.FastestKmh));
+        Assert.Null(await after.InvokeAsync<LiveRunnerDto?>("Resume", session.Code, joined.ResumeKey)); // already taking part
     }
 }

@@ -9,7 +9,8 @@ namespace Redline.Api.Live;
 /// <summary>
 /// Live sessions, in memory only: when one ends, expires or the server stops, everything about it is gone. A phone's
 /// latitude and longitude are turned into metres from its session's centre as they arrive, and never logged or passed on.
-/// The one place kept is that centre (where the first phone started), until the last phone leaves or the session ends. Of
+/// The one place kept is that centre (where the first phone started), until the last phone leaves or the session ends. A
+/// phone that leaves is forgotten at once; one whose connection drops is kept for two minutes, in case it comes back. Of
 /// each route only the last few seconds are kept, because the totals don't need more (see <see cref="LiveRun"/>).
 /// </summary>
 public sealed class LiveSessions
@@ -40,6 +41,10 @@ public sealed class LiveSessions
     public IReadOnlyList<LiveSession> RemoveExpired(DateTime nowUtc) =>
         [.. _sessions.Values.Where(s => s.ExpiresUtc <= nowUtc).Where(s => _sessions.TryRemove(s.Code, out _))];
 
+    /// <summary>Forgets every phone whose connection dropped and never came back, and returns them so the screens can be told.</summary>
+    public IReadOnlyList<(LiveSession Session, int RunnerId)> RemoveLost(DateTime nowUtc) =>
+        [.. _sessions.Values.SelectMany(s => s.RemoveLost(nowUtc).Select(id => (s, id)))];
+
     public bool Close(string code) => _sessions.TryRemove(code.Trim().ToUpperInvariant(), out _);
 }
 
@@ -53,6 +58,9 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     private const double MinFixGapS = 0.2;
     /// <summary>Someone joining from further away than this starts from the centre instead of off the edge of the world.</summary>
     private const double SamePlaceM = 500;
+    private const int ResumeKeyBytes = 16;
+    /// <summary>How long a runner whose connection dropped is kept. A phone saves up its positions for just as long.</summary>
+    public static readonly TimeSpan WaitForReturn = TimeSpan.FromMinutes(2);
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Runner> _runners = [];
@@ -66,8 +74,11 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     /// <summary>SignalR group of the phones taking part.</summary>
     public string Phones => $"live-phones-{Code}";
 
-    private sealed class Runner(int id, string name, bool isTest)
+    private sealed class Runner(int id, string name, bool isTest, string resumeKey)
     {
+        public string ResumeKey { get; } = resumeKey;
+        /// <summary>When the connection dropped, or null while there is one.</summary>
+        public DateTime? LostUtc { get; set; }
         public int Id { get; } = id;
         public string Name { get; } = name;
         public bool IsTest { get; } = isTest;
@@ -80,7 +91,7 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
     }
 
     /// <summary>Adds a phone, or returns null when the session is full.</summary>
-    public LiveRunnerDto? Join(string connectionId, string? name, bool isTest)
+    public LiveJoinedDto? Join(string connectionId, string? name, bool isTest)
     {
         // Letters, digits, spaces, dots, hyphens and apostrophes only: the name goes on a big screen.
         string clean = new string([.. (name ?? "").Where(c => char.IsLetterOrDigit(c) || c is ' ' or '.' or '-' or '\'')]).Trim();
@@ -91,9 +102,49 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
             {
                 return null;
             }
-            var runner = new Runner(_nextId++, clean, isTest);
+            var runner = new Runner(_nextId++, clean, isTest, RandomNumberGenerator.GetHexString(ResumeKeyBytes * 2));
+            _runners[connectionId] = runner;
+            return new LiveJoinedDto(ToDto(runner), runner.ResumeKey);
+        }
+    }
+
+    /// <summary>The same phone on a new connection: it carries on as the same runner. Null when the key is wrong or it took too long.</summary>
+    public LiveRunnerDto? Resume(string connectionId, string? resumeKey)
+    {
+        lock (_gate)
+        {
+            string? old = _runners.FirstOrDefault(r => r.Value.ResumeKey == resumeKey).Key;
+            if (old is null || !_runners.Remove(old, out var runner))
+            {
+                return null;
+            }
+            runner.LostUtc = null;
             _runners[connectionId] = runner;
             return ToDto(runner);
+        }
+    }
+
+    /// <summary>The connection dropped without a goodbye: the runner is kept for a while. Returns how it looks now, if there was one.</summary>
+    public LiveRunnerDto? Lose(string connectionId, DateTime nowUtc)
+    {
+        lock (_gate)
+        {
+            if (!_runners.TryGetValue(connectionId, out var runner))
+            {
+                return null;
+            }
+            runner.LostUtc = nowUtc;
+            return ToDto(runner);
+        }
+    }
+
+    /// <summary>Forgets the runners who have been gone too long, and returns their ids.</summary>
+    public IReadOnlyList<int> RemoveLost(DateTime nowUtc)
+    {
+        lock (_gate)
+        {
+            var gone = _runners.Where(r => r.Value.LostUtc is { } since && nowUtc - since > WaitForReturn).Select(r => r.Key).ToList();
+            return [.. gone.Select(key => Leave(key)).OfType<int>()];
         }
     }
 
@@ -163,6 +214,6 @@ public sealed class LiveSession(string code, DateTime expiresUtc)
         var now = r.Run.Now();
         return new LiveRunnerDto(r.Id, r.Name, (r.Id - 1) % Colours, Math.Round(now.X, 2), Math.Round(now.Y, 2), r.LastAccuracyM,
             now.SpeedMs is { } v ? Math.Round(v * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DistanceM),
-            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS), r.IsTest);
+            now.FastestMs is { } f ? Math.Round(f * AnalyticsDefaults.KmhPerMs, 1) : null, Math.Round(now.DurationS), r.IsTest, r.LostUtc is not null);
     }
 }

@@ -1,9 +1,10 @@
 import { HubConnectionBuilder, LogLevel, type HubConnection } from "@microsoft/signalr";
 import { useEffect, useState } from "react";
-import type { LiveRunner } from "../../api/types";
+import type { LiveJoined, LiveRunner } from "../../api/types";
 import { useSession } from "../../state/session";
 import type { StageModel } from "../stadium/RunStage";
 import { RUNNER_COLOURS, Track } from "../stadium/track";
+import { retryAfterMs } from "./pocket";
 
 /** Dots play this far behind the newest position, so there is always a next point to glide to. */
 const DELAY_S = 1.3;
@@ -13,11 +14,24 @@ const ROOM_Y_M = 29;
 /** How fast the zoom follows, per position received. */
 const ZOOM_STEP = 0.25;
 
+/** The server says something every four seconds, so after this long without a word the connection is gone. */
+const SILENCE_MS = 10_000;
+
+/** A connection that puts itself back together. A phone tries for as long as the server waits for it; a big screen keeps trying. */
 export function connectLive(token: string | null): HubConnection {
-  return new HubConnectionBuilder()
+  const hub = new HubConnectionBuilder()
     .withUrl("/hubs/live", token ? { accessTokenFactory: () => token } : {})
+    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (c) => retryAfterMs(c.previousRetryCount, token ? 0 : c.elapsedMilliseconds) })
     .configureLogging(LogLevel.Error)
     .build();
+  hub.serverTimeoutInMilliseconds = SILENCE_MS;
+  hub.keepAliveIntervalInMilliseconds = 4000;
+  return hub;
+}
+
+/** Says goodbye before hanging up, so the dot goes at once. Without a goodbye the server waits for the phone to come back. */
+export function leaveLive(hub: HubConnection) {
+  void hub.send("Leave").catch(() => undefined).finally(() => void hub.stop());
 }
 
 /** Everyone on the big screen, as the 3D stage reads them. Positions arrive once a second; the stage draws every frame. */
@@ -62,11 +76,14 @@ export class LiveStage {
   }
 }
 
+/** A runner on the list, and when it was last heard from (by this screen's clock). */
+export interface SeenRunner extends LiveRunner { seenMs: number }
+
 /** Watches a session: the stage for the 3D view and a list for the panel. */
 export function useLiveWatch(code: string | null) {
   const token = useSession((s) => s.token);
   const [stage] = useState(() => new LiveStage());
-  const [runners, setRunners] = useState<LiveRunner[]>([]);
+  const [runners, setRunners] = useState<SeenRunner[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,23 +92,32 @@ export function useLiveWatch(code: string | null) {
     let closed = false;
     const show = (r: LiveRunner) => {
       stage.receive(r);
-      setRunners((all) => [...all.filter((x) => x.id !== r.id), r].sort((a, b) => a.id - b.id));
+      setRunners((all) => [...all.filter((x) => x.id !== r.id), { ...r, seenMs: performance.now() }].sort((a, b) => a.id - b.id));
     };
-    hub.on("runner", show);
-    hub.on("left", (id: number) => {
+    const remove = (id: number) => {
       stage.remove(id);
       setRunners((all) => all.filter((x) => x.id !== id));
-    });
-    hub.onclose(() => { if (!closed) setError("The connection dropped. Reload the page to pick the session up again."); });
-    hub.start()
-      .then(() => hub.invoke<LiveRunner[]>("Watch", code))
-      .then((all) => all.forEach(show))
-      .catch(() => { if (!closed) setError("The live screen couldn't connect."); });
+    };
+    const watch = async () => {
+      const everyone = await hub.invoke<LiveRunner[]>("Watch", code);
+      [...stage.model.tracks.keys()].filter((id) => !everyone.some((r) => r.id === id)).forEach(remove); // left while this screen was away
+      everyone.forEach(show);
+      setError(null);
+    };
+    const failed = () => { if (!closed) setError("The live screen couldn't connect. Reload the page to try again."); };
+    hub.on("runner", show);
+    hub.on("left", remove);
+    hub.on("ended", () => setError("This session has ended."));
+    hub.onreconnecting(() => setError("This screen lost its connection. Trying again…"));
+    hub.onreconnected(() => void watch().catch(failed));
+    hub.onclose(failed);
+    hub.start().then(watch).catch(failed);
     return () => {
       closed = true;
       void hub.stop();
       stage.model.tracks.clear();
       setRunners([]);
+      setError(null);
     };
   }, [code, token, stage]);
 
@@ -117,7 +143,7 @@ export function useTestRunner(code: string | null) {
     let second = 0;
     let timer = 0;
     hub.start()
-      .then(() => hub.invoke("Join", code, "Test runner", true))
+      .then(() => hub.invoke<LiveJoined>("Join", code, "Test runner", true))
       .then(() => {
         const send = () => {
           const at = testPosition(second);
@@ -130,7 +156,7 @@ export function useTestRunner(code: string | null) {
       .catch(() => setOn(false));
     return () => {
       window.clearInterval(timer);
-      void hub.stop();
+      leaveLive(hub);
     };
   }, [on, code]);
   return { on, toggle: () => setOn((v) => !v) };

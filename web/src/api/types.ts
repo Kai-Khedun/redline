@@ -78,4 +78,8 @@ export type LiveInvite = S["LiveInviteDto"];
 /** Sent by the live hub (SignalR), so it isn't in the generated contract. Mirrors LiveRunnerDto. */
 export interface LiveRunner {
   id: number; name: string; colour: number; x: number; y: number; accuracyM: number | null; kmh: number | null; distanceM: number; fastestKmh: number | null; elapsedS: number; isTest: boolean;
+  /** The connection dropped: the dot waits where it was. */
+  signalLost: boolean;
 }
+/** What a phone gets when it joins. The key lets it carry on as the same runner after its connection drops. */
+export interface LiveJoined { runner: LiveRunner; resumeKey: string }

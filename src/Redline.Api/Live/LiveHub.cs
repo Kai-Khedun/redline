@@ -6,7 +6,7 @@ namespace Redline.Api.Live;
 
 /// <summary>
 /// Phones send their position, the big screen receives dots. A phone needs only the session's code; watching needs a
-/// signed-in member of staff. A phone that disconnects is forgotten at once.
+/// signed-in member of staff. A phone that leaves is forgotten at once; one whose connection drops may come back.
 /// </summary>
 public sealed class LiveHub(LiveSessions sessions) : Hub
 {
@@ -17,19 +17,59 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
     /// <summary>Wrong codes before a phone is disconnected, so nobody can find a session by trying codes.</summary>
     private const int MaxWrongCodes = 10;
 
+    /// <summary>Positions a phone may send at once after a break: a little more than one a second for as long as it is waited for.</summary>
+    private const int MaxFixesAtOnce = 150;
+
     /// <summary>A phone joins. Sharing location is the person's own choice, made on the page before this is called.</summary>
-    public async Task<LiveRunnerDto> Join(string code, string name, bool isTest)
+    public async Task<LiveJoinedDto> Join(string code, string name, bool isTest)
     {
         var session = Find(code) ?? throw new HubException("That session has ended, or the code is wrong.");
         if (Context.Items.ContainsKey(SessionKey))
         {
             throw new HubException("This phone has already joined.");
         }
-        var runner = session.Join(Context.ConnectionId, name, isTest) ?? throw new HubException("This session is full.");
+        var joined = session.Join(Context.ConnectionId, name, isTest) ?? throw new HubException("This session is full.");
+        await TakePart(session, joined.Runner);
+        return joined;
+    }
+
+    /// <summary>A phone whose connection dropped is back, on a new connection. Null when it was away too long: it can join again.</summary>
+    public async Task<LiveRunnerDto?> Resume(string code, string resumeKey)
+    {
+        var session = Find(code) ?? throw new HubException("This session has ended.");
+        if (Context.Items.ContainsKey(SessionKey) || session.Resume(Context.ConnectionId, resumeKey) is not { } runner)
+        {
+            return null;
+        }
+        await TakePart(session, runner);
+        return runner;
+    }
+
+    /// <summary>The positions a phone saved up while it had no connection, oldest first. Returns the runner's own numbers after them.</summary>
+    public async Task<LiveRunnerDto?> CatchUp(IReadOnlyList<PhoneFixDto> fixes)
+    {
+        LiveRunnerDto? runner = null;
+        foreach (var fix in fixes.TakeLast(MaxFixesAtOnce))
+        {
+            runner = await Move(fix.Latitude, fix.Longitude, fix.AccuracyM, fix.TimeMs) ?? runner;
+        }
+        return runner;
+    }
+
+    /// <summary>Someone pressed Stop or closed the page: their dot and track are forgotten at once.</summary>
+    public async Task Leave()
+    {
+        if (Joined() is { } session && session.Leave(Context.ConnectionId) is { } id)
+        {
+            await Clients.Group(session.Watchers).SendAsync("left", id);
+        }
+    }
+
+    private async Task TakePart(LiveSession session, LiveRunnerDto runner)
+    {
         Context.Items[SessionKey] = session;
         await Groups.AddToGroupAsync(Context.ConnectionId, session.Phones);
         await Clients.Group(session.Watchers).SendAsync("runner", runner);
-        return runner;
     }
 
     /// <summary>A phone's position. Returns the runner's own numbers, or null if the position couldn't be used.</summary>
@@ -63,10 +103,19 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        // Also after the session has ended: a phone's track is forgotten when it goes, whatever happened first.
-        if (Joined() is { } session && session.Leave(Context.ConnectionId) is { } id)
+        if (Joined() is { } session)
         {
-            await Clients.Group(session.Watchers).SendAsync("left", id);
+            // Whoever stopped said so (Leave), so anyone still here has lost their signal and may come back. Once the session
+            // has ended there is nothing to come back to.
+            bool mayComeBack = sessions.Find(session.Code, DateTime.UtcNow) is not null;
+            if (mayComeBack && session.Lose(Context.ConnectionId, DateTime.UtcNow) is { } runner)
+            {
+                await Clients.Group(session.Watchers).SendAsync("runner", runner);
+            }
+            else
+            {
+                await Leave();
+            }
         }
         await base.OnDisconnectedAsync(exception);
     }
@@ -90,10 +139,10 @@ public sealed class LiveHub(LiveSessions sessions) : Hub
     private LiveSession? Joined() => Context.Items.TryGetValue(SessionKey, out object? session) ? session as LiveSession : null;
 }
 
-/// <summary>Ends sessions that have run their time, and tells their phones to stop and their screens to close.</summary>
+/// <summary>Ends sessions that have run their time, forgets phones that never came back, and tells the phones and screens.</summary>
 public sealed class LiveSessionCleaner(LiveSessions sessions, IHubContext<LiveHub> hub) : BackgroundService
 {
-    private static readonly TimeSpan Every = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(15);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -103,6 +152,10 @@ public sealed class LiveSessionCleaner(LiveSessions sessions, IHubContext<LiveHu
             foreach (var session in sessions.RemoveExpired(DateTime.UtcNow))
             {
                 await hub.Clients.Groups(session.Phones, session.Watchers).SendAsync("ended", stoppingToken);
+            }
+            foreach (var (session, runnerId) in sessions.RemoveLost(DateTime.UtcNow))
+            {
+                await hub.Clients.Group(session.Watchers).SendAsync("left", runnerId, stoppingToken);
             }
         }
     }

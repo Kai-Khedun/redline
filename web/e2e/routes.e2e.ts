@@ -90,7 +90,11 @@ test("live: a phone scans in, moves, and shows up on the big screen", async ({ p
   await phone.getByLabel("Name on the screen").fill("Kai");
   await expectAccessible(phone);
   await expect(page.getByText("Kai")).toHaveCount(0); // nothing is shared before Start
-  await phone.getByRole("checkbox", { name: /18 or older/ }).check();
+  // Under 18, the parent or guardian says yes on the phone first; a yes for one age never counts for the other.
+  await phone.getByRole("radio", { name: "Under 18" }).check();
+  await expect(phone.getByRole("checkbox", { name: /parent or guardian/ })).not.toBeChecked();
+  await expectAccessible(phone);
+  await phone.getByRole("radio", { name: "18 or older" }).check();
   await phone.getByRole("button", { name: /Share my location/ }).click();
   for (let i = 1; i <= 6; i++) {
     await phone.waitForTimeout(700);
@@ -100,6 +104,17 @@ test("live: a phone scans in, moves, and shows up on the big screen", async ({ p
   await expect(row).toContainText("±5 m");
   await expect(row).toContainText(/[1-9]\d* m/);
   await expectAccessible(page);
+
+  // The signal drops: both screens say so, and the same dot carries on when it is back.
+  await context.setOffline(true);
+  await expect(phone.getByText(/^No connection/)).toBeVisible({ timeout: 20_000 });
+  await context.setGeolocation({ latitude: -29.8285 + 7 * 0.00003, longitude: 31.0304, accuracy: 5 });
+  await expect(row).toContainText("no signal", { timeout: 20_000 });
+  await context.setOffline(false);
+  await expect(phone.getByText(/^No connection/)).toHaveCount(0, { timeout: 20_000 });
+  await expect(row).toContainText("±5 m");
+  await expect(row).toHaveCount(1);
+
   await phone.getByRole("button", { name: "Stop sharing" }).click();
   await expect(row).toHaveCount(0); // gone from the screen at once
   await expect(phone.getByText(/Your dot and track are deleted/)).toBeVisible();

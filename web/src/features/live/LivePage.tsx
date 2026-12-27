@@ -2,12 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ApiError, apiDelete, apiPost } from "../../api/client";
-import type { LiveRunner, LiveSession } from "../../api/types";
+import type { LiveSession } from "../../api/types";
 import { RUNNER_COLOURS, sizeNote } from "../stadium/track";
 import { pageAddress } from "../../online/online";
 import { Stage } from "../../ui/Stage";
 import { useWide } from "../../ui/useWide";
-import { useLiveWatch, useTestRunner } from "./useLive";
+import { useLiveWatch, useTestRunner, type SeenRunner } from "./useLive";
 
 const RunStage = lazy(() => import("../stadium/RunStage"));
 
@@ -40,20 +40,36 @@ function Invite({ code }: { code: string }) {
   );
 }
 
-function RunnerRow({ runner, following, onFollow }: { runner: LiveRunner; following: boolean; onFollow: () => void }) {
+/** A phone reports about once a second, so after this long something is in the way. */
+const QUIET_S = 8;
+
+/** The time, once a second, for "no signal for 12 s". */
+function useNow() {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(performance.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function RunnerRow({ runner, now, following, onFollow }: { runner: SeenRunner; now: number; following: boolean; onFollow: () => void }) {
+  const silentS = Math.round((now - runner.seenMs) / 1000);
+  const quiet = runner.signalLost || (runner.accuracyM !== null && silentS >= QUIET_S);
   return (
     <li>
       <button type="button" onClick={onFollow} aria-pressed={following} className={`w-full rounded-2xl px-4 py-3 text-left ${following ? "glass-lit" : "glass hover:bg-white/8"}`}>
         <span className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: RUNNER_COLOURS[runner.colour] }} />
+          <span aria-hidden="true" className={`size-3 rounded-full ${quiet ? "opacity-35" : ""}`} style={{ background: RUNNER_COLOURS[runner.colour] }} />
           <span className="truncate font-medium">{runner.name}</span>
           {runner.isTest && <span className="rounded-full bg-white/10 px-2 text-xs text-muted">simulated</span>}
           <span className="ml-auto text-xs text-muted">{following ? "Following" : "Follow"}</span>
         </span>
         <span className="mt-1.5 flex items-baseline gap-4">
-          <span className="display text-4xl font-semibold tabular-nums">{runner.kmh === null ? "…" : runner.kmh.toFixed(1)}<span className="ml-1 text-base text-muted">km/h</span></span>
+          <span className="display text-4xl font-semibold tabular-nums">{runner.kmh === null || quiet ? "…" : runner.kmh.toFixed(1)}<span className="ml-1 text-base text-muted">km/h</span></span>
           <span className="text-sm text-muted"><span className="num text-text">{runner.distanceM}</span> m</span>
-          <span className="text-sm text-muted">{runner.accuracyM === null ? "finding satellites" : `±${Math.round(runner.accuracyM)} m`}</span>
+          {quiet ? <span className="text-sm text-caution">no signal{silentS >= QUIET_S ? ` for ${silentS} s` : ""}</span>
+            : <span className="text-sm text-muted">{runner.accuracyM === null ? "finding satellites" : `±${Math.round(runner.accuracyM)} m`}</span>}
         </span>
       </button>
     </li>
@@ -75,6 +91,7 @@ export default function LivePage() {
   };
 
   const wide = useWide();
+  const now = useNow();
 
   if (!session) {
     return (
@@ -105,12 +122,12 @@ export default function LivePage() {
       <aside className="mt-5 space-y-5 md:absolute md:inset-y-4 md:right-4 md:mt-0 md:w-76 md:overflow-y-auto md:rounded-2xl md:border md:border-white/12 md:bg-bg/80 md:p-5">
         <Invite code={session.code} />
         {error && <p role="alert" className="text-sm text-flag">{error}</p>}
-        <ul className="space-y-2" aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
+        <ul className="space-y-2" aria-label="Runners">{runners.map((r) => <RunnerRow key={r.id} runner={r} now={now} following={followed === r.id} onFollow={() => follow(r.id)} />)}</ul>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={test.toggle} className="btn-quiet">{test.on ? "Remove the test runner" : "Add a test runner"}</button>
           <button type="button" onClick={() => end.mutate(session.code)} className="btn-quiet">End session</button>
         </div>
-        <p className="text-xs text-muted">Nothing here is saved. When a phone leaves, its dot and track are deleted. Everything else goes when the session ends.</p>
+        <p className="text-xs text-muted">Nothing here is saved. When a player stops, their dot and track are deleted. If a phone loses its connection, its dot waits two minutes for it. Everything else goes when the session ends.</p>
       </aside>
     </div>
   );

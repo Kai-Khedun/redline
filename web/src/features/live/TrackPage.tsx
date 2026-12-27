@@ -1,86 +1,10 @@
-import type { HubConnection } from "@microsoft/signalr";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { ApiError, apiGet } from "../../api/client";
-import type { LiveInvite, LiveRunner } from "../../api/types";
+import type { LiveInvite } from "../../api/types";
 import { RUNNER_COLOURS } from "../stadium/track";
-import { connectLive } from "./useLive";
-
-type Phase = "ready" | "starting" | "running" | "ended";
-
-const WHY: Record<number, string> = {
-  1: "Your phone said no to sharing its location. Allow it for this page in your browser's settings, then try again.",
-  2: "Your phone can't find its position. Go outside, away from tall buildings.",
-  3: "Finding your position is taking a while. Stay outside and give it a moment.",
-};
-
-/** Sends this phone's position while running, and stops completely when asked to. */
-function usePhone(code: string) {
-  const [phase, setPhase] = useState<Phase>("ready");
-  const [me, setMe] = useState<LiveRunner | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const live = useRef<{ hub: HubConnection; watch: number; lock: WakeLockSentinel | null } | null>(null);
-
-  const stop = (next: Phase) => {
-    const l = live.current;
-    live.current = null;
-    if (l) {
-      navigator.geolocation.clearWatch(l.watch);
-      void l.lock?.release().catch(() => undefined);
-      void l.hub.stop();
-    }
-    setPhase(next);
-  };
-  // Closing or leaving the page stops sharing too.
-  useEffect(() => () => {
-    const l = live.current;
-    if (l) {
-      navigator.geolocation.clearWatch(l.watch);
-      void l.hub.stop();
-    }
-  }, []);
-
-  const start = async (name: string) => {
-    setProblem(null);
-    if (!("geolocation" in navigator) || !window.isSecureContext) {
-      setProblem("This page has to be opened over https for your phone to share its location. Ask for the secure address.");
-      return;
-    }
-    setPhase("starting");
-    const hub = connectLive(null);
-    try {
-      await hub.start();
-      setMe(await hub.invoke<LiveRunner>("Join", code, name, false));
-    } catch (e) {
-      setProblem(e instanceof Error && e.message.includes("HubException:") ? e.message.split("HubException:")[1]!.trim() : "That didn't connect. Check the Wi-Fi and try again.");
-      setPhase("ready");
-      void hub.stop();
-      return;
-    }
-    hub.on("ended", () => stop("ended"));
-    hub.onclose(() => { if (live.current) stop("ended"); }); // a lost connection must never look like a live one
-    const watch = navigator.geolocation.watchPosition(
-      ({ coords, timestamp }) => {
-        setProblem(null);
-        void hub.invoke<LiveRunner | null>("Move", coords.latitude, coords.longitude, coords.accuracy, timestamp)
-          .then((r) => (r ? setMe(r) : setProblem("Your position is too rough to use yet. Stay outside and it will settle.")))
-          .catch((e: unknown) => { if (e instanceof Error && e.message.includes("session has ended")) stop("ended"); });
-      },
-      (e) => {
-        setProblem(WHY[e.code] ?? e.message);
-        if (e.code === 1) stop("ready");
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
-    );
-    // Keeps the screen on: phones stop sending positions when it locks.
-    const lock = "wakeLock" in navigator ? await navigator.wakeLock.request("screen").catch(() => null) : null;
-    live.current = { hub, watch, lock };
-    setPhase("running");
-  };
-
-  return { phase, me, problem, start, stop };
-}
+import { usePhone } from "./usePhone";
 
 /** /track/:code: a phone joins a live session. Nothing is shared until Start is pressed. */
 export default function TrackPage() {
@@ -88,7 +12,7 @@ export default function TrackPage() {
   const invite = useQuery<LiveInvite, ApiError>({ queryKey: ["live", code], queryFn: () => apiGet(`/api/live/${encodeURIComponent(code)}`), retry: false });
   const phone = usePhone(code);
   const [name, setName] = useState("");
-  const [allowed, setAllowed] = useState(false);
+  const [age, setAge] = useState<"adult" | "minor" | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void phone.start(name);
@@ -107,15 +31,31 @@ export default function TrackPage() {
           <ul className="mt-6 space-y-2.5 text-sm text-muted">
             <li>Anyone with this session's code may be able to watch. They see the name you type, how you move, how far and how fast, not where you are in the world.</li>
             <li>Your phone sends its position to this Redline server about once a second. Nothing is kept once the session ends.</li>
+            <li>If the connection drops, your phone keeps your last two minutes and sends them when it's back. Your dot waits just as long, then it's deleted.</li>
             <li>Stop any time. Closing this page stops it too.</li>
-            <li>Under 18? Only start if your parent or guardian has said yes.</li>
           </ul>
           <label htmlFor="runner-name" className="mt-8 block text-sm text-muted">Name on the screen</label>
           <input id="runner-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="off" placeholder="First name or nickname" className="field mt-1.5 min-h-13 w-full text-lg" />
-          <label className="mt-5 flex items-start gap-3 text-sm">
-            <input type="checkbox" required checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-volt" />
-            I'm 18 or older, or my parent or guardian has said yes.
-          </label>
+          <fieldset className="mt-6">
+            <legend className="text-sm text-muted">How old are you?</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {([["adult", "18 or older"], ["minor", "Under 18"]] as const).map(([key, label]) => (
+                <label key={key} className={`flex min-h-12 items-center gap-3 rounded-2xl px-4 ${age === key ? "glass-lit" : "glass"}`}>
+                  <input type="radio" name="age" required checked={age === key} onChange={() => setAge(key)} className="size-4 accent-tracking" />{label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {/* Keyed by age, so a yes given for one never counts for the other. */}
+          {age === "minor" && (
+            <div className="mt-4 rounded-2xl border border-tracking/40 bg-tracking/5 p-4 text-sm">
+              <p>Your parent or guardian has to say yes first. Show them this page.</p>
+              <label className="mt-3 flex items-start gap-3">
+                <input type="checkbox" required className="mt-0.5 size-5 shrink-0 accent-volt" />
+                I'm the parent or guardian, and it's fine for this phone to share its location in this session.
+              </label>
+            </div>
+          )}
           <button type="submit" disabled={phone.phase === "starting"} className="btn mt-5 min-h-14 w-full text-lg">{phone.phase === "starting" ? "Connecting…" : "Share my location and start"}</button>
           {phone.problem && <p role="alert" className="mt-4 text-sm text-flag">{phone.problem}</p>}
         </form>
@@ -123,11 +63,11 @@ export default function TrackPage() {
 
       {phone.phase === "running" && phone.me && (
         <div className="my-auto text-center">
-          <p className="flex items-center justify-center gap-2.5 text-lg"><span aria-hidden="true" className="live-dot size-3.5 rounded-full" style={{ background: RUNNER_COLOURS[phone.me.colour] }} />{phone.me.name}</p>
-          <p className="display mt-4 text-[9rem] leading-none font-extrabold tabular-nums">{phone.me.kmh === null ? "…" : phone.me.kmh.toFixed(1)}</p>
+          <p className="flex items-center justify-center gap-2.5 text-lg"><span aria-hidden="true" className={`size-3.5 rounded-full ${phone.online ? "live-dot" : "opacity-40"}`} style={{ background: RUNNER_COLOURS[phone.me.colour] }} />{phone.me.name}</p>
+          <p className="display mt-4 text-[9rem] leading-none font-extrabold tabular-nums">{phone.me.kmh === null || !phone.online ? "…" : phone.me.kmh.toFixed(1)}</p>
           <p className="text-muted">km/h</p>
           <p className="mt-8 text-lg"><span className="num">{phone.me.distanceM}</span> m so far</p>
-          <p className="mt-1 min-h-5 text-sm text-muted" role="status">{phone.problem ?? (phone.me.accuracyM === null ? "Finding your position. Go outside if you're indoors." : `Your phone is accurate to about ${Math.round(phone.me.accuracyM)} m`)}</p>
+          <p className={`mt-1 min-h-10 text-sm ${phone.online ? "text-muted" : "text-caution"}`} role="status">{!phone.online ? "No connection. Keep going: your phone saves your positions and sends them when it's back." : phone.problem ?? (phone.me.accuracyM === null ? "Finding your position. Go outside if you're indoors." : `Your phone is accurate to about ${Math.round(phone.me.accuracyM)} m`)}</p>
           <button type="button" onClick={() => phone.stop("ended")} className="mt-10 min-h-14 w-full rounded-full bg-text px-6 text-lg font-medium text-bg">Stop sharing</button>
           <p className="mt-3 text-sm text-muted">Keep this page open and the screen on.</p>
         </div>

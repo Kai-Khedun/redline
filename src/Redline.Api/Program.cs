@@ -92,7 +92,10 @@ builder.Services.AddSingleton<LiveSessions>();
 builder.Services.AddHostedService<LiveSessionCleaner>();
 builder.Services.AddHostedService<PulseTicker>();
 builder.Services.AddHostedService<WarmUp>();
-builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSignalR()
+    // Often enough for a phone to notice within ten seconds that its connection is gone (useLive.ts counts on it).
+    .AddHubOptions<LiveHub>(o => o.KeepAliveInterval = TimeSpan.FromSeconds(4))
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
 {
