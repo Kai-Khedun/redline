@@ -22,6 +22,8 @@ const FOLLOW_DISTANCE_M = 58;
 /** In a big moment the camera comes this close. */
 const CLOSE_DISTANCE_M = 34;
 const FOLLOW_MOVE_S = 1.6;
+/** Following a player on the near touchline, the camera aims this far inside it, so the pitch fills the picture and not the dark in front of it. */
+const AIM_INSIDE_M = 10;
 const SCENERY_DELAY_MS = 120;
 
 interface Props {
@@ -57,7 +59,7 @@ export default function Pitch3D({ manifest, controller, selectedId, follow, clos
         <PitchModel lengthM={manifest.pitchLengthM} widthM={manifest.pitchWidthM} />
         <Players manifest={manifest} controller={controller} selectedId={selectedId} close={close} reducedMotion={reducedMotion} />
         <MovePicture up={up} />
-        <CameraRig controller={controller} followId={follow ? selectedId : null} distanceM={close ? CLOSE_DISTANCE_M : FOLLOW_DISTANCE_M} reducedMotion={reducedMotion} />
+        <CameraRig controller={controller} followId={follow ? selectedId : null} distanceM={close ? CLOSE_DISTANCE_M : FOLLOW_DISTANCE_M} nearestZ={manifest.pitchWidthM / 2 - AIM_INSIDE_M} reducedMotion={reducedMotion} />
         <KeepSmooth slowFrameS={slowFrameS} onSlow={lower} />
         <WarmUp onReady={() => setFrameloop("always")} />
       </Canvas>
@@ -80,7 +82,7 @@ function Players({ manifest, controller, selectedId, close, reducedMotion }: Omi
 const easeInOutCubic = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
 /** Camera fly-in (skipped with reduced motion), then orbit controls; follow-cam glides the target to the selected player. */
-function CameraRig({ controller, followId, distanceM, reducedMotion }: { controller: PulseController; followId: number | null; distanceM: number; reducedMotion: boolean }) {
+function CameraRig({ controller, followId, distanceM, nearestZ, reducedMotion }: { controller: PulseController; followId: number | null; distanceM: number; nearestZ: number; reducedMotion: boolean }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const fly = useRef<{ startMs: number | null; done: boolean }>({ startMs: null, done: false });
   const goal = useMemo(() => new THREE.Vector3(), []);
@@ -110,7 +112,7 @@ function CameraRig({ controller, followId, distanceM, reducedMotion }: { control
     if (followId === null) return;
     const p = controller.buffer.sample(controller.frameIndex(now))?.players.get(followId);
     if (!p) return;
-    goal.set(p.x, 0, -p.y).sub(c.target).multiplyScalar(Math.min(1, delta * 3));
+    goal.set(p.x, 0, Math.min(nearestZ, -p.y)).sub(c.target).multiplyScalar(Math.min(1, delta * 3));
     c.target.add(goal);
     camera.position.add(goal);
     // Move in once after a selection; from then on the viewer's own zoom is left alone.
