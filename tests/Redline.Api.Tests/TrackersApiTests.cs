@@ -74,14 +74,18 @@ public sealed class TrackersApiTests(ApiFixture api) : IClassFixture<ApiFixture>
             await Task.WhenAll(keys.Select((key, v) => Answer(key, [.. Enumerable.Range(s * SimulatedPlayer.RateHz, SimulatedPlayer.RateHz)
                 .Select(i => new TrackerFixDto(1_797_000_000_000 + i * 100, Lat + 0.3 * i / MetresPerDegree, Lon + v * 0.00002, 1.5))])));
         }
-        await Task.Delay(1000);
+        // The last messages may still be on their way to the screen: a busy computer needs more than a moment.
+        for (int i = 0; i < 300 && (last.Count < players.Count || last.Values.Any(r => r.DistanceM < 56)); i++)
+        {
+            await Task.Delay(100);
+        }
+        await Staff.PostAsJsonAsync($"/api/live/{code}/trackers", new LiveSwitchDto(false)); // before any check can fail, or it would let the other tests' trackers in
 
         Assert.Equal(players.Select(p => p.Name).Order(), last.Keys.Order());
         Assert.All(last.Values, r => { Assert.True(r is { Number: not null, IsTest: false, SignalLost: false }); Assert.InRange(r.DistanceM, 56, 61); Assert.InRange(r.Kmh!.Value, 10.5, 11.1); });
         Assert.InRange(messages, vests * seconds, vests * seconds * 2 + vests); // two a second each, not ten
         Assert.Empty(leaked); // metres only, never a place
 
-        await Staff.PostAsJsonAsync($"/api/live/{code}/trackers", new LiveSwitchDto(false));
         Assert.Empty(await screen.InvokeAsync<List<LiveRunnerDto>>("Watch", code));
         Assert.False(api.Service<LiveSessions>().Find(code, DateTime.UtcNow)!.KnowsAPlace);
     }
