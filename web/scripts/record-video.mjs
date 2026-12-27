@@ -17,15 +17,18 @@ const ONLY = process.argv[3];
 // The live page shows its own address for phones to scan. "redline.example" is reserved for examples and exists nowhere;
 // inside this browser it points at the stack's https port.
 const LIVE_BASE = "https://redline.example";
-const LIVE_HOST = "--host-resolver-rules=MAP redline.example:443 127.0.0.1:8443";
+const LIVE_HOST = `--host-resolver-rules=MAP redline.example:443 127.0.0.1:${process.env.SHOT_LIVE_PORT ?? 8443}`;
 const FPS = 60;
 const BITRATE = 9_000_000;
 const DESKTOP = { width: 1440, height: 810, scale: 4 / 3 }; // drawn at 1920 × 1080
 const WIDE = { width: 1680, height: 945, scale: 8 / 7 }; // the same size, zoomed out: room for the squad above the caption
 const PHONE = { width: 390, height: 844, scale: 1.1 };
+// A real window records two to three times as many frames a second as a headless one. It sits off the edge of the screen,
+// so it isn't in the way, and is told to keep drawing there.
+const OFF_SCREEN = ["--window-position=-4000,0", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"];
 const frames = mkdtempSync(join(tmpdir(), "redline-video-"));
 
-const browser = await chromium.launch({ channel: process.env.SHOT_BROWSER ?? "msedge", args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", LIVE_HOST] });
+const browser = await chromium.launch({ channel: process.env.SHOT_BROWSER ?? "msedge", headless: false, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", ...OFF_SCREEN, LIVE_HOST] });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const json = (r) => r.json();
 const { athletes } = await fetch(`${BASE}/api/auth/options`).then(json);
@@ -154,10 +157,10 @@ const scenes = [
     await page.getByRole("button", { name: "Start a live session" }).click();
     await wait(800);
   }, act: async (page, say) => {
-    say("Or scan the code and run live (test runner shown)");
+    say("Then the whole squad, live (simulated vests shown)");
     await wait(1500);
-    await click(page, page.getByRole("button", { name: /test runner/i }));
-    await wait(6000);
+    await click(page, page.getByRole("switch", { name: /Ten simulated vests/ }));
+    await wait(8000);
   }, after: (page) => page.getByRole("button", { name: "End session" }).click() },
   { name: "player app", role: "Athlete", athlete: "Sipho Ndlovu", url: "/me", view: PHONE, act: async (page, say) => {
     say("Players get their own week, in plain words");
@@ -198,7 +201,8 @@ async function film({ name, role, athlete, url, view = DESKTOP, base, ready, act
   await page.context().close();
   const start = shots[0].s;
   const lengthS = shots[shots.length - 1].s - start;
-  console.log(`${name}: ${lengthS.toFixed(1)} s, ${Math.round(shots.length / lengthS)} frames a second`);
+  const gaps = shots.slice(1).map((f, i) => f.s - shots[i].s).sort((a, b) => a - b); // still pictures send no frames, so the middle gap says how smooth the motion is
+  console.log(`${name}: ${lengthS.toFixed(1)} s, ${Math.round(1 / gaps[Math.floor(gaps.length / 2)])} frames a second while moving`);
   return { name, phone: view === PHONE, lengthS, shots: shots.map((f) => ({ file: f.file, s: f.s - start })), captions: captions.map((c) => ({ text: c.text, s: Math.max(0, c.s - start) })) };
 }
 

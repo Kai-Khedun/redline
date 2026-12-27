@@ -98,7 +98,7 @@ cd web; npm test
 
 ## Quality
 
-- **Tests:** 310 .NET tests and 88 web tests. 23 browser tests cover every main page and click through the whole demo, and 6 more check the online copy before it is published.
+- **Tests:** 368 .NET tests and 118 web tests. 26 browser tests cover every main page and click through the whole demo, and 6 more check the online copy before it is published.
 - **Accessibility:** no automated WCAG 2.1 AA violations (axe) on the main pages; reduced motion is honoured and tested.
 - **Speed:** Lighthouse performance is 97–100 on all twelve pages measured (the middle of three runs each, on a quiet laptop). The 3D match replay drops when the machine is busy: 77 in an earlier run. Accessibility scores 100, except 96 on the planner and sometimes the replay: while their dots and names slide past each other, some are briefly too close together to tap.
 

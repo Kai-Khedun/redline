@@ -16,7 +16,7 @@ const BASE = process.env.SHOT_BASE_URL ?? "http://localhost:8090";
 // The live page shows its own address for phones to scan. "redline.example" is reserved for examples and exists nowhere;
 // inside this browser it points at the stack's https port.
 const LIVE_BASE = "https://redline.example";
-const LIVE_HOST = "--host-resolver-rules=MAP redline.example:443 127.0.0.1:8443";
+const LIVE_HOST = `--host-resolver-rules=MAP redline.example:443 127.0.0.1:${process.env.SHOT_LIVE_PORT ?? 8443}`;
 const OUT = process.argv[2] ?? "../docs/images";
 const ONLY = process.argv[3];
 mkdirSync(OUT, { recursive: true });
@@ -61,6 +61,7 @@ const shots = [
   { name: "landing-sprint", role: null, url: "/", wait: 2000,
     before: async (page) => {
       // The middle of the second scene, once the camera has settled behind the player.
+      await page.locator('[data-chapter="1"]').waitFor();
       await page.evaluate(() => { const b = document.querySelector('[data-chapter="1"]').getBoundingClientRect(); scrollTo(0, scrollY + b.top + b.height / 2 - innerHeight / 2); });
       await page.waitForTimeout(6500);
     } },
@@ -78,8 +79,8 @@ const shots = [
   { name: "live", role: "Coach", url: "/live", wait: 1500, view: { base: LIVE_BASE },
     before: async (page) => {
       await page.getByRole("button", { name: "Start a live session" }).click();
-      await page.getByRole("button", { name: /test runner/i }).click();
-      await page.waitForTimeout(6000);
+      await page.getByRole("switch", { name: /Ten simulated vests/ }).check();
+      await page.waitForTimeout(9000);
     } },
   { name: "player-360", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 3000 },
   { name: "player-science", role: "HeadOfPerformance", url: `/players/${id("Sipho Ndlovu")}`, wait: 2000,
@@ -147,9 +148,7 @@ async function takeGif() {
   console.log("saved pulse.gif", Math.round(gif.bytes().length / 1024), "kB");
 }
 
-// Pages without the 3D pitch are light, so they run side by side; the two Pulse captures need the GPU to themselves.
-const wanted = shots.filter((s) => !ONLY || s.name.includes(ONLY));
-await Promise.all(wanted.filter((s) => s.name !== "pulse").map(takeShot));
-for (const shot of wanted.filter((s) => s.name === "pulse")) await takeShot(shot);
+// One at a time: most pages draw in 3D, and pages sharing a GPU aren't ready when their picture is taken.
+for (const shot of shots.filter((s) => !ONLY || s.name.includes(ONLY))) await takeShot(shot);
 if (!ONLY || ONLY === "gif") await takeGif();
 await browser.close();

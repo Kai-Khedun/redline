@@ -226,7 +226,7 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 | `Redline.Domain` | The things in the system: athletes, sessions, injuries, consent |
 | `Redline.Analytics` | Every formula. No database, no clock, no internet |
 | `Redline.Infrastructure` | The database and its migrations; turns stored data into the analytics' input |
-| `Redline.Api` | 71 operations, sign-in, roles, the match replay, vest files, live phones and trackers |
+| `Redline.Api` | 72 operations, sign-in, roles, the match replay, vest files, live phones and trackers |
 | `Redline.Seeder` | Generates the fictional season, the same every time |
 | `Redline.Browser` | The planner, the replay and the run reader compiled for the browser, for the online copy |
 | `web` | The React app: Tailwind for styling, three.js for the stadium |
@@ -245,11 +245,11 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 
 | Check | Result |
 |---|---|
-| Formula tests, with hand-worked answers | 171 pass |
+| Formula tests, with hand-worked answers | 194 pass |
 | Season generator tests | 56 pass |
-| API tests against a real database, including who may see what | 95 pass |
-| Web tests | 102 pass |
-| Browser tests: every main page, plus the whole demo clicked through | 24 pass |
+| API tests against a real database, including who may see what | 118 pass |
+| Web tests | 118 pass |
+| Browser tests: every main page, plus the whole demo clicked through | 26 pass |
 | The public mode, as a stranger would use it | 3 pass |
 | The online copy, opened as a visitor before it is published | 6 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
