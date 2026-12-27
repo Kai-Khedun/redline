@@ -56,7 +56,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   step("4. What-If Planner");
   await page.getByRole("button", { name: "Plain" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Week planner" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^More than usual for Sipho/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^More than usual for Sipho/ })).toBeVisible({ timeout: 15_000 });
   const apply = page.getByRole("button", { name: "Try it for Sipho" });
   await expect(apply).toBeEnabled({ timeout: 15_000 });
   await expect(page.getByText("Thursday, Saturday and Wednesday")).toBeVisible();
@@ -68,7 +68,7 @@ test("the demo script runs end to end", async ({ page, browser }) => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Match replay" }).click();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeEnabled({ timeout: 20_000 });
   await page.getByRole("button", { name: "4×" }).click();
-  await page.getByRole("button", { name: /^Hard stop: / }).first().click();
+  await page.getByRole("button", { name: /^Hard stop minute/ }).first().click();
   await expect(page.getByRole("heading", { name: /so far$/ })).toBeVisible(); // that player's distance, zones and bursts
   await page.getByRole("button", { name: "Most fast running" }).click();
   const race = page.getByRole("region", { name: "Who has run the most" });

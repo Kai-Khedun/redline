@@ -32,6 +32,12 @@ function SpeedCurve({ moment }: { moment: PulseMoment }) {
   );
 }
 
+/** "25 → 4" on screen, "25 to 4" out loud. */
+function Spoken({ text }: { text: string }) {
+  const [from, to] = text.split(" → ");
+  return to ? <>{from} <span aria-hidden="true">→</span><span className="sr-only">to</span> {to}</> : <>{from}</>;
+}
+
 /** The match's biggest bursts, hardest stops and fastest sprints: press one to watch it, slowed down at the hardest point. */
 export function Moments({ manifest, reel }: { manifest: PulseManifest; reel: Reel }) {
   const science = useView((v) => v.science);
@@ -65,16 +71,15 @@ export function Moments({ manifest, reel }: { manifest: PulseManifest; reel: Ree
           return (
             <li key={`${m.kind}-${m.objectId}`} className="w-60 shrink-0 snap-start">
               <button type="button" aria-pressed={now} onClick={() => reel.start([m])}
-                aria-label={`${kindOf(m).one}: ${player?.displayName}, ${headline(m).replace("→", "to")} km/h ${detail(m)}, minute ${minute}`}
                 className={`h-full w-full rounded-2xl border p-4 text-left transition-colors ${now ? "border-white/40 bg-white/12" : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"}`}>
                 <span className="flex items-center justify-between text-xs text-muted">
                   <span className="flex items-center gap-2 text-text"><span aria-hidden="true" className="size-2 rounded-full" style={{ background: kindOf(m).colour }} />{kindOf(m).one}</span>
-                  <span className="num">{minute}'</span>
+                  {" "}<span className="num"><span className="sr-only">minute </span>{minute}'</span>{" "}
                 </span>
                 <SpeedCurve moment={m} />
-                <span className="display mt-3 block text-4xl leading-none font-extrabold whitespace-nowrap tabular-nums">{headline(m)}<span className="ml-1.5 text-base font-semibold text-muted">km/h</span></span>
-                <span className="mt-1.5 block text-sm text-text/80">{detail(m)}{science && m.kind !== "Sprint" && <span className="num ml-1.5 text-xs text-muted">{fmt(Math.abs(m.toMs - m.fromMs) / m.durationS, 1)} m/s²</span>}</span>
-                <span className="mt-3 block truncate border-t border-white/8 pt-3 text-sm"><span className="num mr-1.5 text-muted">{player?.shirtNumber}</span>{player?.displayName}</span>
+                <span className="display mt-3 block text-4xl leading-none font-extrabold whitespace-nowrap tabular-nums"><Spoken text={headline(m)} />{" "}<span className="ml-1 text-base font-semibold text-muted">km/h</span>{" "}</span>
+                <span className="mt-1.5 block text-sm text-text/80">{detail(m)}{science && m.kind !== "Sprint" && <span className="num ml-1.5 text-xs text-muted">{fmt(Math.abs(m.toMs - m.fromMs) / m.durationS, 1)} m/s²</span>}{" "}</span>
+                <span className="mt-3 block truncate border-t border-white/8 pt-3 text-sm"><span className="num mr-1 text-muted">{player?.shirtNumber}</span>{" "}{player?.displayName}</span>
               </button>
             </li>
           );

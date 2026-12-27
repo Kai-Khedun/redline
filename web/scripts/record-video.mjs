@@ -134,8 +134,8 @@ const scenes = [
       await wait(9300); // three seconds in, slow motion through the hardest point, and out again
     };
     say("A real match, and the moments that hit hardest");
-    await watch(/^Hard stop: Neo/);
-    await watch(/^Burst: Musa/);
+    await watch(/^Hard stop .*Neo/);
+    await watch(/^Burst .*Musa/);
     say("Every metre, split by how fast it was run");
     await page.locator("[aria-labelledby=effort]").evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - 80, behavior: "smooth" }));
     await wait(5200);

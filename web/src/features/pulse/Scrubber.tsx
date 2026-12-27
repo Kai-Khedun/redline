@@ -54,7 +54,7 @@ export function Scrubber({ manifest, hud, onPlay, onPause, onSeek, onSpeed }: {
         </button>
         <div className="flex gap-1" role="group" aria-label="Playback speed">
           {SPEEDS.map((s) => (
-            <button key={s} type="button" aria-label={s === SLOW_MOTION ? "Slow motion" : undefined} onClick={() => onSpeed(s)} aria-pressed={hud.speed === s}
+            <button key={s} type="button" aria-label={s === SLOW_MOTION ? "¼× slow motion" : undefined} onClick={() => onSpeed(s)} aria-pressed={hud.speed === s}
               className={`num min-h-9 min-w-9 rounded-full px-2 text-xs ${hud.speed === s ? "bg-white/15 text-text" : "text-muted hover:text-text"}`}>
               {s === SLOW_MOTION ? "¼" : s}×
             </button>

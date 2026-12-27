@@ -72,7 +72,7 @@ describe("Scrubber", () => {
     render(<Scrubber manifest={manifest} hud={hud} onPlay={() => {}} onPause={() => {}} onSeek={() => {}} onSpeed={onSpeed} />);
     await userEvent.click(screen.getByRole("button", { name: "16×" }));
     expect(onSpeed).toHaveBeenCalledWith(16);
-    await userEvent.click(screen.getByRole("button", { name: "Slow motion" }));
+    await userEvent.click(screen.getByRole("button", { name: "¼× slow motion" }));
     expect(onSpeed).toHaveBeenLastCalledWith(0.25);
     expect(screen.getByRole("slider", { name: "Replay position" })).toHaveAttribute("aria-valuetext", "0:12 of 1:39 playing time");
   });
@@ -89,9 +89,9 @@ describe("Moments", () => {
   it("says what happened in words and plays the one you press", async () => {
     const r = reel();
     render(<Moments manifest={manifest} reel={r} />);
-    await userEvent.click(screen.getByRole("button", { name: "Hard stop: Sipho Ndlovu, 25 to 4 km/h in 1.3 seconds, minute 2" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Hard stop minute\s*2'\s*25 to 4 km\/h\s*in 1\.3 seconds\s*\d+ Sipho Ndlovu$/ }));
     expect(r.start).toHaveBeenCalledWith([manifest.moments[0]]);
-    expect(screen.getByRole("button", { name: "Sprint: Thabo Mkhize, 31.3 km/h top speed in a 42 metre sprint, minute 3" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Sprint minute\s*3'\s*31\.3 km\/h\s*top speed in a 42 metre sprint\s*\d+ Thabo Mkhize$/ })).toBeInTheDocument();
   });
 
   it("shows one kind at a time and plays them all", async () => {
