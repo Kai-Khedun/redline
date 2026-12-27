@@ -35,7 +35,7 @@ function MyLine({ me }: { me: Me }) {
     <Stage title={`Hi ${me.firstName}`}
       lead={nudge ? "Five quick questions are waiting below. There are no right answers." : shown && <span className="text-text first-letter:uppercase">{shown.text}</span>}
       aside={me.reminder && <p className="text-sm text-muted">Check-in reminder at {me.reminder}</p>}>
-      {lines.isPending && <div className="h-52 md:h-72"><Loading label="Drawing your line" /></div>}
+      {lines.isPending && <div className="h-[25.3rem] md:h-[25rem]"><Loading label="Drawing your line" /></div>}
       {lines.isError && <div className="mt-6"><QueryError error={lines.error} /></div>}
       {shown && (
         <>

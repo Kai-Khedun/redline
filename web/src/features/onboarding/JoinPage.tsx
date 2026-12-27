@@ -17,9 +17,9 @@ const DONE = new Set(["Complete", "NotRequired"]);
 /** Mobile-first wrapper for the athlete's and guardian's links: no staff navigation, big touch targets. */
 export function PhoneShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <div aria-hidden="true" className="night" />
-      <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6">{children}</main>
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16 pt-6">{children}</main>
       <footer className="mx-auto max-w-md px-4 pb-6 text-center text-[11px] text-muted">Redline demo: fictional club and athletes. Data stays in this demo.</footer>
     </div>
   );

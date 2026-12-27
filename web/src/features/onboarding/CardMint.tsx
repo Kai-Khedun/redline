@@ -133,7 +133,7 @@ export function CardMintStep({ token }: { token: string }) {
   return (
     <MotionConfig reducedMotion="user">
     <div className="space-y-5">
-      <h2 className="display text-5xl leading-none font-extrabold uppercase">{data.minted ? "Your Athlete Card" : "Mint your card"}</h2>
+      <h2 className="display text-5xl leading-none font-extrabold whitespace-nowrap uppercase">{data.minted ? "Your Athlete Card" : "Mint your card"}</h2>
       {data.minted ? <AthleteCardView card={data} animate={!reduced && mint.isSuccess} /> : (
         <p className="text-sm text-muted">Your baseline tests become your card: {rated} of 6 qualities can be rated from the tests you've done.</p>
       )}

@@ -69,7 +69,7 @@ export function Moments({ manifest, reel }: { manifest: PulseManifest; reel: Ree
           const now = reel.moment?.peakIndex === m.peakIndex && reel.moment.objectId === m.objectId;
           const minute = Math.floor(m.clockS / 60) + 1;
           return (
-            <li key={`${m.kind}-${m.objectId}`} className="w-60 shrink-0 snap-start">
+            <li key={`${m.kind}-${m.objectId}`} className="relative w-60 shrink-0 snap-start">
               <button type="button" aria-pressed={now} onClick={() => reel.start([m])}
                 className={`h-full w-full rounded-2xl border p-4 text-left transition-colors ${now ? "border-white/40 bg-white/12" : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"}`}>
                 <span className="flex items-center justify-between text-xs text-muted">
