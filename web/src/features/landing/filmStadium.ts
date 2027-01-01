@@ -1,3 +1,4 @@
+import { fit } from "../../ui/line/light";
 import type { View } from "./filmScene";
 
 // The still part of the landing film, drawn by the graphics chip: the grass with its lines, and the crowd. The seats and
@@ -110,8 +111,8 @@ export class FilmStadium {
   private empty = false;
 
   /** Null when the browser has no WebGL 2. */
-  static create(canvas: HTMLCanvasElement, lengthM: number, widthM: number): FilmStadium | null {
-    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+  static create(canvas: HTMLCanvasElement | OffscreenCanvas, lengthM: number, widthM: number): FilmStadium | null {
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }) as WebGL2RenderingContext | null;
     return gl ? new FilmStadium(gl, lengthM / 2, widthM / 2) : null;
   }
 
@@ -140,6 +141,7 @@ export class FilmStadium {
   /** `fade` is 1 for the match and 0 when another picture is showing; then nothing is drawn at all. */
   draw(view: View, width: number, height: number, ratio: number, timeS: number, fade: number) {
     const { gl } = this;
+    fit(gl.canvas, Math.round(width * ratio), Math.round(height * ratio));
     if (fade <= 0.01 && this.empty) return;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -162,6 +164,11 @@ export class FilmStadium {
     gl.uniform1f(this.place(this.ground, "fade"), fade);
     gl.bindVertexArray(this.corners);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /** Gives the graphics chip back. A browser only keeps a few drawings open at once. */
+  stop() {
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
   private place(of: WebGLProgram, name: string): WebGLUniformLocation | null {

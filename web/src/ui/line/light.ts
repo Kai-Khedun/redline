@@ -110,8 +110,8 @@ export class LineLight {
   private plan = 2;
 
   /** Null when the browser has no WebGL 2: the plain drawing stays. */
-  static create(canvas: HTMLCanvasElement): LineLight | null {
-    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
+  static create(canvas: HTMLCanvasElement | OffscreenCanvas): LineLight | null {
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }) as WebGL2RenderingContext | null;
     return gl ? new LineLight(gl) : null;
   }
 
@@ -159,14 +159,17 @@ export class LineLight {
   }
 
   /**
+   * @param box the size of the canvas, in CSS pixels
    * @param plot where the line goes
    * @param dense device pixels per CSS pixel
    * @param look seconds passed, how much of the line has arrived (0 to 1.06), the colour outside the range, and whether today beats
    */
-  draw(plot: Plot, dense: number, look: { time: number; shown: number; alarm: readonly [number, number, number]; alert: boolean }): void {
+  draw(box: { width: number; height: number }, plot: Plot, dense: number, look: { time: number; shown: number; alarm: readonly [number, number, number]; alert: boolean }): void {
     const { gl, places } = this;
     if (!places) return;
-    const { width, height } = gl.canvas;
+    const width = Math.round(box.width * dense);
+    const height = Math.round(box.height * dense);
+    fit(gl.canvas, width, height);
     gl.viewport(0, 0, width, height);
     gl.useProgram(this.program);
     gl.uniform4f(places["plot"]!, (plot.left + ROOM) * dense, height - (plot.top + plot.height + ROOM) * dense, plot.width * dense, plot.height * dense);
@@ -181,4 +184,15 @@ export class LineLight {
     gl.uniform1f(places["plan"]!, this.plan);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
+
+  /** Gives the graphics chip back. A browser only keeps a few drawings open at once. */
+  stop(): void {
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+}
+
+/** Only when the size changed: setting it also wipes the canvas. */
+export function fit(canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number): void {
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
 }

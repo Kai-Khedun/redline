@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { stadiumOn } from "../../graphics/graphics";
 import { publicFile } from "../../online/online";
+import { fit } from "../../ui/line/light";
 import { ClipClock, drawFilm, readClip, type Moment, type Movement, type OpeningClip } from "./filmScene";
-import { FilmStadium } from "./filmStadium";
 
 /** The match opens here, and with reduced motion it is a still photo of this second. */
 const STILL_S = 9;
@@ -52,20 +53,23 @@ export function chapterAt(centres: number[], middle: number): number {
 
 /**
  * The full-screen film behind the landing and sign-in pages, on two canvases: the stadium underneath, drawn by the
- * graphics chip, and the dots, trails and charts on top. It reads the scroll position itself: each chapter section marked with
+ * graphics chip on a second thread, and the dots, trails and charts on top. It reads the scroll position itself: each chapter section marked with
  * data-chapter is one picture, and scrolling from one to the next moves the dots between them. With reduced motion
  * nothing plays and the pictures switch without the journey in between.
  */
 export function FilmCanvas({ movement }: { movement: Movement | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stadiumRef = useRef<HTMLCanvasElement>(null);
+  const stadiumRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     const under = stadiumRef.current;
     if (!canvas || !ctx || !under || !movement) return;
-    const stadium = FilmStadium.create(under, movement.lengthM, movement.widthM);
+    const surface = document.createElement("canvas");
+    surface.className = "h-full w-full";
+    under.replaceChildren(surface);
+    const stadium = stadiumOn(surface, movement.lengthM, movement.widthM);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const started = performance.now();
     let pointer = 0;
@@ -88,11 +92,7 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
       previous = now;
       if (++frames > FRAMES_TO_JUDGE && averageMs > SLOW_FRAME_MS) light = true; // stays light: no flicker back and forth
       const ratio = light ? 1 : Math.min(2, window.devicePixelRatio || 1);
-      for (const layer of [canvas, under]) {
-        if (layer.width === Math.round(width * ratio) && layer.height === Math.round(height * ratio)) continue;
-        layer.width = Math.round(width * ratio);
-        layer.height = Math.round(height * ratio);
-      }
+      fit(canvas, Math.round(width * ratio), Math.round(height * ratio));
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const target = chapterAt(centres, window.scrollY + window.innerHeight / 2);
       // Glide to the scroll position, so a mouse wheel's jumps don't show.
@@ -128,6 +128,7 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
     still.addEventListener("change", redraw);
     return () => {
       cancelAnimationFrame(request);
+      stadium?.stop();
       window.removeEventListener("pointermove", onPointer);
       page.disconnect();
       window.removeEventListener("scroll", redraw);
@@ -138,7 +139,7 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
   const layer = "pointer-events-none fixed inset-0 h-full w-full";
   return (
     <>
-      <canvas ref={stadiumRef} aria-hidden="true" className={`${layer} opacity-0 transition-opacity duration-700 motion-reduce:transition-none`} />
+      <div ref={stadiumRef} aria-hidden="true" className={`${layer} opacity-0 transition-opacity duration-700 motion-reduce:transition-none`} />
       <canvas ref={canvasRef} aria-hidden="true" className={layer} />
     </>
   );

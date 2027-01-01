@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { UsualLine } from "../../api/types";
 import { fmt, formatShortDate } from "../format";
 import { AREAS } from "./areas";
-import { LineLight, ROOM, type Plot } from "./light";
+import { lineOn } from "../../graphics/graphics";
+import { ROOM, type Plot } from "./light";
 import { between, paths, shapeOf, type Plan, type Shape } from "./shape";
 
 /** The line arrives from the left once; after that it flows from one area or player into the next. */
@@ -53,7 +54,7 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
   const { today, at } = plan ?? {};
   const shape = useMemo(() => shapeOf(line.points, area.badSide, today && at ? { today, at } : undefined), [line.points, area.badSide, today, at]);
   const box = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const glow = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [lit, setLit] = useState(false);
   const [near, setNear] = useState<number | null>(null);
@@ -71,11 +72,15 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
 
   useEffect(() => {
     const holder = box.current;
-    const surface = canvas.current;
-    if (!holder || !surface) return;
-    const light = LineLight.create(surface);
+    const under = glow.current;
+    if (!holder || !under) return;
+    const surface = document.createElement("canvas");
+    surface.className = "h-full w-full";
+    under.replaceChildren(surface);
+    const light = lineOn(surface);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     let plot = plotIn(1, 1);
+    let canvas = { width: 1, height: 1 };
     let dense = 1;
     let request = 0;
     let rest = 0;
@@ -85,12 +90,11 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
     let now: Shape | null = null;
     let changed = 0;
     let began = 0;
-    let resized = true;
 
     const draw = (at: number) => {
       request = 0;
       const { shape: target, alarm, alert: beats } = wanted.current;
-      if (!light || !visible) return;
+      if (!light || light.ready === null || !visible) return;
       if (!light.ready || !target) {
         request = requestAnimationFrame(draw);
         return;
@@ -111,12 +115,7 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
         now = flow < 1 ? between(from!, to, ease(flow)) : to;
         light.load(now);
       }
-      if (resized) {
-        surface.width = Math.round((holder.clientWidth + 2 * ROOM) * dense);
-        surface.height = Math.round((holder.clientHeight + 2 * ROOM) * dense);
-        resized = false;
-      }
-      light.draw(plot, dense, { time: moving ? at / 1000 : 0, shown, alarm, alert: beats && moving });
+      light.draw(canvas, plot, dense, { time: moving ? at / 1000 : 0, shown, alarm, alert: beats && moving });
       if (flow < 1 || shown < ALL_SHOWN) request = requestAnimationFrame(draw);
       else if (moving) rest = window.setTimeout(start, DRIFT_REST_MS);
       // Without motion nothing changes any more: it sleeps until there is another line or another size.
@@ -130,7 +129,7 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
     const measure = new ResizeObserver(() => {
       dense = Math.min(2, window.devicePixelRatio || 1);
       plot = plotIn(holder.clientWidth, holder.clientHeight);
-      resized = true;
+      canvas = { width: holder.clientWidth + 2 * ROOM, height: holder.clientHeight + 2 * ROOM };
       setSize({ width: holder.clientWidth, height: holder.clientHeight });
       start();
     });
@@ -148,6 +147,7 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
       wake.current = () => {};
       window.clearTimeout(rest);
       cancelAnimationFrame(request);
+      light?.stop();
     };
   }, []);
 
@@ -174,7 +174,7 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
   return (
     <div ref={box} role="img" aria-label={label ?? describe(line)} className={`relative ${className}`}
       onPointerMove={(e) => look(e.clientX)} onPointerDown={(e) => look(e.clientX)} onPointerLeave={() => setNear(null)}>
-      <canvas ref={canvas} className={`pointer-events-none absolute max-w-none transition-opacity duration-300 print:hidden ${lit ? "" : "opacity-0"}`}
+      <div ref={glow} className={`pointer-events-none absolute max-w-none transition-opacity duration-300 print:hidden ${lit ? "" : "opacity-0"}`}
         style={{ inset: -ROOM, width: `calc(100% + ${2 * ROOM}px)`, height: `calc(100% + ${2 * ROOM}px)` }} />
       {size.width > 0 && (
         <svg width={size.width} height={size.height} className="absolute inset-0 overflow-visible">
