@@ -253,12 +253,12 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 | The public mode, as a stranger would use it | 3 pass |
 | The online copy, opened as a visitor before it is published | 6 pass |
 | Accessibility (WCAG 2.1 AA, automated) | No violations on the main pages |
-| Page speed (Lighthouse, 0–100) | 83–100 on nine desktop pages, 68–83 on three phone pages. Accessibility 100 on all twelve |
+| Page speed (Lighthouse, 0–100) | 100 on nine desktop pages; 100, 93 and 92 on three phone pages. Accessibility 100 on all twelve |
 | Putting it on a server | Practised on a stand-in server: first time, update, and a fresh season. Not yet on a real one |
 
 An automated accessibility check catches common problems, not all of them. The app also honours the "reduce motion" setting.
 
-The speed scores are the middle of three runs each, on a laptop with other work going on. They were 97 or higher before the glowing lines and the landing film moved to the graphics chip. Starting that takes about 0.3 seconds on the first visit, and Lighthouse multiplies it by four to imitate a slow phone. In return, everything after it is smoother: Today, the player page, the planner and return to play run at 235 frames a second or more on a 240 Hz screen.
+The speed scores are the middle of three runs each. A busy laptop lowers them: single runs of the landing page went as low as 60 while other programs were working. The glowing lines and the landing stadium are drawn on a second thread. Starting the graphics chip takes about 0.3 seconds on a first visit, and now only that thread waits for it. If it can't draw, or stops, a plain line takes its place. On a 240 Hz screen the landing page draws about 230 frames a second.
 
 To run them:
 

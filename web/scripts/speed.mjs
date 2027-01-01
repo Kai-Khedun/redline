@@ -134,7 +134,7 @@ for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => (wanted.len
   const { chip, ...result } = await page.evaluate(countFrames, MEASURE_MS);
   if (thread) {
     const { drawings, pictures } = await thread.evaluate(() => self.speed);
-    result.drawings += Math.round(drawings / ((result.fps * MEASURE_MS) / 1000));
+    result.drawings += Math.round(drawings / Math.max(1, pictures)); // for one picture, like the page's own
     result.secondThreadPicturesPerSecond = Math.round(pictures / (MEASURE_MS / 1000));
   }
   await during;
