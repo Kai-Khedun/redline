@@ -33,6 +33,8 @@ function graphics(): Worker {
   };
   worker.onerror = () => {
     for (const id of ready.keys()) ready.set(id, null);
+    worker?.terminate();
+    worker = null;
   };
   return worker;
 }
@@ -43,7 +45,7 @@ function away(canvas: HTMLCanvasElement, start: { kind: "line" } | { kind: "stad
   ready.set(id, false);
   const offscreen = canvas.transferControlToOffscreen();
   graphics().postMessage({ id, do: "start", canvas: offscreen, ...start } satisfies ToGraphics, [offscreen]);
-  const send = (message: ToGraphics) => graphics().postMessage(message);
+  const send = (message: ToGraphics) => worker?.postMessage(message);
   return {
     get ready() { return ready.get(id) ?? null; },
     load: (shape: Shape) => send({ id, do: "load", shape }),

@@ -38,7 +38,7 @@ Three rules shaped every decision.
 
 1. **A player is compared with himself.** A sleep score of 3 means nothing until you know this player usually scores 4. Baselines are per athlete, never squad averages.
 2. **A flag starts a conversation.** Redline doesn't predict injuries and never shows a risk percentage, because the research doesn't support one. It says what changed, by how much, and what that does *not* mean.
-3. **Missing data is shown as missing.** If there isn't enough history for a number, the screen says so and says when it unlocks. It never shows a zero or a guess.
+3. **Missing data is shown as missing.** If there isn't enough history for a number, the screen says so and says when it unlocks. It never shows a zero in its place. One thing is estimated, and marked: a missing effort rating is filled in from team-mates' ratings of the same session.
 
 ## The screens
 
@@ -82,7 +82,7 @@ The squad stands in formation below. Players who need attention are lit and the 
 
 One player in full. Your line fills the top of the page and opens on whatever stands out most, with a tile for each area: morning answers, heart-rate variability, jump tests and training. Clicking a tile moves the line and opens the chart behind it. A coach gets words instead of a line for the health areas, and the server never sends those numbers to a coach at all.
 
-The readiness index starts at 100 and loses points for each signal below his normal. The bars show where the points went, and they always add up to the number shown. The tabs hold training, mornings (check-ins and heart-rate variability), jump tests, medical history and growth for under-18s. Every chart has an **ⓘ** with the formula, the source and what the number doesn't mean.
+The readiness index starts at 100 and loses points for each signal that is off his normal. The bars show where the points went, and they always add up to the number shown. The tabs hold training, mornings (check-ins and heart-rate variability), jump tests, medical history and growth for under-18s. Every chart has an **ⓘ** with the formula, the source and what the number doesn't mean.
 
 ### Your run
 
@@ -248,7 +248,7 @@ Browser (React)  ──HTTP──►  API (.NET 10)  ──►  PostgreSQL
 | Formula tests, with hand-worked answers | 194 pass |
 | Season generator tests | 56 pass |
 | API tests against a real database, including who may see what | 119 pass |
-| Web tests | 119 pass |
+| Web tests | 122 pass |
 | Browser tests: every main page, plus the whole demo clicked through | 26 pass |
 | The public mode, as a stranger would use it | 3 pass |
 | The online copy, opened as a visitor before it is published | 6 pass |

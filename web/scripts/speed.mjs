@@ -5,6 +5,7 @@
 //   SPEED_GPU=low      use the power-saving graphics chip of a laptop that has two (high: the fast one)
 //   SPEED_CHECK=1      fail when a screen goes over its limits (used by the automatic tests)
 //
+// "fps" is the page. The line and the landing stadium have a thread of their own, counted as secondThreadPicturesPerSecond.
 // The frame rate is uncapped, so a number above the screen's own rate means there is time to spare. In the automatic
 // tests there is no graphics chip: only the drawings per frame are checked there, because those don't depend on speed.
 import { chromium } from "@playwright/test";
@@ -48,6 +49,22 @@ function watch() {
     const start = performance.now();
     draw(time);
     counts.scriptMs += performance.now() - start;
+  });
+}
+
+/** The glowing line and the landing stadium are drawn on a second thread. Counts there: drawings, and finished pictures. */
+function watchThread() {
+  const counts = (self.speed = { drawings: 0, pictures: 0 });
+  const original = WebGL2RenderingContext.prototype.drawArrays;
+  WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+    counts.drawings++;
+    return original.apply(this, args);
+  };
+  const request = self.requestAnimationFrame.bind(self);
+  self.requestAnimationFrame = (draw) => request((time) => {
+    const before = counts.drawings;
+    draw(time);
+    if (counts.drawings > before) counts.pictures++;
   });
 }
 
@@ -112,7 +129,14 @@ for (const [name, screen] of Object.entries(SCREENS).filter(([n]) => (wanted.len
   await screen.open(page);
   await tools.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
   const during = screen.during?.(page);
+  const thread = page.workers().find((worker) => worker.url().includes("graphics.worker"));
+  await thread?.evaluate(watchThread);
   const { chip, ...result } = await page.evaluate(countFrames, MEASURE_MS);
+  if (thread) {
+    const { drawings, pictures } = await thread.evaluate(() => self.speed);
+    result.drawings += Math.round(drawings / ((result.fps * MEASURE_MS) / 1000));
+    result.secondThreadPicturesPerSecond = Math.round(pictures / (MEASURE_MS / 1000));
+  }
   await during;
   console.log(name.padEnd(8), JSON.stringify(result), chip.replace(/^ANGLE \(|Direct3D.*$/g, "").slice(0, 60));
   if (CHECK && result.drawings > (MOST_DRAWINGS[name] ?? Infinity)) {

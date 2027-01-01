@@ -107,7 +107,7 @@ export function FilmCanvas({ movement }: { movement: Movement | null }) {
       if (stadium?.ready) {
         stadium.draw(view, width, height, ratio, moment.ambientS, fade);
         under.style.opacity = "1";
-      }
+      } else if (stadium?.ready === null) under.style.opacity = "0";
       if (!still.matches || stadium?.ready === false) request = requestAnimationFrame(draw);
     };
     const redraw = () => {

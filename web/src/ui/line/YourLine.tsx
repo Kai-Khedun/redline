@@ -94,7 +94,11 @@ export function YourLine({ line, plan, mark, label, calm = false, className = "h
     const draw = (at: number) => {
       request = 0;
       const { shape: target, alarm, alert: beats } = wanted.current;
-      if (!light || light.ready === null || !visible) return;
+      if (!light || !visible) return;
+      if (light.ready === null) {
+        setLit(false); // the plain line comes back, with the right shape
+        return;
+      }
       if (!light.ready || !target) {
         request = requestAnimationFrame(draw);
         return;

@@ -51,7 +51,7 @@ Each role opens a different app. In the full version the server decides what eac
 
 | Role | Opens on | Can't see |
 |---|---|---|
-| **Head of Performance** | Today, with everything | Clinical notes, health-screen answers, and runs a player keeps for themselves |
+| **Head of Performance** | Today, with everything | Clinical notes, health-screen answers, runs a player keeps for themselves, and anything they haven't agreed to share |
 | **Coach** | Today, with status, availability and training | Health numbers, answers and medical notes. A coach gets the reason in a few words, and never learns why something is missing |
 | **Physio** | Today, with everything medical | Runs a player keeps for themselves, and anything they haven't agreed to share |
 | **Athlete** | My day: their own information, written to them | Everyone else |

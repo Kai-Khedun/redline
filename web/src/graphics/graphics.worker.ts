@@ -30,6 +30,7 @@ onmessage = ({ data }: MessageEvent<ToGraphics>) => {
     const painter = data.kind === "line" ? LineLight.create(data.canvas) : FilmStadium.create(data.canvas, ...data.pitchM);
     if (!painter) return answer({ id: data.id, state: "none" });
     painters.set(data.id, { painter, next: null });
+    data.canvas.addEventListener("webglcontextlost", () => answer({ id: data.id, state: "none" })); // the chip was reset
     return whenReady(data.id);
   }
   const entry = painters.get(data.id);

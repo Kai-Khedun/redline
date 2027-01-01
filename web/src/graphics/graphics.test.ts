@@ -9,6 +9,7 @@ class FakeWorker {
   onerror: (() => void) | null = null;
   constructor() { FakeWorker.last = this; }
   postMessage(message: ToGraphics) { this.sent.push(message); }
+  terminate() {}
 }
 
 beforeEach(() => {
@@ -42,6 +43,10 @@ it("gives up for good when the browser can't draw there, so the plain picture st
   expect([line.ready, stadium.ready]).toEqual([null, false]);
   FakeWorker.last.onerror!();
   expect(stadium.ready).toBeNull();
+
+  const crashed = FakeWorker.last;
+  expect(lineOn(canvas())!.ready).toBe(false); // the next line gets a new thread
+  expect(FakeWorker.last).not.toBe(crashed);
 });
 
 it("draws on the page itself when a canvas can't be handed over", async () => {
